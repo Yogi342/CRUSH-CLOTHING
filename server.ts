@@ -23,7 +23,9 @@ export default {
         if (!rateCheck.allowed) {
           try {
             await request.arrayBuffer();
-          } catch {}
+          } catch (_err) {
+            // Drain stream safely
+          }
           return new Response(
             'Too Many Requests: Rate limit exceeded. Please wait a moment before trying again.',
             {
@@ -48,7 +50,9 @@ export default {
             ) {
               try {
                 await request.arrayBuffer();
-              } catch {}
+              } catch (_err) {
+                // Drain stream safely
+              }
               return new Response(
                 'Forbidden: Cross-Origin Request Blocked by CRUSH Security Policy',
                 {status: 403},
@@ -57,7 +61,9 @@ export default {
           } catch {
             try {
               await request.arrayBuffer();
-            } catch {}
+            } catch (_err) {
+              // Drain stream safely
+            }
             return new Response('Bad Request: Invalid Origin Header', {
               status: 400,
             });

@@ -10,7 +10,6 @@ import { useRef } from 'react';
 import {
   Money,
   getPaginationVariables,
-  flattenConnection,
 } from '@shopify/hydrogen';
 import {
   buildOrderSearchQuery,
