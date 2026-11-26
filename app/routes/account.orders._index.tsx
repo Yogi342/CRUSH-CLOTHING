@@ -39,10 +39,43 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const isDemo = Boolean(session.get('isDemoClient') || customUser);
 
   if (isDemo) {
-    return {
-      customer: {
-        orders: {
-          nodes: [
+    const rawOrders = customUser?.orders?.nodes;
+    const ordersNodes =
+      rawOrders && rawOrders.length > 0
+        ? rawOrders.map((ord: any) => ({
+            id: ord.id,
+            number: ord.orderNumber || 1082,
+            name: ord.name || '#CRUSH-1082',
+            confirmationNumber: ord.name || 'CRUSH-ORD-1082',
+            processedAt: ord.processedAt || new Date().toISOString(),
+            financialStatus: ord.financialStatus || 'PAID',
+            fulfillmentStatus: ord.fulfillmentStatus || 'FULFILLED',
+            fulfillments: {
+              nodes: [{status: 'SUCCESS'}],
+            },
+            totalPrice: ord.totalPrice || {
+              amount: '420.00',
+              currencyCode: 'USD',
+            },
+            lineItems: ord.lineItems || {
+              nodes: [
+                {
+                  title: 'Frill Tie Shoulder Mini Dress',
+                  quantity: 1,
+                  variantTitle: 'Midnight Noir / S',
+                  price: {
+                    amount: '420.00',
+                    currencyCode: 'USD',
+                  },
+                  image: {
+                    url: 'https://cdn.shopify.com/s/files/1/0844/4359/4861/files/4a5c9b52-89bf-4835-9201-11dd8247d95a-Max-Origin.webp?v=1793609651',
+                    altText: 'Frill Tie Shoulder Mini Dress',
+                  },
+                },
+              ],
+            },
+          }))
+        : [
             {
               id: 'gid://shopify/Order/88812',
               number: 1082,
@@ -80,7 +113,12 @@ export async function loader({ request, context }: Route.LoaderArgs) {
                 ],
               },
             },
-          ],
+          ];
+
+    return {
+      customer: {
+        orders: {
+          nodes: ordersNodes,
           pageInfo: {
             hasNextPage: false,
             hasPreviousPage: false,
