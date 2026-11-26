@@ -35,7 +35,7 @@ export const meta: Route.MetaFunction = () => {
 };
 
 export async function loader({context}: Route.LoaderArgs) {
-  const isDemo = process.env.NODE_ENV !== 'production' && Boolean(context.session.get('isDemoClient'));
+  const isDemo = Boolean(context.session.get('isDemoClient') || context.session.get('customUser'));
   if (isDemo) {
     return {};
   }
@@ -51,7 +51,7 @@ export async function loader({context}: Route.LoaderArgs) {
 export async function action({request, context}: Route.ActionArgs) {
   validateSameOrigin(request);
   const {customerAccount} = context;
-  const isDemo = process.env.NODE_ENV !== 'production' && Boolean(context.session.get('isDemoClient'));
+  const isDemo = Boolean(context.session.get('isDemoClient') || context.session.get('customUser'));
 
   try {
     const form = await request.formData();

@@ -2,8 +2,10 @@ import {redirect} from 'react-router';
 import type {Route} from './+types/account._index';
 
 export async function loader({context}: Route.LoaderArgs) {
-  const isDemo = process.env.NODE_ENV !== 'production' && Boolean(context.session.get('isDemoClient'));
-  if (isDemo) {
+  const hasSessionUser = Boolean(
+    context.session.get('isDemoClient') || context.session.get('customUser'),
+  );
+  if (hasSessionUser) {
     return redirect('/account/orders');
   }
   try {

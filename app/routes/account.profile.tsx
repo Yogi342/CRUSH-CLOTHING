@@ -22,7 +22,7 @@ export const meta: Route.MetaFunction = () => {
 };
 
 export async function loader({context}: Route.LoaderArgs) {
-  const isDemo = process.env.NODE_ENV !== 'production' && Boolean(context.session.get('isDemoClient') || context.session.get('customUser'));
+  const isDemo = Boolean(context.session.get('isDemoClient') || context.session.get('customUser'));
   if (isDemo) {
     return {};
   }
@@ -38,7 +38,7 @@ export async function action({request, context}: Route.ActionArgs) {
   validateSameOrigin(request);
   const {customerAccount} = context;
   const customUser = context.session.get('customUser') as any;
-  const isDemo = process.env.NODE_ENV !== 'production' && Boolean(context.session.get('isDemoClient') || customUser);
+  const isDemo = Boolean(context.session.get('isDemoClient') || customUser);
 
   if (request.method !== 'PUT') {
     return remixData({error: 'Method not allowed'}, {status: 405});

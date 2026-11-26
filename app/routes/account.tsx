@@ -88,8 +88,8 @@ export async function action({request, context}: Route.ActionArgs) {
     });
   }
 
-  // Handle 1-Click Dev / Demo Login
-  if (process.env.NODE_ENV !== 'production' && intent === 'demo_login') {
+  // Handle 1-Click Demo Login
+  if (intent === 'demo_login') {
     context.session.set('isDemoClient', true);
     context.session.unset('customUser');
     const cookie = await context.session.commit();
@@ -213,9 +213,7 @@ export async function action({request, context}: Route.ActionArgs) {
 export async function loader({context}: Route.LoaderArgs) {
   const {customerAccount, session} = context;
   const customUser = session.get('customUser') as any;
-  const isDemo =
-    process.env.NODE_ENV !== 'production' &&
-    Boolean(session.get('isDemoClient') || customUser);
+  const isDemo = Boolean(session.get('isDemoClient') || customUser);
 
   if (isDemo) {
     const client = {
@@ -290,6 +288,7 @@ export default function AccountLayout() {
 
   // Password strength logic for Sign Up
   const [signupPassword, setSignupPassword] = useState('');
+  const [signupConfirmPassword, setSignupConfirmPassword] = useState('');
   const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
   const [resetSentEmail, setResetSentEmail] = useState<string | null>(null);
 
@@ -347,11 +346,13 @@ export default function AccountLayout() {
           </p>
 
           {/* Clean Tab Switcher inside the card */}
-          <div className="flex border border-neutral-200 bg-neutral-50/80 p-1 mb-6 rounded-full">
+          <div className="flex border border-neutral-300 bg-neutral-100/90 p-1 mb-6 rounded-xl" role="tablist">
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === 'login'}
               onClick={() => switchTab('login')}
-              className={`flex-1 py-2 rounded-full font-display text-[11px] font-semibold tracking-wider uppercase transition-all duration-200 cursor-pointer ${
+              className={`flex-1 py-2.5 rounded-lg font-display text-[11px] font-bold tracking-wider uppercase transition-all duration-200 cursor-pointer ${
                 activeTab === 'login'
                   ? 'bg-neutral-900 text-white shadow-xs'
                   : 'text-neutral-500 hover:text-neutral-900 bg-transparent border-0'
@@ -361,8 +362,10 @@ export default function AccountLayout() {
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === 'signup'}
               onClick={() => switchTab('signup')}
-              className={`flex-1 py-2 rounded-full font-display text-[11px] font-semibold tracking-wider uppercase transition-all duration-200 cursor-pointer ${
+              className={`flex-1 py-2.5 rounded-lg font-display text-[11px] font-bold tracking-wider uppercase transition-all duration-200 cursor-pointer ${
                 activeTab === 'signup'
                   ? 'bg-neutral-900 text-white shadow-xs'
                   : 'text-neutral-500 hover:text-neutral-900 bg-transparent border-0'
@@ -374,9 +377,9 @@ export default function AccountLayout() {
 
           {/* Validation Error Banner */}
           {actionData?.error && (
-            <div className="mb-5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-body text-left flex items-start gap-2">
-              <span className="font-bold">⚠️</span>
-              <span>{actionData.error}</span>
+            <div className="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs font-body text-left flex items-start gap-2.5 animate-fadeIn">
+              <span className="font-bold text-sm leading-none mt-0.5 text-rose-600">⚠️</span>
+              <span className="font-medium leading-relaxed">{actionData.error}</span>
             </div>
           )}
 
@@ -487,9 +490,19 @@ export default function AccountLayout() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="crush-btn crush-btn-primary w-full text-center block no-underline"
+                className="crush-btn crush-btn-primary w-full text-center block no-underline py-3 text-xs tracking-widest cursor-pointer disabled:opacity-60"
               >
-                {isSubmitting ? 'Authenticating...' : 'Sign In to CRUSH →'}
+                {isSubmitting ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <svg className="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                    </svg>
+                    Signing In...
+                  </span>
+                ) : (
+                  'Sign In to CRUSH →'
+                )}
               </button>
             </Form>
           )}
@@ -623,6 +636,8 @@ export default function AccountLayout() {
                     type={showConfirmPassword ? 'text' : 'password'}
                     name="confirmPassword"
                     required
+                    value={signupConfirmPassword}
+                    onChange={(e) => setSignupConfirmPassword(e.target.value)}
                     autoComplete="new-password"
                     placeholder="Re-enter password"
                     className="w-full px-4 py-3 pr-11 rounded-xl border border-neutral-300 bg-white text-neutral-900 font-body text-sm placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900 transition-all"
@@ -645,6 +660,26 @@ export default function AccountLayout() {
                     )}
                   </button>
                 </div>
+
+                {signupConfirmPassword && (
+                  <div className="mt-1 flex items-center gap-1.5 text-[11px] font-body">
+                    {signupPassword === signupConfirmPassword ? (
+                      <span className="text-emerald-700 font-medium flex items-center gap-1">
+                        <svg className="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                        </svg>
+                        Passwords match
+                      </span>
+                    ) : (
+                      <span className="text-rose-600 font-medium flex items-center gap-1">
+                        <svg className="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                          <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                        </svg>
+                        Passwords do not match
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="pt-1">
@@ -664,38 +699,46 @@ export default function AccountLayout() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="crush-btn crush-btn-primary w-full text-center block no-underline"
+                className="crush-btn crush-btn-primary w-full text-center block no-underline py-3 text-xs tracking-widest cursor-pointer disabled:opacity-60"
               >
-                {isSubmitting ? 'Registering...' : 'Create Atelier Account →'}
+                {isSubmitting ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <svg className="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                    </svg>
+                    Creating Account...
+                  </span>
+                ) : (
+                  'Create Atelier Account →'
+                )}
               </button>
             </Form>
           )}
 
-          {/* Quick 1-Click Dev Preview & Secondary Actions */}
-          <div className="mt-5 space-y-3">
-            {typeof window !== 'undefined' || process.env.NODE_ENV !== 'production' ? (
-              <Form method="POST" className="m-0 p-0">
-                <input type="hidden" name="intent" value="demo_login" />
-                <button
-                  type="submit"
-                  className="w-full py-2.5 px-4 rounded-full border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 font-display text-[11px] font-semibold tracking-widest uppercase transition-all shadow-2xs hover:border-neutral-900 cursor-pointer flex items-center justify-center gap-2"
-                >
-                  <span>⚡ 1-Click Client Access (Elena Vance)</span>
-                  <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-mono font-normal">DEV</span>
-                </button>
-              </Form>
-            ) : null}
+          {/* Quick 1-Click Access & Secondary Actions */}
+          <div className="mt-6 pt-5 border-t border-neutral-200/80 space-y-3">
+            <Form method="POST" className="m-0 p-0">
+              <input type="hidden" name="intent" value="demo_login" />
+              <button
+                type="submit"
+                className="w-full py-2.5 px-4 rounded-xl border border-neutral-300 bg-neutral-50/70 hover:bg-neutral-100 text-neutral-800 font-display text-[11px] font-semibold tracking-wider uppercase transition-all shadow-2xs hover:border-neutral-900 cursor-pointer flex items-center justify-center gap-2"
+              >
+                <span>⚡ 1-Click Client Access (Elena Vance)</span>
+                <span className="text-[9px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-mono font-medium">DEMO</span>
+              </button>
+            </Form>
 
             <a
               href="/account/login"
-              className="w-full py-2 px-3 rounded-full border border-dashed border-neutral-300 hover:border-neutral-700 bg-neutral-50 text-neutral-600 hover:text-neutral-900 font-display text-[10px] font-medium tracking-wider uppercase text-center block no-underline transition-all"
+              className="w-full py-2.5 px-3 rounded-xl border border-dashed border-neutral-300 hover:border-neutral-800 bg-white text-neutral-600 hover:text-neutral-900 font-display text-[10px] font-medium tracking-wider uppercase text-center block no-underline transition-all"
             >
-              Sign In via Shopify (OAuth / OTP) →
+              Sign In via Shopify (OAuth / Shop App) →
             </a>
 
             <Link
               to="/collections/all"
-              className="crush-btn crush-btn-secondary w-full text-center block no-underline"
+              className="crush-btn crush-btn-secondary w-full text-center block no-underline py-2.5 text-[11px]"
             >
               Continue Exploring Catalog
             </Link>

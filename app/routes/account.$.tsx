@@ -3,11 +3,11 @@ import type {Route} from './+types/account.$';
 
 // Fallback wild card for unhandled routes in the account section
 export async function loader({context}: Route.LoaderArgs) {
-  const isDemo =
-    process.env.NODE_ENV !== 'production' &&
-    Boolean(context.session.get('isDemoClient') || context.session.get('customUser'));
+  const hasSessionUser = Boolean(
+    context.session.get('isDemoClient') || context.session.get('customUser'),
+  );
 
-  if (isDemo) {
+  if (hasSessionUser) {
     return redirect('/account/orders');
   }
 

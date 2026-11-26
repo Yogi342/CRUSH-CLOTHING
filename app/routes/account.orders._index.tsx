@@ -35,7 +35,8 @@ export const meta: Route.MetaFunction = () => {
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const { customerAccount, session } = context;
-  const isDemo = process.env.NODE_ENV !== 'production' && Boolean(session.get('isDemoClient') || session.get('customUser'));
+  const customUser = session.get('customUser') as any;
+  const isDemo = Boolean(session.get('isDemoClient') || customUser);
 
   if (isDemo) {
     return {

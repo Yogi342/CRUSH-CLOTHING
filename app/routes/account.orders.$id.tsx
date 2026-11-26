@@ -76,7 +76,7 @@ export const meta: Route.MetaFunction = ({data}) => {
 export async function loader({params, context}: Route.LoaderArgs) {
   const {customerAccount, session} = context;
   const customUser = session.get('customUser') as any;
-  const isDemo = process.env.NODE_ENV !== 'production' && Boolean(session.get('isDemoClient') || customUser);
+  const isDemo = Boolean(session.get('isDemoClient') || customUser);
 
   if (isDemo) {
     const customizedDemoOrder = {
