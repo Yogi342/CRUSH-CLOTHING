@@ -939,26 +939,8 @@ export default function AccountLayout() {
             </Form>
           )}
 
-          {/* Quick 1-Click Access & Secondary Actions */}
-          <div className="mt-6 pt-5 border-t border-neutral-200/80 space-y-3">
-            <Form method="POST" className="m-0 p-0">
-              <input type="hidden" name="intent" value="demo_login" />
-              <button
-                type="submit"
-                className="w-full py-2.5 px-4 rounded-xl border border-neutral-300 bg-neutral-50/70 hover:bg-neutral-100 text-neutral-800 font-display text-[11px] font-semibold tracking-wider uppercase transition-all shadow-2xs hover:border-neutral-900 cursor-pointer flex items-center justify-center gap-2"
-              >
-                <span>⚡ 1-Click Client Access (Elena Vance)</span>
-                <span className="text-[9px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-mono font-medium">DEMO</span>
-              </button>
-            </Form>
-
-            <a
-              href="/account/login"
-              className="w-full py-2.5 px-3 rounded-xl border border-dashed border-neutral-300 hover:border-neutral-800 bg-white text-neutral-600 hover:text-neutral-900 font-display text-[10px] font-medium tracking-wider uppercase text-center block no-underline transition-all"
-            >
-              Sign In via Shopify (OAuth / Shop App) →
-            </a>
-
+          {/* Secondary Action */}
+          <div className="mt-6 pt-5 border-t border-neutral-200/80">
             <Link
               to="/collections/all"
               className="crush-btn crush-btn-secondary w-full text-center block no-underline py-2.5 text-[11px]"
