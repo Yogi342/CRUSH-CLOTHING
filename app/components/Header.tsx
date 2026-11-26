@@ -34,20 +34,26 @@ export const CURATED_NAV_LINKS = [
   {
     id: 'nav-dresses',
     title: 'Dresses',
-    url: '/products/frill-tie-shoulder-mini-dress',
+    url: '/collections/dresses',
     tag: 'Signature Piece',
   },
   {
     id: 'nav-tops',
     title: 'Tops & Bodices',
-    url: '/collections/all',
+    url: '/collections/tops',
     tag: 'Cotton Weaves',
   },
   {
     id: 'nav-sets',
     title: 'Sets & Tailoring',
-    url: '/collections/all',
+    url: '/collections/sets',
     tag: 'Atelier Tailoring',
+  },
+  {
+    id: 'nav-outerwear',
+    title: 'Outerwear',
+    url: '/collections/outerwear',
+    tag: 'Structured Coats',
   },
   {
     id: 'nav-atelier',
@@ -239,7 +245,22 @@ export function Header({
             >
               <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
             </svg>
-            <span className="hidden lg:inline">Sign In</span>
+            <Suspense fallback={<span className="hidden lg:inline">Account</span>}>
+              <Await resolve={isLoggedIn}>
+                {(loggedIn) => (
+                  <span className="hidden lg:inline">
+                    {loggedIn ? (
+                      <span className="inline-flex items-center gap-1.5 text-neutral-900 font-semibold">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                        <span>Client Portal</span>
+                      </span>
+                    ) : (
+                      'Sign In'
+                    )}
+                  </span>
+                )}
+              </Await>
+            </Suspense>
           </NavLink>
 
           <CartToggle cart={cart} />
@@ -248,19 +269,19 @@ export function Header({
 
       {/* ========================================================
           TIER 2: DEDICATED PROMINENT LUXURY CATEGORY NAVBAR
-          Always visible on desktop and tablet (md:block / 768px+)
+          Always visible across all viewports (touch-swipeable on mobile, centered on desktop)
          ======================================================== */}
-      <div className="hidden md:block border-t border-neutral-100 bg-white/95 backdrop-blur-md">
+      <div className="border-t border-neutral-100 bg-white/95 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <nav
-            className="flex items-center justify-center gap-6 lg:gap-9 xl:gap-11 py-2.5"
+            className="flex items-center justify-start md:justify-center gap-5 sm:gap-7 lg:gap-9 xl:gap-11 py-2.5 overflow-x-auto no-scrollbar scroll-smooth whitespace-nowrap"
             role="navigation"
             aria-label="Main Store Navigation"
           >
             {CURATED_NAV_LINKS.map((item) => (
               <div
                 key={item.id}
-                className="relative py-1"
+                className="relative py-1 shrink-0"
                 onMouseEnter={() => item.hasMega && handleMouseEnterMega(item.hasMega)}
               >
                 <NavLink
@@ -465,6 +486,7 @@ export function HeaderMenu({
   publicStoreDomain,
   onHoverMega,
   activeMega,
+  isLoggedIn,
 }: {
   menu: HeaderProps['header']['menu'];
   primaryDomainUrl: string;
@@ -472,6 +494,7 @@ export function HeaderMenu({
   publicStoreDomain: HeaderProps['publicStoreDomain'];
   onHoverMega?: (menuId: string) => void;
   activeMega?: string | null;
+  isLoggedIn?: Promise<boolean>;
 }) {
   const {close} = useAside();
 
@@ -631,7 +654,19 @@ export function HeaderMenu({
             </svg>
             <span style={{color: '#ffffff', fontWeight: 600}}>VIP Client Account</span>
           </div>
-          <span className="text-[10px] font-semibold" style={{color: '#e5e7eb'}}>Sign In →</span>
+          {isLoggedIn ? (
+            <Suspense fallback={<span className="text-[10px] font-semibold" style={{color: '#e5e7eb'}}>Portal →</span>}>
+              <Await resolve={isLoggedIn}>
+                {(loggedIn) => (
+                  <span className="text-[10px] font-semibold" style={{color: loggedIn ? '#34d399' : '#e5e7eb'}}>
+                    {loggedIn ? '● Client Portal →' : 'Sign In →'}
+                  </span>
+                )}
+              </Await>
+            </Suspense>
+          ) : (
+            <span className="text-[10px] font-semibold" style={{color: '#e5e7eb'}}>Sign In →</span>
+          )}
         </NavLink>
       </div>
 

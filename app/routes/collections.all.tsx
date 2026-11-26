@@ -3,6 +3,7 @@ import {useLoaderData, useSearchParams} from 'react-router';
 import type {Route} from './+types/collections.all';
 import {getPaginationVariables} from '@shopify/hydrogen';
 import {ProductItem} from '~/components/ProductItem';
+import {CRUSH_CATALOG, toStorefrontProductItem} from '~/lib/catalog';
 
 export const meta: Route.MetaFunction = () => {
   return [
@@ -36,6 +37,12 @@ async function loadCriticalData({context, request}: Route.LoaderArgs) {
   } catch {
     shopifyProducts = [];
   }
+
+  // Supplement with CRUSH_CATALOG pieces so the boutique is fully curated
+  const catalogPieces = CRUSH_CATALOG.map(toStorefrontProductItem);
+  const existingHandles = new Set(shopifyProducts.map((p: any) => p.handle));
+  const uniqueCatalogPieces = catalogPieces.filter((p: any) => !existingHandles.has(p.handle));
+  shopifyProducts = [...shopifyProducts, ...uniqueCatalogPieces];
 
   return {
     shopifyProducts,
@@ -74,18 +81,18 @@ export default function CollectionAll() {
     }
 
     // Filter by price tier
-    if (priceFilter === 'under-300') {
+    if (priceFilter === 'under-150') {
       list = list.filter(
-        (p: any) => parseFloat(p.priceRange?.minVariantPrice?.amount || '0') < 300,
+        (p: any) => parseFloat(p.priceRange?.minVariantPrice?.amount || '0') < 150,
       );
-    } else if (priceFilter === '300-400') {
+    } else if (priceFilter === '150-350') {
       list = list.filter((p: any) => {
         const amt = parseFloat(p.priceRange?.minVariantPrice?.amount || '0');
-        return amt >= 300 && amt <= 400;
+        return amt >= 150 && amt <= 350;
       });
-    } else if (priceFilter === 'over-400') {
+    } else if (priceFilter === 'over-350') {
       list = list.filter(
-        (p: any) => parseFloat(p.priceRange?.minVariantPrice?.amount || '0') > 400,
+        (p: any) => parseFloat(p.priceRange?.minVariantPrice?.amount || '0') > 350,
       );
     }
 
@@ -206,9 +213,9 @@ export default function CollectionAll() {
               </span>
               {[
                 {id: 'all', label: 'All'},
-                {id: 'under-300', label: 'Under $300'},
-                {id: '300-400', label: '$300 – $400'},
-                {id: 'over-400', label: 'Over $400'},
+                {id: 'under-150', label: 'Under $150'},
+                {id: '150-350', label: '$150 – $350'},
+                {id: 'over-350', label: 'Over $350'},
               ].map((tier) => (
                 <button
                   key={tier.id}

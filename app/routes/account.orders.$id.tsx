@@ -7,12 +7,94 @@ import type {
 } from 'customer-accountapi.generated';
 import {CUSTOMER_ORDER_QUERY} from '~/graphql/customer-account/CustomerOrderQuery';
 
+const DEMO_ORDER_DETAILS = {
+  id: 'gid://shopify/Order/88812',
+  name: '#CRUSH-1082',
+  confirmationNumber: 'CRUSH-ORD-1082',
+  statusPageUrl: '#',
+  fulfillmentStatus: 'FULFILLED',
+  processedAt: '2026-05-12T14:32:00Z',
+  fulfillments: {
+    nodes: [
+      {
+        status: 'SUCCESS',
+      },
+    ],
+  },
+  totalTax: {
+    amount: '35.00',
+    currencyCode: 'USD',
+  },
+  totalPrice: {
+    amount: '420.00',
+    currencyCode: 'USD',
+  },
+  subtotal: {
+    amount: '385.00',
+    currencyCode: 'USD',
+  },
+  shippingAddress: {
+    name: 'Elena Vance',
+    formatted: ['742 Fifth Avenue', 'Suite 14B', 'New York, NY 10019', 'United States'],
+    formattedArea: 'New York, United States',
+  },
+  discountApplications: {
+    nodes: [],
+  },
+  lineItems: {
+    nodes: [
+      {
+        id: 'gid://shopify/LineItem/101',
+        title: 'Frill Tie Shoulder Mini Dress',
+        quantity: 1,
+        variantTitle: 'Midnight Noir / S',
+        price: {
+          amount: '385.00',
+          currencyCode: 'USD',
+        },
+        totalDiscount: {
+          amount: '0.00',
+          currencyCode: 'USD',
+        },
+        discountAllocations: [],
+        image: {
+          id: 'img1',
+          url: 'https://cdn.shopify.com/s/files/1/0844/4359/4861/files/4a5c9b52-89bf-4835-9201-11dd8247d95a-Max-Origin.webp?v=1793609651',
+          altText: 'Frill Tie Shoulder Mini Dress',
+          width: 800,
+          height: 1000,
+        },
+      },
+    ],
+  },
+};
+
 export const meta: Route.MetaFunction = ({data}) => {
   return [{title: `Order ${data?.order?.name}`}];
 };
 
 export async function loader({params, context}: Route.LoaderArgs) {
-  const {customerAccount} = context;
+  const {customerAccount, session} = context;
+  const customUser = session.get('customUser') as any;
+  const isDemo = process.env.NODE_ENV !== 'production' && Boolean(session.get('isDemoClient') || customUser);
+
+  if (isDemo) {
+    const customizedDemoOrder = {
+      ...DEMO_ORDER_DETAILS,
+      shippingAddress: {
+        ...DEMO_ORDER_DETAILS.shippingAddress,
+        name: customUser?.displayName || customUser?.firstName ? `${customUser.firstName} ${customUser.lastName}` : 'Elena Vance',
+      },
+    };
+    return {
+      order: customizedDemoOrder as unknown as NonNullable<OrderQuery['order']>,
+      lineItems: DEMO_ORDER_DETAILS.lineItems.nodes as unknown as OrderLineItemFullFragment[],
+      discountValue: null,
+      discountPercentage: null,
+      fulfillmentStatus: 'FULFILLED',
+    };
+  }
+
   if (!params.id) {
     return redirect('/account/orders');
   }
@@ -30,16 +112,17 @@ export async function loader({params, context}: Route.LoaderArgs) {
     throw new Error('Order not found');
   }
 
-  const {order} = data;
+  const order = data.order!;
 
   // Extract line items directly from nodes array
-  const lineItems = order.lineItems.nodes;
+  const lineItems = order.lineItems?.nodes ?? [];
 
   // Extract discount applications directly from nodes array
-  const discountApplications = order.discountApplications.nodes;
+  const discountApplications = order.discountApplications?.nodes ?? [];
 
-  // Get fulfillment status from first fulfillment node
-  const fulfillmentStatus = order.fulfillments.nodes[0]?.status ?? 'N/A';
+  // Get fulfillment status from first fulfillment node safely
+  const fulfillmentStatus =
+    order.fulfillments?.nodes?.[0]?.status ?? (order.fulfillmentStatus || 'N/A');
 
   // Get first discount value with proper type checking
   const firstDiscount = discountApplications[0]?.value;
@@ -100,7 +183,7 @@ export default function OrderRoute() {
             </tr>
           </thead>
           <tbody>
-            {lineItems.map((lineItem, lineItemIndex) => (
+            {lineItems.map((lineItem: OrderLineItemFullFragment, lineItemIndex: number) => (
               // eslint-disable-next-line react/no-array-index-key
               <OrderLineRow key={lineItemIndex} lineItem={lineItem} />
             ))}

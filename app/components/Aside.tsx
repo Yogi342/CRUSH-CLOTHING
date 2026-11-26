@@ -61,7 +61,7 @@ export function Aside({
       role="dialog"
       aria-labelledby={id}
     >
-      <button className="close-outside" onClick={close} />
+      <button type="button" className="close-outside" onClick={close} aria-label="Close modal dialog" />
       <aside>
         <header className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-neutral-100 bg-white shrink-0">
           {type === 'mobile' ? (

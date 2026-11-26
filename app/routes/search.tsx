@@ -4,6 +4,7 @@ import {getPaginationVariables, Analytics} from '@shopify/hydrogen';
 import {SearchForm} from '~/components/SearchForm';
 import {SearchResults} from '~/components/SearchResults';
 import {ProductItem} from '~/components/ProductItem';
+import {sanitizeSearchQuery} from '~/lib/security.server';
 import {
   type RegularSearchReturn,
   type PredictiveSearchReturn,
@@ -271,7 +272,8 @@ async function regularSearch({
   const {storefront} = context;
   const url = new URL(request.url);
   const variables = getPaginationVariables(request, {pageBy: 8});
-  const term = String(url.searchParams.get('q') || '');
+  const rawTerm = String(url.searchParams.get('q') || '');
+  const term = sanitizeSearchQuery(rawTerm, 100);
 
   // Search articles, pages, and products for the `q` term
   const {
@@ -435,7 +437,8 @@ async function predictiveSearch({
 >): Promise<PredictiveSearchReturn> {
   const {storefront} = context;
   const url = new URL(request.url);
-  const term = String(url.searchParams.get('q') || '').trim();
+  const rawTerm = String(url.searchParams.get('q') || '').trim();
+  const term = sanitizeSearchQuery(rawTerm, 80);
   const limit = Number(url.searchParams.get('limit') || 10);
   const type = 'predictive';
 

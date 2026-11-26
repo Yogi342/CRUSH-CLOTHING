@@ -3,6 +3,7 @@ import {redirect, useLoaderData, Link, useSearchParams} from 'react-router';
 import type {Route} from './+types/collections.$handle';
 import {getPaginationVariables, Analytics} from '@shopify/hydrogen';
 import {ProductItem} from '~/components/ProductItem';
+import {getCatalogByCategory, toStorefrontProductItem} from '~/lib/catalog';
 
 export const meta: Route.MetaFunction = ({data}) => {
   const title = data?.collection?.title ?? 'Collection';
@@ -47,6 +48,16 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
     shopifyProducts = [];
   }
 
+  // Fallback to CRUSH_CATALOG if Shopify collection has no products or to supplement
+  const catalogPieces = getCatalogByCategory(handle).map(toStorefrontProductItem);
+  if (shopifyProducts.length === 0) {
+    shopifyProducts = catalogPieces;
+  } else if (catalogPieces.length > 0) {
+    const existingHandles = new Set(shopifyProducts.map((p: any) => p.handle));
+    const uniqueCatalogPieces = catalogPieces.filter((p: any) => !existingHandles.has(p.handle));
+    shopifyProducts = [...shopifyProducts, ...uniqueCatalogPieces];
+  }
+
   // Fallback to synthetic collection if Shopify collection is absent
   if (!collection) {
     const formattedTitle = formatHandle(handle);
@@ -55,7 +66,7 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
       handle,
       title: formattedTitle,
       description: `Curated ${formattedTitle} collection designed for the modern silhouette. Crafted with sculptural tailoring and architectural drape.`,
-      products: {nodes: []},
+      products: {nodes: shopifyProducts},
     };
   }
 
@@ -83,7 +94,7 @@ export default function CollectionHandle() {
   const sort = searchParams.get('sort') || 'featured';
 
   const productsList = useMemo(() => {
-    let list = [...(shopifyProducts || [])];
+    const list = [...(shopifyProducts || [])];
 
     // Apply sorting
     if (sort === 'price-low') {

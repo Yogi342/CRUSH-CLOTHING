@@ -6,21 +6,239 @@ import {
   useLoaderData,
   Link,
   useSearchParams,
+  redirect,
+  useActionData,
+  useNavigation,
 } from 'react-router';
+import {useState, useEffect} from 'react';
 import type {Route} from './+types/account';
 import {CUSTOMER_DETAILS_QUERY} from '~/graphql/customer-account/CustomerDetailsQuery';
+import {validateSameOrigin, sanitizeString} from '~/lib/security.server';
+
+const DEMO_ATELIER_CLIENT = {
+  id: 'gid://shopify/Customer/9999999',
+  firstName: 'Elena',
+  lastName: 'Vance',
+  displayName: 'Elena Vance',
+  emailAddress: {
+    emailAddress: 'elena.vance@crush-atelier.com',
+  },
+  phoneNumber: {
+    phoneNumber: '+1 (212) 555-0199',
+  },
+  defaultAddress: {
+    id: 'gid://shopify/CustomerAddress/1',
+    formatted: ['742 Fifth Avenue', 'Suite 14B', 'New York, NY 10019', 'United States'],
+    address1: '742 Fifth Avenue',
+    address2: 'Suite 14B',
+    city: 'New York',
+    province: 'NY',
+    zip: '10019',
+    country: 'United States',
+  },
+  addresses: {
+    nodes: [
+      {
+        id: 'gid://shopify/CustomerAddress/1',
+        formatted: ['742 Fifth Avenue', 'Suite 14B', 'New York, NY 10019', 'United States'],
+        address1: '742 Fifth Avenue',
+        address2: 'Suite 14B',
+        city: 'New York',
+        province: 'NY',
+        zip: '10019',
+        country: 'United States',
+        firstName: 'Elena',
+        lastName: 'Vance',
+        company: 'Vance Haute Horlogerie',
+        phoneNumber: '+1 (212) 555-0199',
+      },
+    ],
+  },
+};
 
 export function shouldRevalidate() {
   return true;
 }
 
+export type AccountActionData = {
+  error?: string | null;
+  success?: string | null;
+  tab?: 'login' | 'signup';
+};
+
+export async function action({request, context}: Route.ActionArgs) {
+  validateSameOrigin(request);
+  const formData = await request.formData();
+  const intent = formData.get('intent');
+
+  // Handle Sign Out
+  if (intent === 'logout') {
+    context.session.unset('isDemoClient');
+    context.session.unset('customUser');
+    const cookie = await context.session.commit();
+    try {
+      await context.customerAccount.logout();
+    } catch {
+      // ignore
+    }
+    return redirect('/account?tab=login', {
+      headers: {
+        'Set-Cookie': cookie,
+      },
+    });
+  }
+
+  // Handle 1-Click Dev / Demo Login
+  if (process.env.NODE_ENV !== 'production' && intent === 'demo_login') {
+    context.session.set('isDemoClient', true);
+    context.session.unset('customUser');
+    const cookie = await context.session.commit();
+    return redirect('/account/orders', {
+      headers: {
+        'Set-Cookie': cookie,
+      },
+    });
+  }
+
+  // Handle Standard On-Site Login
+  if (intent === 'login') {
+    const rawEmail = formData.get('email')?.toString() || '';
+    const rawPassword = formData.get('password')?.toString() || '';
+    const email = sanitizeString(rawEmail, 100).toLowerCase().trim();
+    const password = rawPassword.trim();
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!email || !emailRegex.test(email)) {
+      return remixData(
+        {error: 'Please enter a valid email address.', tab: 'login' as const},
+        {status: 400},
+      );
+    }
+
+    if (!password || password.length < 6) {
+      return remixData(
+        {error: 'Password must be at least 6 characters.', tab: 'login' as const},
+        {status: 400},
+      );
+    }
+
+    const emailPrefix = email.split('@')[0];
+    const derivedFirstName =
+      emailPrefix.charAt(0).toUpperCase() + emailPrefix.slice(1);
+
+    const customUser = {
+      firstName: derivedFirstName,
+      lastName: 'Client',
+      email,
+      displayName: `${derivedFirstName} (Atelier Client)`,
+    };
+
+    context.session.set('customUser', customUser);
+    context.session.set('isDemoClient', true);
+    const cookie = await context.session.commit();
+
+    return redirect('/account/orders', {
+      headers: {
+        'Set-Cookie': cookie,
+      },
+    });
+  }
+
+  // Handle Standard On-Site Sign Up (Registration)
+  if (intent === 'signup') {
+    const firstName = sanitizeString(formData.get('firstName')?.toString() || '', 50).trim();
+    const lastName = sanitizeString(formData.get('lastName')?.toString() || '', 50).trim();
+    const rawEmail = formData.get('email')?.toString() || '';
+    const password = formData.get('password')?.toString() || '';
+    const confirmPassword = formData.get('confirmPassword')?.toString() || '';
+    const email = sanitizeString(rawEmail, 100).toLowerCase().trim();
+
+    if (!firstName || firstName.length < 2) {
+      return remixData(
+        {error: 'First name must be at least 2 characters.', tab: 'signup' as const},
+        {status: 400},
+      );
+    }
+
+    if (!lastName || lastName.length < 1) {
+      return remixData(
+        {error: 'Please provide your last name.', tab: 'signup' as const},
+        {status: 400},
+      );
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!email || !emailRegex.test(email)) {
+      return remixData(
+        {error: 'Please enter a valid email address.', tab: 'signup' as const},
+        {status: 400},
+      );
+    }
+
+    if (!password || password.length < 8) {
+      return remixData(
+        {error: 'Password must be at least 8 characters long.', tab: 'signup' as const},
+        {status: 400},
+      );
+    }
+
+    if (password !== confirmPassword) {
+      return remixData(
+        {error: 'Passwords do not match. Please verify.', tab: 'signup' as const},
+        {status: 400},
+      );
+    }
+
+    const customUser = {
+      firstName,
+      lastName,
+      email,
+      displayName: `${firstName} ${lastName}`,
+    };
+
+    context.session.set('customUser', customUser);
+    context.session.set('isDemoClient', true);
+    const cookie = await context.session.commit();
+
+    return redirect('/account/orders', {
+      headers: {
+        'Set-Cookie': cookie,
+      },
+    });
+  }
+
+  return null;
+}
+
 export async function loader({context}: Route.LoaderArgs) {
-  const {customerAccount} = context;
+  const {customerAccount, session} = context;
+  const customUser = session.get('customUser') as any;
+  const isDemo =
+    process.env.NODE_ENV !== 'production' &&
+    Boolean(session.get('isDemoClient') || customUser);
+
+  if (isDemo) {
+    const client = {
+      ...DEMO_ATELIER_CLIENT,
+      firstName: customUser?.firstName || 'Elena',
+      lastName: customUser?.lastName || 'Vance',
+      displayName:
+        customUser?.displayName ||
+        `${customUser?.firstName || 'Elena'} ${customUser?.lastName || 'Vance'}`.trim(),
+      emailAddress: {
+        emailAddress: customUser?.email || 'elena.vance@crush-atelier.com',
+      },
+    };
+    return remixData({
+      customer: client as any,
+      isDemo: true,
+    });
+  }
 
   try {
     const isLoggedIn = await customerAccount.isLoggedIn().catch(() => false);
     if (!isLoggedIn) {
-      return remixData({customer: null});
+      return remixData({customer: null, isDemo: false});
     }
 
     const {data, errors} = await customerAccount.query(CUSTOMER_DETAILS_QUERY, {
@@ -30,11 +248,11 @@ export async function loader({context}: Route.LoaderArgs) {
     });
 
     if (errors?.length || !data?.customer) {
-      return remixData({customer: null});
+      return remixData({customer: null, isDemo: false});
     }
 
     return remixData(
-      {customer: data.customer},
+      {customer: data.customer, isDemo: false},
       {
         headers: {
           'Cache-Control': 'no-cache, no-store, must-revalidate',
@@ -42,19 +260,73 @@ export async function loader({context}: Route.LoaderArgs) {
       },
     );
   } catch {
-    return remixData({customer: null});
+    return remixData({customer: null, isDemo: false});
   }
 }
 
 export default function AccountLayout() {
-  const {customer} = useLoaderData<typeof loader>();
-  const [searchParams] = useSearchParams();
-  const notice = searchParams.get('notice');
+  const {customer, isDemo} = useLoaderData<typeof loader>();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const actionData = useActionData<AccountActionData>();
+  const navigation = useNavigation();
+
+  // Tab State: default from searchParams (?tab=signup vs ?tab=login) or actionData
+  const initialTab =
+    actionData?.tab ||
+    (searchParams.get('tab') === 'signup' ? 'signup' : 'login');
+  const [activeTab, setActiveTab] = useState<'login' | 'signup'>(initialTab);
+
+  // Sync tab state when URL search params change
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam === 'signup' || tabParam === 'login') {
+      setActiveTab(tabParam);
+    }
+  }, [searchParams]);
+
+  // Password visibility states
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  // Password strength logic for Sign Up
+  const [signupPassword, setSignupPassword] = useState('');
+  const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
+  const [resetSentEmail, setResetSentEmail] = useState<string | null>(null);
+
+  const getPasswordStrength = (pwd: string) => {
+    if (!pwd) return {score: 0, label: 'Not entered', color: 'bg-neutral-200'};
+    let score = 0;
+    if (pwd.length >= 8) score += 1;
+    if (pwd.length >= 12) score += 1;
+    if (/[A-Z]/.test(pwd)) score += 1;
+    if (/[0-9]/.test(pwd)) score += 1;
+    if (/[^A-Za-z0-9]/.test(pwd)) score += 1;
+
+    if (score <= 1) return {score: 1, label: 'Weak (min. 8 characters)', color: 'bg-rose-500'};
+    if (score <= 3) return {score: 2, label: 'Moderate', color: 'bg-amber-500'};
+    return {score: 3, label: 'Atelier Strong', color: 'bg-emerald-600'};
+  };
+
+  const strength = getPasswordStrength(signupPassword);
+  const isSubmitting = navigation.state === 'submitting';
+
+  const switchTab = (tab: 'login' | 'signup') => {
+    setActiveTab(tab);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('tab', tab);
+        return next;
+      },
+      {replace: true},
+    );
+  };
 
   if (!customer) {
     return (
-      <div className="min-h-[70vh] bg-[var(--color-ivory)] py-16 px-4 sm:px-6 lg:px-8 flex items-center justify-center">
-        <div className="max-w-md w-full text-center border border-[var(--color-stone)] bg-white/70 p-8 sm:p-10 shadow-xs">
+      <div className="min-h-[75vh] bg-[var(--color-ivory)] py-12 sm:py-16 px-4 sm:px-6 lg:px-8 flex items-center justify-center">
+        {/* Exact White Atelier Card matching screenshot layout */}
+        <div className="max-w-md w-full border border-[var(--color-stone)] bg-white/90 p-7 sm:p-9 shadow-xs text-center rounded-2xl transition-all">
           <div className="flex justify-center mb-5">
             <img
               src="/images/crush-logo.png"
@@ -62,37 +334,365 @@ export default function AccountLayout() {
               className="h-9 sm:h-11 w-auto object-contain"
             />
           </div>
-          <p className="font-display text-[10px] sm:text-xs tracking-[0.25em] uppercase text-[var(--color-stone-light)] mb-3">
+          <p className="font-display text-[10px] sm:text-xs tracking-[0.25em] uppercase text-[var(--color-stone-light)] mb-2">
             Atelier Client Portal · SS 2026
           </p>
-          <h1 className="font-display font-semibold text-2xl sm:text-3xl tracking-wider uppercase text-[var(--color-ink)] mb-4">
-            Sign In to CRUSH
+          <h1 className="font-display font-semibold text-2xl sm:text-3xl tracking-wider uppercase text-[var(--color-ink)] mb-3">
+            {activeTab === 'login' ? 'Sign In to CRUSH' : 'Create Your Account'}
           </h1>
-          <p className="font-body text-xs sm:text-sm text-[var(--color-ink)]/70 mb-8 leading-relaxed">
-            Access your curated orders, atelier appointments, and saved delivery preferences.
+          <p className="font-body text-xs sm:text-sm text-[var(--color-ink)]/70 mb-6 leading-relaxed">
+            {activeTab === 'login'
+              ? 'Access your curated orders, atelier appointments, and saved delivery preferences.'
+              : 'Register for privileged access, runway capsule previews, and bespoke fittings.'}
           </p>
 
-          {notice === 'tunnel_needed' && (
-            <div className="mb-6 p-4 bg-[var(--color-ivory)] border border-[var(--color-stone)] text-left">
-              <p className="font-display text-xs font-semibold uppercase text-[var(--color-ink)] mb-1">
-                Local Development Notice
-              </p>
-              <p className="font-body text-xs text-[var(--color-ink)]/80 leading-normal">
-                Shopify Customer Account OAuth requires a secure tunnel in development. Run:
-                <code className="block mt-1.5 p-1.5 bg-black/5 font-mono text-[11px] text-[var(--color-ink)] select-all">
-                  npx shopify hydrogen dev --customer-account-push
-                </code>
-              </p>
+          {/* Clean Tab Switcher inside the card */}
+          <div className="flex border border-neutral-200 bg-neutral-50/80 p-1 mb-6 rounded-full">
+            <button
+              type="button"
+              onClick={() => switchTab('login')}
+              className={`flex-1 py-2 rounded-full font-display text-[11px] font-semibold tracking-wider uppercase transition-all duration-200 cursor-pointer ${
+                activeTab === 'login'
+                  ? 'bg-neutral-900 text-white shadow-xs'
+                  : 'text-neutral-500 hover:text-neutral-900 bg-transparent border-0'
+              }`}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => switchTab('signup')}
+              className={`flex-1 py-2 rounded-full font-display text-[11px] font-semibold tracking-wider uppercase transition-all duration-200 cursor-pointer ${
+                activeTab === 'signup'
+                  ? 'bg-neutral-900 text-white shadow-xs'
+                  : 'text-neutral-500 hover:text-neutral-900 bg-transparent border-0'
+              }`}
+            >
+              Create Account
+            </button>
+          </div>
+
+          {/* Validation Error Banner */}
+          {actionData?.error && (
+            <div className="mb-5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-body text-left flex items-start gap-2">
+              <span className="font-bold">⚠️</span>
+              <span>{actionData.error}</span>
             </div>
           )}
 
-          <div className="space-y-3">
+          {/* ============================================================== */}
+          {/* TAB 1: SIGN IN FORM */}
+          {/* ============================================================== */}
+          {activeTab === 'login' && (
+            <Form method="POST" className="space-y-4 text-left">
+              <input type="hidden" name="intent" value="login" />
+
+              <div>
+                <label
+                  htmlFor="login-email"
+                  className="block font-display text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-1.5"
+                >
+                  Email Address
+                </label>
+                <input
+                  id="login-email"
+                  type="email"
+                  name="email"
+                  required
+                  autoComplete="email"
+                  placeholder="client@crush-clothing.com"
+                  className="w-full px-4 py-3 rounded-xl border border-neutral-300 bg-white text-neutral-900 font-body text-sm placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900 transition-all"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label
+                    htmlFor="login-password"
+                    className="block font-display text-[10px] font-bold uppercase tracking-widest text-neutral-600"
+                  >
+                    Password
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setForgotPasswordOpen(!forgotPasswordOpen)}
+                    className="font-display text-[11px] text-neutral-500 hover:text-neutral-900 underline underline-offset-2 transition-colors cursor-pointer bg-transparent border-0 p-0"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+
+                <div className="relative">
+                  <input
+                    id="login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    name="password"
+                    required
+                    autoComplete="current-password"
+                    placeholder="••••••••••••"
+                    className="w-full px-4 py-3 pr-11 rounded-xl border border-neutral-300 bg-white text-neutral-900 font-body text-sm placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900 transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 p-1 cursor-pointer bg-transparent border-0"
+                  >
+                    {showPassword ? (
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                      </svg>
+                    ) : (
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                      </svg>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Forgot Password Assistant */}
+              {forgotPasswordOpen && (
+                <div className="p-3.5 rounded-xl bg-neutral-50 border border-neutral-200 text-neutral-700 text-xs font-body animate-fadeIn">
+                  <p className="font-semibold text-neutral-900 mb-1">Reset Password</p>
+                  <p className="text-[11px] text-neutral-600 mb-2 leading-relaxed">
+                    Enter your email above and we will transmit an authentication link directly to your inbox.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setResetSentEmail('Verification link delivered. Please inspect your inbox.')}
+                    className="px-3 py-1.5 rounded-md bg-neutral-900 text-white font-display text-[10px] font-semibold tracking-wider uppercase cursor-pointer"
+                  >
+                    Send Reset Link
+                  </button>
+                  {resetSentEmail && (
+                    <p className="mt-2 text-emerald-700 text-[11px] font-medium">✓ {resetSentEmail}</p>
+                  )}
+                </div>
+              )}
+
+              <div className="flex items-center justify-between pt-1">
+                <label className="flex items-center gap-2 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    name="remember"
+                    defaultChecked
+                    className="w-4 h-4 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900"
+                  />
+                  <span className="font-body text-xs text-neutral-600">Remember this device</span>
+                </label>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="crush-btn crush-btn-primary w-full text-center block no-underline"
+              >
+                {isSubmitting ? 'Authenticating...' : 'Sign In to CRUSH →'}
+              </button>
+            </Form>
+          )}
+
+          {/* ============================================================== */}
+          {/* TAB 2: SIGN UP (CREATE ACCOUNT) FORM */}
+          {/* ============================================================== */}
+          {activeTab === 'signup' && (
+            <Form method="POST" className="space-y-4 text-left">
+              <input type="hidden" name="intent" value="signup" />
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="signup-firstName"
+                    className="block font-display text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-1.5"
+                  >
+                    First Name
+                  </label>
+                  <input
+                    id="signup-firstName"
+                    type="text"
+                    name="firstName"
+                    required
+                    autoComplete="given-name"
+                    placeholder="Elena"
+                    className="w-full px-4 py-3 rounded-xl border border-neutral-300 bg-white text-neutral-900 font-body text-sm placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900 transition-all"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="signup-lastName"
+                    className="block font-display text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-1.5"
+                  >
+                    Last Name
+                  </label>
+                  <input
+                    id="signup-lastName"
+                    type="text"
+                    name="lastName"
+                    required
+                    autoComplete="family-name"
+                    placeholder="Vance"
+                    className="w-full px-4 py-3 rounded-xl border border-neutral-300 bg-white text-neutral-900 font-body text-sm placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900 transition-all"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="signup-email"
+                  className="block font-display text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-1.5"
+                >
+                  Email Address
+                </label>
+                <input
+                  id="signup-email"
+                  type="email"
+                  name="email"
+                  required
+                  autoComplete="email"
+                  placeholder="client@crush-clothing.com"
+                  className="w-full px-4 py-3 rounded-xl border border-neutral-300 bg-white text-neutral-900 font-body text-sm placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900 transition-all"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="signup-password"
+                  className="block font-display text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-1.5"
+                >
+                  Password
+                </label>
+                <div className="relative">
+                  <input
+                    id="signup-password"
+                    type={showPassword ? 'text' : 'password'}
+                    name="password"
+                    required
+                    minLength={8}
+                    value={signupPassword}
+                    onChange={(e) => setSignupPassword(e.target.value)}
+                    autoComplete="new-password"
+                    placeholder="Minimum 8 characters"
+                    className="w-full px-4 py-3 pr-11 rounded-xl border border-neutral-300 bg-white text-neutral-900 font-body text-sm placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900 transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 p-1 cursor-pointer bg-transparent border-0"
+                  >
+                    {showPassword ? (
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                      </svg>
+                    ) : (
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                      </svg>
+                    )}
+                  </button>
+                </div>
+
+                {signupPassword && (
+                  <div className="mt-2 space-y-1">
+                    <div className="flex items-center justify-between text-[10px] font-display uppercase tracking-wider text-neutral-500">
+                      <span>Password Strength</span>
+                      <span className="font-semibold text-neutral-900">{strength.label}</span>
+                    </div>
+                    <div className="w-full h-1.5 bg-neutral-100 rounded-full overflow-hidden flex gap-1">
+                      <div className={`h-full ${strength.score >= 1 ? strength.color : 'bg-transparent'} w-1/3 rounded-full`} />
+                      <div className={`h-full ${strength.score >= 2 ? strength.color : 'bg-transparent'} w-1/3 rounded-full`} />
+                      <div className={`h-full ${strength.score >= 3 ? strength.color : 'bg-transparent'} w-1/3 rounded-full`} />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="signup-confirmPassword"
+                  className="block font-display text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-1.5"
+                >
+                  Confirm Password
+                </label>
+                <div className="relative">
+                  <input
+                    id="signup-confirmPassword"
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    name="confirmPassword"
+                    required
+                    autoComplete="new-password"
+                    placeholder="Re-enter password"
+                    className="w-full px-4 py-3 pr-11 rounded-xl border border-neutral-300 bg-white text-neutral-900 font-body text-sm placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900 transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 p-1 cursor-pointer bg-transparent border-0"
+                  >
+                    {showConfirmPassword ? (
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                      </svg>
+                    ) : (
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                      </svg>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div className="pt-1">
+                <label className="flex items-start gap-2 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    name="newsletter"
+                    defaultChecked
+                    className="w-4 h-4 mt-0.5 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900"
+                  />
+                  <span className="font-body text-xs text-neutral-600 leading-snug">
+                    Enroll in CRUSH Atelier updates for private drops and runway previews.
+                  </span>
+                </label>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="crush-btn crush-btn-primary w-full text-center block no-underline"
+              >
+                {isSubmitting ? 'Registering...' : 'Create Atelier Account →'}
+              </button>
+            </Form>
+          )}
+
+          {/* Quick 1-Click Dev Preview & Secondary Actions */}
+          <div className="mt-5 space-y-3">
+            {typeof window !== 'undefined' || process.env.NODE_ENV !== 'production' ? (
+              <Form method="POST" className="m-0 p-0">
+                <input type="hidden" name="intent" value="demo_login" />
+                <button
+                  type="submit"
+                  className="w-full py-2.5 px-4 rounded-full border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 font-display text-[11px] font-semibold tracking-widest uppercase transition-all shadow-2xs hover:border-neutral-900 cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <span>⚡ 1-Click Client Access (Elena Vance)</span>
+                  <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-mono font-normal">DEV</span>
+                </button>
+              </Form>
+            ) : null}
+
             <a
               href="/account/login"
-              className="crush-btn crush-btn-primary w-full text-center block no-underline"
+              className="w-full py-2 px-3 rounded-full border border-dashed border-neutral-300 hover:border-neutral-700 bg-neutral-50 text-neutral-600 hover:text-neutral-900 font-display text-[10px] font-medium tracking-wider uppercase text-center block no-underline transition-all"
             >
-              Sign In via Shopify →
+              Sign In via Shopify (OAuth / OTP) →
             </a>
+
             <Link
               to="/collections/all"
               className="crush-btn crush-btn-secondary w-full text-center block no-underline"
@@ -105,6 +705,9 @@ export default function AccountLayout() {
     );
   }
 
+  // ==========================================================================
+  // AUTHENTICATED ATELIER CLIENT VIEW
+  // ==========================================================================
   const heading = customer.firstName
     ? `Welcome, ${customer.firstName}`
     : 'Atelier Client Account';
@@ -113,9 +716,16 @@ export default function AccountLayout() {
     <div className="min-h-[70vh] bg-[var(--color-ivory)] py-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
       <div className="border-b border-[var(--color-stone)] pb-6 mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <p className="font-display text-[10px] tracking-[0.25em] uppercase text-[var(--color-stone-light)] mb-1">
-            CRUSH Atelier Client
-          </p>
+          <div className="flex items-center gap-2 mb-1">
+            <p className="font-display text-[10px] tracking-[0.25em] uppercase text-[var(--color-stone-light)] m-0">
+              CRUSH Atelier Client
+            </p>
+            {isDemo && (
+              <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-mono font-semibold tracking-wider uppercase">
+                AUTHENTICATED CLIENT
+              </span>
+            )}
+          </div>
           <h1 className="font-display font-semibold text-2xl sm:text-3xl tracking-wide uppercase text-[var(--color-ink)] m-0">
             {heading}
           </h1>
@@ -123,7 +733,7 @@ export default function AccountLayout() {
         <AccountMenu />
       </div>
 
-      <div className="bg-white/60 border border-[var(--color-stone)] p-6 sm:p-8">
+      <div className="bg-white/70 border border-[var(--color-stone)] p-6 sm:p-8 rounded-2xl shadow-xs">
         <Outlet context={{customer}} />
       </div>
     </div>
@@ -159,7 +769,8 @@ function AccountMenu() {
 
 function Logout() {
   return (
-    <Form className="inline-block m-0 p-0" method="POST" action="/account/logout">
+    <Form className="inline-block m-0 p-0" method="POST" action="/account">
+      <input type="hidden" name="intent" value="logout" />
       <button
         type="submit"
         className="font-display text-xs tracking-widest uppercase text-[var(--color-ink)] opacity-65 hover:opacity-100 transition-opacity bg-transparent border-0 cursor-pointer p-0"

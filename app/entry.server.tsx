@@ -14,11 +14,35 @@ export default async function handleRequest(
   reactRouterContext: EntryContext,
   context: HydrogenRouterContextProvider,
 ) {
+  const isDev = process.env.NODE_ENV !== 'production';
+
   const {nonce, header, NonceProvider} = createContentSecurityPolicy({
     shop: {
       checkoutDomain: context.env.PUBLIC_CHECKOUT_DOMAIN,
       storeDomain: context.env.PUBLIC_STORE_DOMAIN,
     },
+    defaultSrc: ["'self'", ...(isDev ? ['chrome-extension:'] : [])],
+    styleSrc: [
+      "'self'",
+      'https://fonts.googleapis.com',
+      ...(isDev ? ["'unsafe-inline'", 'chrome-extension:'] : []),
+    ],
+    fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+    imgSrc: [
+      "'self'",
+      'data:',
+      'https://cdn.shopify.com',
+      'https://images.unsplash.com',
+      ...(isDev ? ['chrome-extension:'] : []),
+    ],
+    connectSrc: [
+      "'self'",
+      'https://cdn.shopify.com',
+      ...(isDev ? ['chrome-extension:', 'http://localhost:*', 'ws://localhost:*'] : []),
+    ],
+    objectSrc: ["'none'"],
+    baseUri: ["'self'"],
+    frameAncestors: ["'none'"],
   });
 
   const body = await renderToReadableStream(
@@ -45,6 +69,22 @@ export default async function handleRequest(
 
   responseHeaders.set('Content-Type', 'text/html');
   responseHeaders.set('Content-Security-Policy', header);
+  responseHeaders.set('X-Content-Type-Options', 'nosniff');
+  responseHeaders.set('X-Frame-Options', 'DENY');
+  responseHeaders.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  responseHeaders.set(
+    'Permissions-Policy',
+    'camera=(), microphone=(), geolocation=(), payment=(self)',
+  );
+  responseHeaders.set('Cross-Origin-Opener-Policy', 'same-origin');
+  responseHeaders.set('X-Permitted-Cross-Domain-Policies', 'none');
+
+  if (process.env.NODE_ENV === 'production') {
+    responseHeaders.set(
+      'Strict-Transport-Security',
+      'max-age=63072000; includeSubDomains; preload',
+    );
+  }
 
   return new Response(body, {
     headers: responseHeaders,

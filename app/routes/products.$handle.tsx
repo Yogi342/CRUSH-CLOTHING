@@ -11,6 +11,12 @@ import {AddToCartButton} from '~/components/AddToCartButton';
 import {useAside} from '~/components/Aside';
 import {ProductItem} from '~/components/ProductItem';
 import {SizeAdvisorModal} from '~/components/SizeAdvisorModal';
+import {
+  CRUSH_CATALOG,
+  getCatalogProductByHandle,
+  toFullSyntheticProduct,
+  toStorefrontProductItem,
+} from '~/lib/catalog';
 
 export const meta: Route.MetaFunction = ({data}) => {
   const title = data?.product?.title ?? 'Product';
@@ -55,7 +61,12 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
   }
 
   if (!shopifyProduct?.id) {
-    throw redirect('/collections/all');
+    const catalogItem = getCatalogProductByHandle(handle);
+    if (catalogItem) {
+      shopifyProduct = toFullSyntheticProduct(catalogItem, selectedOptions);
+    } else {
+      throw redirect('/collections/all');
+    }
   }
 
   // Sanitize vendor and tags: ensure supplier/dropship names like Trendsi never appear
@@ -79,6 +90,12 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
       .slice(0, 4);
   } catch {
     related = [];
+  }
+
+  if (related.length === 0) {
+    related = CRUSH_CATALOG.filter((p) => p.handle !== handle)
+      .slice(0, 4)
+      .map(toStorefrontProductItem);
   }
 
   return {
@@ -189,7 +206,7 @@ export default function ProductPage() {
       nextParams.delete('openSizeAdvisor');
       setSearchParams(nextParams, {replace: true});
     }
-  }, [searchParams]);
+  }, [searchParams, setSearchParams]);
   const [activeSpecsTab, setActiveSpecsTab] = useState<'details' | 'fabric' | 'measurements'>('details');
   const [addedToast, setAddedToast] = useState(false);
   const cartFetcher = useFetcher({key: 'size-advisor-cart'});
@@ -377,13 +394,19 @@ export default function ProductPage() {
             {/* Main Stage Viewport with Next/Prev Arrows */}
             <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl bg-neutral-100 border border-neutral-100 shadow-sm group select-none touch-pan-y" onTouchStart={handleGalleryTouchStart} onTouchMove={handleGalleryTouchMove} onTouchEnd={handleGalleryTouchEnd}>
               {images[activeImageIndex] ? (
-                <img
-                  src={images[activeImageIndex].url}
-                  alt={images[activeImageIndex].altText || product.title}
-                  className="w-full h-full object-cover object-top transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03] cursor-zoom-in"
-                  loading="eager"
+                <button
+                  type="button"
+                  className="w-full h-full text-left p-0 border-0 bg-transparent cursor-zoom-in block"
                   onClick={() => setIsZoomModalOpen(true)}
-                />
+                  aria-label="Zoom product image"
+                >
+                  <img
+                    src={images[activeImageIndex].url}
+                    alt={images[activeImageIndex].altText || product.title}
+                    className="w-full h-full object-cover object-top transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
+                    loading="eager"
+                  />
+                </button>
               ) : (
                 <div className="w-full h-full flex items-center justify-center font-display text-xs text-neutral-400 uppercase tracking-widest">
                   Atelier Visual Preview
@@ -494,12 +517,14 @@ export default function ProductPage() {
             {/* Curated 2-Up Detail Shots Duo (Eliminates empty space on desktop left column!) */}
             {images.length >= 3 && (
               <div className="grid grid-cols-2 gap-3.5 pt-2">
-                <div
-                  className="group relative aspect-[3/4] overflow-hidden rounded-2xl border border-neutral-100 bg-neutral-50 cursor-pointer shadow-xs"
+                <button
+                  type="button"
+                  className="group relative aspect-[3/4] overflow-hidden rounded-2xl border border-neutral-100 bg-neutral-50 cursor-pointer shadow-xs text-left p-0"
                   onClick={() => {
                     setActiveImageIndex(1);
                     setIsZoomModalOpen(true);
                   }}
+                  aria-label="View Bodice & Self-Ties Detail"
                 >
                   <img
                     src={images[1].url}
@@ -512,14 +537,16 @@ export default function ProductPage() {
                       Bodice & Self-Ties Detail
                     </span>
                   </div>
-                </div>
+                </button>
 
-                <div
-                  className="group relative aspect-[3/4] overflow-hidden rounded-2xl border border-neutral-100 bg-neutral-50 cursor-pointer shadow-xs"
+                <button
+                  type="button"
+                  className="group relative aspect-[3/4] overflow-hidden rounded-2xl border border-neutral-100 bg-neutral-50 cursor-pointer shadow-xs text-left p-0"
                   onClick={() => {
                     setActiveImageIndex(2);
                     setIsZoomModalOpen(true);
                   }}
+                  aria-label="View A-Line Silhouette Drape"
                 >
                   <img
                     src={images[2].url}
@@ -532,7 +559,7 @@ export default function ProductPage() {
                       A-Line Silhouette Drape
                     </span>
                   </div>
-                </div>
+                </button>
               </div>
             )}
 
@@ -1409,7 +1436,7 @@ export default function ProductPage() {
             activeVariant;
 
           if (targetVariant?.id) {
-            cartFetcher.submit(
+            void cartFetcher.submit(
               {
                 [CartForm.INPUT_NAME]: JSON.stringify({
                   action: CartForm.ACTIONS.LinesAdd,
@@ -1530,12 +1557,18 @@ export default function ProductPage() {
 
             <div className="relative overflow-hidden rounded-2xl border border-white/20 shadow-2xl bg-black max-h-[80vh] flex items-center justify-center">
               {images[activeImageIndex] && (
-                <img
-                  src={images[activeImageIndex].url}
-                  alt={product.title}
-                  className="max-h-[78vh] w-auto object-contain cursor-zoom-out"
+                <button
+                  type="button"
                   onClick={() => setIsZoomModalOpen(false)}
-                />
+                  className="p-0 border-0 bg-transparent cursor-zoom-out block"
+                  aria-label="Close zoom preview"
+                >
+                  <img
+                    src={images[activeImageIndex].url}
+                    alt={product.title}
+                    className="max-h-[78vh] w-auto object-contain"
+                  />
+                </button>
               )}
 
               {images.length > 1 && (

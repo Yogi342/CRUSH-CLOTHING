@@ -656,3 +656,106 @@ export function toStorefrontProductItem(p: AtelierProduct) {
       : undefined,
   };
 }
+
+/**
+ * Convert AtelierProduct to full Storefront API Product shape for rendering on PDP
+ */
+export function toFullSyntheticProduct(
+  p: AtelierProduct,
+  selectedOptionsInput?: Array<{name: string; value: string}>,
+) {
+  const options = [
+    {
+      id: `${p.id}-opt-color`,
+      name: 'Color',
+      values: p.colors.map((c) => c.name),
+    },
+    {
+      id: `${p.id}-opt-size`,
+      name: 'Size',
+      values: p.availableSizes,
+    },
+  ];
+
+  const variants = p.colors.flatMap((c) =>
+    p.availableSizes.map((s) => ({
+      id: `${p.id}-var-${c.name.toLowerCase().replace(/\s+/g, '-')}-${s.toLowerCase()}`,
+      title: `${c.name} / ${s}`,
+      availableForSale: p.inStock,
+      price: p.price,
+      compareAtPrice: p.compareAtPrice || null,
+      selectedOptions: [
+        {name: 'Color', value: c.name},
+        {name: 'Size', value: s},
+      ],
+      image: {
+        id: `${p.id}-img-${c.name}`,
+        url: p.images[0]?.url || p.featuredImage.url,
+        altText: `${p.title} in ${c.name}`,
+        width: 1200,
+        height: 1600,
+      },
+      sku: `CRUSH-${p.handle.toUpperCase()}-${s}`,
+      unitPrice: null,
+      product: {
+        title: p.title,
+        handle: p.handle,
+      },
+    })),
+  );
+
+  const selectedOrFirstAvailableVariant =
+    (selectedOptionsInput && selectedOptionsInput.length > 0
+      ? variants.find((v) =>
+          selectedOptionsInput.every((so) =>
+            v.selectedOptions.some(
+              (vso) =>
+                vso.name === so.name &&
+                vso.value.toLowerCase() === so.value.toLowerCase(),
+            ),
+          ),
+        )
+      : null) || variants[0];
+
+  return {
+    id: p.id,
+    title: p.title,
+    vendor: 'CRUSH ATELIER',
+    handle: p.handle,
+    productType: p.categoryTitle,
+    descriptionHtml: p.descriptionHtml,
+    description: p.description,
+    tags: [p.tag, p.category, 'Atelier Edition'],
+    options,
+    featuredImage: {
+      id: p.featuredImage.url,
+      altText: p.featuredImage.altText,
+      url: p.featuredImage.url,
+      width: p.featuredImage.width,
+      height: p.featuredImage.height,
+    },
+    images: {
+      nodes: p.images.map((img) => ({
+        id: img.id,
+        url: img.url,
+        altText: img.altText,
+        width: img.width || 1200,
+        height: img.height || 1600,
+      })),
+    },
+    priceRange: {
+      minVariantPrice: p.price,
+      maxVariantPrice: p.price,
+    },
+    selectedOrFirstAvailableVariant,
+    variants: {
+      nodes: variants,
+    },
+    seo: {
+      title: `${p.title} | CRUSH ATELIER`,
+      description: p.description,
+    },
+    specs: p.specs,
+    modelInfo: p.modelInfo,
+  };
+}

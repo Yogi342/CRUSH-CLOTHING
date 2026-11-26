@@ -7,5 +7,10 @@ export async function loader() {
 }
 
 export async function action({context}: Route.ActionArgs) {
-  return context.customerAccount.logout();
+  context.session.unset('isDemoClient');
+  try {
+    return await context.customerAccount.logout();
+  } catch {
+    return redirect('/account');
+  }
 }

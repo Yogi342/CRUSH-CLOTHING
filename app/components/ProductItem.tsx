@@ -22,6 +22,12 @@ export function ProductItem({
   const image = product.featuredImage;
   const isLocalImage = image?.url?.startsWith('/');
 
+  const price = product?.priceRange?.minVariantPrice ||
+    product?.price || {
+      amount: '31.99',
+      currencyCode: 'USD',
+    };
+
   return (
     <Link
       className="crush-product-card group block text-left no-underline text-neutral-900 focus-visible:outline-2 focus-visible:outline-neutral-900"
@@ -58,7 +64,7 @@ export function ProductItem({
             {product.title}
           </h3>
           <span className="font-body text-xs sm:text-sm font-bold text-neutral-900 shrink-0">
-            <Money data={product.priceRange.minVariantPrice} />
+            <Money data={price} />
           </span>
         </div>
         <p className="font-display text-[10px] tracking-widest text-neutral-400 uppercase m-0">

@@ -3,6 +3,7 @@ import type {Route} from './+types/cart';
 import type {CartQueryDataReturn} from '@shopify/hydrogen';
 import {CartForm} from '@shopify/hydrogen';
 import {CartMain} from '~/components/CartMain';
+import {validateSameOrigin, safeRedirect} from '~/lib/security.server';
 
 export const meta: Route.MetaFunction = () => {
   return [{title: `Hydrogen | Cart`}];
@@ -11,6 +12,7 @@ export const meta: Route.MetaFunction = () => {
 export const headers: HeadersFunction = ({actionHeaders}) => actionHeaders;
 
 export async function action({request, context}: Route.ActionArgs) {
+  validateSameOrigin(request);
   const {cart} = context;
 
   const formData = await request.formData();
@@ -18,7 +20,7 @@ export async function action({request, context}: Route.ActionArgs) {
   const {action, inputs} = CartForm.getFormInput(formData);
 
   if (!action) {
-    throw new Error('No action provided');
+    return data({error: 'No cart action provided'}, {status: 400});
   }
 
   let status = 200;
@@ -70,7 +72,7 @@ export async function action({request, context}: Route.ActionArgs) {
       break;
     }
     default:
-      throw new Error(`${action} cart action is not defined`);
+      return data({error: `${action} cart action is not defined`}, {status: 400});
   }
 
   const cartId = result?.cart?.id;
@@ -80,7 +82,7 @@ export async function action({request, context}: Route.ActionArgs) {
   const redirectTo = formData.get('redirectTo') ?? null;
   if (typeof redirectTo === 'string') {
     status = 303;
-    headers.set('Location', redirectTo);
+    headers.set('Location', safeRedirect(redirectTo, '/cart'));
   }
 
   return data(

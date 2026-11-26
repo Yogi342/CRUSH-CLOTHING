@@ -36,7 +36,11 @@ export function PageLayout({
     <Aside.Provider>
       <CartAside cart={cart} />
       <SearchAside />
-      <MobileMenuAside header={header} publicStoreDomain={publicStoreDomain} />
+      <MobileMenuAside
+        header={header}
+        publicStoreDomain={publicStoreDomain}
+        isLoggedIn={isLoggedIn}
+      />
       {header && (
         <Header
           header={header}
@@ -159,9 +163,11 @@ function SearchAside() {
 function MobileMenuAside({
   header,
   publicStoreDomain,
+  isLoggedIn,
 }: {
   header: PageLayoutProps['header'];
   publicStoreDomain: PageLayoutProps['publicStoreDomain'];
+  isLoggedIn?: PageLayoutProps['isLoggedIn'];
 }) {
   return (
     <Aside type="mobile" heading="MENU">
@@ -170,6 +176,7 @@ function MobileMenuAside({
         viewport="mobile"
         primaryDomainUrl={header?.shop?.primaryDomain?.url || ''}
         publicStoreDomain={publicStoreDomain}
+        isLoggedIn={isLoggedIn}
       />
     </Aside>
   );

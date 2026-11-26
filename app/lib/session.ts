@@ -22,12 +22,15 @@ export class AppSession implements HydrogenSession {
   }
 
   static async init(request: Request, secrets: string[]) {
+    const isProduction = process.env.NODE_ENV === 'production';
     const storage = createCookieSessionStorage({
       cookie: {
-        name: 'session',
+        name: isProduction ? '__Host-session' : 'session',
         httpOnly: true,
         path: '/',
         sameSite: 'lax',
+        secure: isProduction,
+        maxAge: 60 * 60 * 24 * 30, // 30-day session lifetime
         secrets,
       },
     });

@@ -11,6 +11,7 @@ interface LookItem {
   modelImg: string;
   tag: string;
   handle: string;
+  url?: string;
 }
 
 const LOOKS: LookItem[] = [
@@ -24,6 +25,7 @@ const LOOKS: LookItem[] = [
     modelImg: 'https://cdn.shopify.com/s/files/1/0844/4359/4861/files/4a5c9b52-89bf-4835-9201-11dd8247d95a-Max-Origin.webp?v=1793609651',
     tag: 'Drop 01 · Signature Mini Dress',
     handle: 'frill-tie-shoulder-mini-dress',
+    url: '/products/frill-tie-shoulder-mini-dress?Color=Khaki',
   },
   {
     id: 'look-2',
@@ -35,6 +37,7 @@ const LOOKS: LookItem[] = [
     modelImg: 'https://cdn.shopify.com/s/files/1/0844/4359/4861/files/b4ad1bb5-2d18-4927-aa44-24584285ee31-Max-Origin.webp?v=1793609651',
     tag: 'Drop 01 · Studio Drape',
     handle: 'frill-tie-shoulder-mini-dress',
+    url: '/products/frill-tie-shoulder-mini-dress?Color=Brown',
   },
   {
     id: 'look-3',
@@ -46,6 +49,7 @@ const LOOKS: LookItem[] = [
     modelImg: 'https://cdn.shopify.com/s/files/1/0844/4359/4861/files/0bba3306-63ad-4175-bdb6-27554f82b875-Max-Origin.webp?v=1793609652',
     tag: 'Drop 01 · Atelier Craft',
     handle: 'frill-tie-shoulder-mini-dress',
+    url: '/products/frill-tie-shoulder-mini-dress?Color=Khaki',
   },
   {
     id: 'look-4',
@@ -57,6 +61,7 @@ const LOOKS: LookItem[] = [
     modelImg: 'https://cdn.shopify.com/s/files/1/0844/4359/4861/files/245b7f1e-28db-4c81-8b01-52504930113f-Max-Origin.webp?v=1793609651',
     tag: 'Drop 01 · Editorial Motion',
     handle: 'frill-tie-shoulder-mini-dress',
+    url: '/products/frill-tie-shoulder-mini-dress?Color=Black',
   },
   {
     id: 'look-5',
@@ -68,6 +73,7 @@ const LOOKS: LookItem[] = [
     modelImg: 'https://cdn.shopify.com/s/files/1/0844/4359/4861/files/06a7c83488f94c948aa93f313cbf19c2-Max-Origin.webp?v=1793609652',
     tag: 'Drop 01 · Form & Silhouette',
     handle: 'frill-tie-shoulder-mini-dress',
+    url: '/products/frill-tie-shoulder-mini-dress?Color=Brown',
   },
 ];
 
@@ -335,7 +341,7 @@ export function LivingRack() {
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                 <Link
-                  to={`/products/${activeLook.handle}`}
+                  to={activeLook.url || `/products/${activeLook.handle}`}
                   className="crush-btn crush-btn-primary flex-1 text-center"
                 >
                   Explore Look {activeLook.number} in Catalog →

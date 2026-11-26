@@ -74,7 +74,7 @@ export default function Homepage() {
             <div className="flex items-center gap-2 sm:gap-2.5">
               <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-500 animate-pulse" />
               <span className="text-neutral-900 font-semibold tracking-[0.22em] sm:tracking-[0.28em]">
-                CRUSH ATELIER <span className="hidden sm:inline">// NEW YORK</span><span className="sm:hidden">· NYC</span>
+                CRUSH ATELIER <span className="hidden sm:inline">{'//'} NEW YORK</span><span className="sm:hidden">· NYC</span>
               </span>
             </div>
             <div className="hidden md:flex items-center gap-6 text-[10px] tracking-[0.28em] text-neutral-400">
@@ -540,6 +540,7 @@ export default function Homepage() {
           4.5 EDITORIAL PRESS & CRITICAL ACCLAIM BAR
          ======================================================== */}
       <section
+        id="atelier"
         className="py-16 sm:py-24 border-b border-neutral-100 bg-[#FAFAF9]"
         aria-label="Critical Acclaim and Press"
       >

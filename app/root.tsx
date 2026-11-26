@@ -83,8 +83,11 @@ export function links() {
       rel: 'stylesheet',
       href: 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,300..700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Space+Grotesk:wght@400;500;600;700&display=swap',
     },
-    {rel: 'icon', type: 'image/png', href: '/images/crush-logo.png'},
-    {rel: 'apple-touch-icon', href: '/images/crush-logo.png'},
+    {rel: 'icon', type: 'image/svg+xml', href: favicon},
+    {rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png'},
+    {rel: 'icon', type: 'image/png', sizes: '16x16', href: '/favicon-16x16.png'},
+    {rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png'},
+    {rel: 'shortcut icon', href: '/favicon.ico'},
   ];
 }
 
@@ -142,7 +145,10 @@ async function loadCriticalData({context}: Route.LoaderArgs) {
  * Make sure to not throw any errors here, as it will cause the page to 500.
  */
 function loadDeferredData({context}: Route.LoaderArgs) {
-  const {storefront, customerAccount, cart} = context;
+  const {storefront, customerAccount, cart, session} = context;
+  const isDemo =
+    process.env.NODE_ENV !== 'production' &&
+    Boolean(session?.get('isDemoClient') || session?.get('customUser'));
 
   // defer the footer query (below the fold)
   const footer = storefront
@@ -157,9 +163,14 @@ function loadDeferredData({context}: Route.LoaderArgs) {
       console.error(error);
       return null;
     });
+
+  const isLoggedIn = isDemo
+    ? Promise.resolve(true)
+    : customerAccount.isLoggedIn().catch(() => false);
+
   return {
     cart: cart.get(),
-    isLoggedIn: customerAccount.isLoggedIn(),
+    isLoggedIn,
     footer,
   };
 }
@@ -229,8 +240,8 @@ export function Layout({children}: {children?: React.ReactNode}) {
                 margin: 0 !important;
                 padding: 0 !important;
               }
-              /* Strictly hide all unexpanded drawers and hidden utility classes on frame 1 */
-              .hidden {
+              /* Strictly hide all unexpanded drawers on frame 1 */
+              [hidden] {
                 display: none !important;
               }
               .overlay:not(.expanded) {
@@ -320,8 +331,9 @@ export default function App() {
 
 export function ErrorBoundary() {
   const error = useRouteError();
-  let errorMessage = 'Unknown error';
+  let errorMessage = 'An unexpected error occurred.';
   let errorStatus = 500;
+  const isProd = process.env.NODE_ENV === 'production';
 
   if (isRouteErrorResponse(error)) {
     errorMessage = error?.data?.message ?? error.data;
@@ -330,15 +342,48 @@ export function ErrorBoundary() {
     errorMessage = error.message;
   }
 
+  const displayMessage =
+    isProd && errorStatus === 500
+      ? 'An unexpected error occurred while preparing your Atelier experience. Please try again or return to the collection.'
+      : errorMessage;
+
   return (
-    <div className="route-error">
-      <h1>Oops</h1>
-      <h2>{errorStatus}</h2>
-      {errorMessage && (
-        <fieldset>
-          <pre>{errorMessage}</pre>
-        </fieldset>
-      )}
+    <div className="min-h-[75vh] bg-[var(--color-ivory)] py-16 px-4 sm:px-6 lg:px-8 flex items-center justify-center">
+      <div className="max-w-md w-full text-center border border-[var(--color-stone)] bg-white/80 p-8 sm:p-10 shadow-xs">
+        <span className="font-display text-[10px] sm:text-xs tracking-[0.25em] uppercase text-[var(--color-stone-light)] mb-2 block">
+          CRUSH ATELIER · NOTICE
+        </span>
+        <h1 className="font-display font-semibold text-2xl sm:text-3xl tracking-wider uppercase text-[var(--color-ink)] mb-3">
+          {errorStatus === 404 ? 'Page Not Found' : `Notice ${errorStatus}`}
+        </h1>
+        <p className="font-body text-xs sm:text-sm text-[var(--color-ink)]/70 mb-6 leading-relaxed">
+          {displayMessage}
+        </p>
+        <div className="flex flex-col sm:flex-row gap-3 justify-center">
+          <a
+            href="/"
+            className="crush-btn crush-btn-primary text-center block no-underline text-xs"
+          >
+            Return to Atelier Home
+          </a>
+          <a
+            href="/collections/all"
+            className="crush-btn crush-btn-secondary text-center block no-underline text-xs"
+          >
+            Explore Catalog
+          </a>
+        </div>
+        {!isProd && error instanceof Error && error.stack && (
+          <details className="mt-6 text-left border-t border-[var(--color-stone)] pt-4">
+            <summary className="font-mono text-[11px] text-neutral-500 cursor-pointer">
+              Developer Diagnostics (Dev Only)
+            </summary>
+            <pre className="mt-2 p-3 bg-neutral-900 text-neutral-100 text-[10px] font-mono overflow-x-auto rounded-sm whitespace-pre-wrap max-h-48 overflow-y-auto">
+              {error.stack}
+            </pre>
+          </details>
+        )}
+      </div>
     </div>
   );
 }
