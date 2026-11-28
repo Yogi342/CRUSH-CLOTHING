@@ -22,38 +22,20 @@ export const CURATED_NAV_LINKS = [
     id: 'nav-new-in',
     title: 'New Arrivals',
     url: '/collections/all',
-    tag: 'Fresh Releases',
-  },
-  {
-    id: 'nav-collections',
-    title: 'Collections',
-    url: '/collections/all',
-    hasMega: 'collections',
-    tag: 'SS26 Edits',
+    tag: 'SS26 Capsule',
   },
   {
     id: 'nav-dresses',
     title: 'Dresses',
-    url: '/collections/dresses',
+    url: '/collections/all',
     tag: 'Signature Piece',
   },
   {
-    id: 'nav-tops',
-    title: 'Tops & Bodices',
-    url: '/collections/tops',
-    tag: 'Cotton Weaves',
-  },
-  {
-    id: 'nav-sets',
-    title: 'Sets & Tailoring',
-    url: '/collections/sets',
-    tag: 'Atelier Tailoring',
-  },
-  {
-    id: 'nav-outerwear',
-    title: 'Outerwear',
-    url: '/collections/outerwear',
-    tag: 'Structured Coats',
+    id: 'nav-collections',
+    title: 'The Collection',
+    url: '/collections/all',
+    hasMega: 'collections',
+    tag: 'All Editions',
   },
   {
     id: 'nav-atelier',
@@ -61,12 +43,6 @@ export const CURATED_NAV_LINKS = [
     url: '/#atelier',
     hasMega: 'atelier',
     tag: 'Heritage & Craft',
-  },
-  {
-    id: 'nav-editorial',
-    title: 'Editorial',
-    url: '/products/frill-tie-shoulder-mini-dress#atelier-specifications',
-    tag: 'Lookbook Motion',
   },
 ];
 
@@ -115,13 +91,13 @@ export function Header({
       onMouseLeave={handleMouseLeaveMega}
     >
       {/* ========================================================
-          PROFESSIONAL LUXURY ANNOUNCEMENT TICKER
+          SERENE LUXURY ANNOUNCEMENT BANNER
          ======================================================== */}
       {!announcementDismissed && (
         <div
           role="region"
           aria-label="Atelier Promotion"
-          className="bg-black text-white py-2 px-4 text-center text-[10px] sm:text-[11px] font-medium tracking-[0.22em] uppercase relative overflow-hidden flex items-center justify-between z-50 border-b border-neutral-900"
+          className="bg-black text-white py-2 px-4 text-center text-[10px] sm:text-[11px] font-medium tracking-[0.24em] uppercase relative flex items-center justify-between z-50 border-b border-neutral-900"
           style={{backgroundColor: '#000000', color: '#ffffff'}}
         >
           {/* Subtle Accent Tag */}
@@ -132,37 +108,11 @@ export function Header({
             </span>
           </div>
 
-          {/* Smooth Animated Gliding Marquee */}
-          <div className="overflow-hidden flex-1 mx-4" style={{overflow: 'hidden'}}>
-            <div
-              className="animate-marquee-smooth flex items-center gap-14 font-display text-[10px] tracking-[0.22em] uppercase text-neutral-200 whitespace-nowrap"
-              style={{whiteSpace: 'nowrap'}}
-            >
-              <span className="flex items-center gap-3">
-                <span className="text-neutral-500">·</span>
-                <span>COMPLIMENTARY EXPRESS SHIPPING ON ORDERS OVER $150</span>
-              </span>
-              <span className="flex items-center gap-3">
-                <span className="text-neutral-500">·</span>
-                <span>EFFORTLESS 30-DAY ATELIER RETURNS & EXCHANGES</span>
-              </span>
-              <span className="flex items-center gap-3">
-                <span className="text-neutral-500">·</span>
-                <span>HANDCRAFTED PURE NATURAL WEAVE COTTON</span>
-              </span>
-              <span className="flex items-center gap-3">
-                <span className="text-neutral-500">·</span>
-                <span>SPRING / SUMMER 2026 CAPSULE EDITORIAL LIVE</span>
-              </span>
-              <span className="flex items-center gap-3">
-                <span className="text-neutral-500">·</span>
-                <span>COMPLIMENTARY EXPRESS SHIPPING ON ORDERS OVER $150</span>
-              </span>
-              <span className="flex items-center gap-3">
-                <span className="text-neutral-500">·</span>
-                <span>EFFORTLESS 30-DAY ATELIER RETURNS & EXCHANGES</span>
-              </span>
-            </div>
+          {/* Centered Calm Luxury Banner */}
+          <div className="flex-1 text-center font-display text-[10px] sm:text-[11px] tracking-[0.22em] uppercase text-neutral-200">
+            <span>COMPLIMENTARY SHIPPING ON ORDERS OVER $150</span>
+            <span className="mx-3 text-neutral-500">·</span>
+            <span>30-DAY ATELIER RETURNS</span>
           </div>
 
           {/* Dismiss button */}
@@ -170,7 +120,7 @@ export function Header({
             type="button"
             onClick={() => setAnnouncementDismissed(true)}
             aria-label="Dismiss announcement"
-            className="text-neutral-400 hover:text-white transition-opacity text-xs pr-1 cursor-pointer"
+            className="text-neutral-400 hover:text-white transition-opacity text-xs pr-1 cursor-pointer shrink-0"
           >
             ✕
           </button>
@@ -318,7 +268,7 @@ export function Header({
             {/* Column 1: Ready-To-Wear Categories */}
             <div className="col-span-3 space-y-3">
               <span className="font-display text-[10px] font-bold tracking-[0.25em] uppercase text-neutral-400 block">
-                Ready-To-Wear
+                Signature Silhouettes
               </span>
               <ul className="space-y-2.5 font-display text-xs uppercase tracking-wider list-none p-0 m-0">
                 <li>
@@ -326,40 +276,32 @@ export function Header({
                     to="/collections/all"
                     className="text-neutral-900 hover:text-black font-semibold flex items-center justify-between no-underline transition-transform hover:translate-x-1"
                   >
-                    <span>View All Collection</span>
+                    <span>View All Silhouettes</span>
                     <span className="text-[10px] text-neutral-400">→</span>
                   </Link>
                 </li>
                 <li>
                   <Link
-                    to="/collections/all"
+                    to="/products/frill-tie-shoulder-mini-dress?Color=Khaki"
                     className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 block"
                   >
-                    Mini & Maxi Dresses
+                    Natural Khaki Edition
                   </Link>
                 </li>
                 <li>
                   <Link
-                    to="/collections/all"
+                    to="/products/frill-tie-shoulder-mini-dress?Color=Black"
                     className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 block"
                   >
-                    Woven Cotton Sets
+                    Midnight Noir Edition
                   </Link>
                 </li>
                 <li>
                   <Link
-                    to="/collections/all"
+                    to="/products/frill-tie-shoulder-mini-dress?Color=Brown"
                     className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 block"
                   >
-                    Tailored Bodices & Tops
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/collections/all"
-                    className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 block"
-                  >
-                    Signature Outerwear
+                    Earth Brown Edition
                   </Link>
                 </li>
               </ul>
@@ -368,7 +310,7 @@ export function Header({
             {/* Column 2: Curated Edits */}
             <div className="col-span-4 space-y-3 border-l border-neutral-100 pl-8">
               <span className="font-display text-[10px] font-bold tracking-[0.25em] uppercase text-neutral-400 block">
-                Seasonal Capsules
+                Atelier Notes
               </span>
               <ul className="space-y-2.5 font-display text-xs uppercase tracking-wider list-none p-0 m-0">
                 <li>
@@ -376,32 +318,24 @@ export function Header({
                     to="/products/frill-tie-shoulder-mini-dress?openSizeAdvisor=true"
                     className="text-neutral-900 hover:text-black font-medium flex items-center justify-between no-underline transition-transform hover:translate-x-1"
                   >
-                    <span>The Frill Tie Mini Edit</span>
+                    <span>Interactive Size Advisor</span>
                     <span className="text-[10px] text-neutral-400">→</span>
                   </Link>
                 </li>
                 <li>
                   <Link
-                    to="/collections/all"
+                    to="/products/frill-tie-shoulder-mini-dress#atelier-specifications"
                     className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 block"
                   >
-                    Sunlit Coastal Resort
+                    100% Pure Natural Weave Cotton
                   </Link>
                 </li>
                 <li>
                   <Link
-                    to="/collections/all"
+                    to="/#atelier"
                     className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 block"
                   >
-                    Twilight Cocktail Silhouettes
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/collections/all"
-                    className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 block"
-                  >
-                    Minimalist Earth Tones
+                    The Architecture of Presence
                   </Link>
                 </li>
               </ul>
