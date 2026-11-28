@@ -3,7 +3,6 @@ import {redirect, useLoaderData, Link, useSearchParams} from 'react-router';
 import type {Route} from './+types/collections.$handle';
 import {getPaginationVariables, Analytics} from '@shopify/hydrogen';
 import {ProductItem} from '~/components/ProductItem';
-import {getCatalogByCategory, toStorefrontProductItem} from '~/lib/catalog';
 
 export const meta: Route.MetaFunction = ({data}) => {
   const title = data?.collection?.title ?? 'Collection';
@@ -46,16 +45,6 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
   } catch {
     collection = null;
     shopifyProducts = [];
-  }
-
-  // Fallback to CRUSH_CATALOG if Shopify collection has no products or to supplement
-  const catalogPieces = getCatalogByCategory(handle).map(toStorefrontProductItem);
-  if (shopifyProducts.length === 0) {
-    shopifyProducts = catalogPieces;
-  } else if (catalogPieces.length > 0) {
-    const existingHandles = new Set(shopifyProducts.map((p: any) => p.handle));
-    const uniqueCatalogPieces = catalogPieces.filter((p: any) => !existingHandles.has(p.handle));
-    shopifyProducts = [...shopifyProducts, ...uniqueCatalogPieces];
   }
 
   // Fallback to synthetic collection if Shopify collection is absent

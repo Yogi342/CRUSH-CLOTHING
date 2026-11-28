@@ -11,12 +11,6 @@ import {AddToCartButton} from '~/components/AddToCartButton';
 import {useAside} from '~/components/Aside';
 import {ProductItem} from '~/components/ProductItem';
 import {SizeAdvisorModal} from '~/components/SizeAdvisorModal';
-import {
-  CRUSH_CATALOG,
-  getCatalogProductByHandle,
-  toFullSyntheticProduct,
-  toStorefrontProductItem,
-} from '~/lib/catalog';
 
 export const meta: Route.MetaFunction = ({data}) => {
   const title = data?.product?.title ?? 'Product';
@@ -61,12 +55,7 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
   }
 
   if (!shopifyProduct?.id) {
-    const catalogItem = getCatalogProductByHandle(handle);
-    if (catalogItem) {
-      shopifyProduct = toFullSyntheticProduct(catalogItem, selectedOptions);
-    } else {
-      throw redirect('/collections/all');
-    }
+    throw redirect('/collections/all');
   }
 
   // Sanitize vendor and tags: ensure supplier/dropship names like Trendsi never appear
@@ -90,12 +79,6 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
       .slice(0, 4);
   } catch {
     related = [];
-  }
-
-  if (related.length === 0) {
-    related = CRUSH_CATALOG.filter((p) => p.handle !== handle)
-      .slice(0, 4)
-      .map(toStorefrontProductItem);
   }
 
   return {

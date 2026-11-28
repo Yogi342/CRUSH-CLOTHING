@@ -3,7 +3,6 @@ import {useLoaderData, useSearchParams} from 'react-router';
 import type {Route} from './+types/collections.all';
 import {getPaginationVariables} from '@shopify/hydrogen';
 import {ProductItem} from '~/components/ProductItem';
-import {CRUSH_CATALOG, toStorefrontProductItem} from '~/lib/catalog';
 
 export const meta: Route.MetaFunction = () => {
   return [
@@ -37,12 +36,6 @@ async function loadCriticalData({context, request}: Route.LoaderArgs) {
   } catch {
     shopifyProducts = [];
   }
-
-  // Supplement with CRUSH_CATALOG pieces so the boutique is fully curated
-  const catalogPieces = CRUSH_CATALOG.map(toStorefrontProductItem);
-  const existingHandles = new Set(shopifyProducts.map((p: any) => p.handle));
-  const uniqueCatalogPieces = catalogPieces.filter((p: any) => !existingHandles.has(p.handle));
-  shopifyProducts = [...shopifyProducts, ...uniqueCatalogPieces];
 
   return {
     shopifyProducts,

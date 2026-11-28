@@ -264,7 +264,7 @@ export function Footer({
 
               {status === 'success' && (
                 <div role="status" className="p-3 bg-[var(--color-ivory)]/10 border border-[var(--color-stone)]/30 text-xs text-[var(--color-stone)] m-0 font-body">
-                  ✓ Welcome to the CRUSH Inner Circle. (Demo mode: Storefront subscription noted)
+                  ✓ Welcome to the CRUSH Inner Circle.
                 </div>
               )}
             </form>

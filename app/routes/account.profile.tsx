@@ -60,23 +60,23 @@ export async function action({request, context}: Route.ActionArgs) {
 
     if (isDemo) {
       const updatedUser = {
-        firstName: customer.firstName || customUser?.firstName || 'Elena',
-        lastName: customer.lastName || customUser?.lastName || 'Vance',
-        email: customUser?.email || 'elena.vance@crush-atelier.com',
-        displayName: `${customer.firstName || customUser?.firstName || 'Elena'} ${customer.lastName || customUser?.lastName || 'Vance'}`.trim(),
+        firstName: customer.firstName || customUser?.firstName || 'Valued',
+        lastName: customer.lastName || customUser?.lastName || 'Client',
+        email: customUser?.email || '',
+        displayName: `${customer.firstName || customUser?.firstName || 'Valued'} ${customer.lastName || customUser?.lastName || 'Client'}`.trim(),
       };
-      context.session.set('customUser', updatedUser);
+      context.session.set('customUser', {...customUser, ...updatedUser});
       const cookieHeader = await context.session.commit();
       return remixData(
         {
           error: null,
           customer: {
-            id: 'gid://shopify/Customer/9999999',
+            id: customUser?.id || 'gid://shopify/Customer/client',
             firstName: updatedUser.firstName,
             lastName: updatedUser.lastName,
             displayName: updatedUser.displayName,
             emailAddress: {emailAddress: updatedUser.email},
-            phoneNumber: {phoneNumber: '+1 (212) 555-0199'},
+            phoneNumber: {phoneNumber: customUser?.phone || ''},
           } as any,
         },
         {

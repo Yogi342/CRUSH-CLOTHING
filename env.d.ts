@@ -5,3 +5,18 @@
 
 // Enhance TypeScript's built-in typings.
 import '@total-typescript/ts-reset';
+
+declare global {
+  interface Env {
+    SESSION_SECRET: string;
+    RESEND_API_KEY?: string;
+    RESEND_FROM_EMAIL?: string;
+    KLAVIYO_PRIVATE_KEY?: string;
+    SENDGRID_API_KEY?: string;
+    SENDGRID_FROM_EMAIL?: string;
+    BREVO_API_KEY?: string;
+    BREVO_FROM_EMAIL?: string;
+    OTP_EMAIL_WEBHOOK?: string;
+    [key: string]: any;
+  }
+}

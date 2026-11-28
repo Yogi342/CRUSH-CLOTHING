@@ -54,66 +54,12 @@ export async function loader({ request, context }: Route.LoaderArgs) {
               nodes: [{status: 'SUCCESS'}],
             },
             totalPrice: ord.totalPrice || {
-              amount: '420.00',
+              amount: '0.00',
               currencyCode: 'USD',
             },
-            lineItems: ord.lineItems || {
-              nodes: [
-                {
-                  title: 'Frill Tie Shoulder Mini Dress',
-                  quantity: 1,
-                  variantTitle: 'Midnight Noir / S',
-                  price: {
-                    amount: '420.00',
-                    currencyCode: 'USD',
-                  },
-                  image: {
-                    url: 'https://cdn.shopify.com/s/files/1/0844/4359/4861/files/4a5c9b52-89bf-4835-9201-11dd8247d95a-Max-Origin.webp?v=1793609651',
-                    altText: 'Frill Tie Shoulder Mini Dress',
-                  },
-                },
-              ],
-            },
+            lineItems: ord.lineItems || {nodes: []},
           }))
-        : [
-            {
-              id: 'gid://shopify/Order/88812',
-              number: 1082,
-              name: '#CRUSH-1082',
-              confirmationNumber: 'CRUSH-ORD-1082',
-              processedAt: '2026-05-12T14:32:00Z',
-              financialStatus: 'PAID',
-              fulfillmentStatus: 'FULFILLED',
-              fulfillments: {
-                nodes: [
-                  {
-                    status: 'SUCCESS',
-                  },
-                ],
-              },
-              totalPrice: {
-                amount: '420.00',
-                currencyCode: 'USD',
-              },
-              lineItems: {
-                nodes: [
-                  {
-                    title: 'Frill Tie Shoulder Mini Dress',
-                    quantity: 1,
-                    variantTitle: 'Midnight Noir / S',
-                    price: {
-                      amount: '420.00',
-                      currencyCode: 'USD',
-                    },
-                    image: {
-                      url: 'https://cdn.shopify.com/s/files/1/0844/4359/4861/files/4a5c9b52-89bf-4835-9201-11dd8247d95a-Max-Origin.webp?v=1793609651',
-                      altText: 'Frill Tie Shoulder Mini Dress',
-                    },
-                  },
-                ],
-              },
-            },
-          ];
+        : [];
 
     return {
       customer: {

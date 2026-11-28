@@ -76,8 +76,8 @@ export async function action({request, context}: Route.ActionArgs) {
         address2: sanitizeString(form.get('address2') || '', 120),
         city: sanitizeString(form.get('city') || '', 80),
         company: sanitizeString(form.get('company') || '', 80),
-        firstName: sanitizeString(form.get('firstName') || 'Elena', 60),
-        lastName: sanitizeString(form.get('lastName') || 'Vance', 60),
+        firstName: sanitizeString(form.get('firstName') || '', 60),
+        lastName: sanitizeString(form.get('lastName') || '', 60),
         phoneNumber: sanitizeString(form.get('phoneNumber') || '', 30),
         zip: sanitizeString(form.get('zip') || '', 20),
       } as unknown as AddressFragment;
