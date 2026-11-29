@@ -41,10 +41,17 @@ export default function CollectionsIndex() {
     },
     {
       id: 'sets',
-      title: 'Minimalist Sets',
-      subtitle: 'Coordinated Two-Piece Knitwear • Architectural Loungewear',
+      title: 'Sets & Co-ords',
+      subtitle: 'Coordinated Two-Piece Knitwear • Cord Sets & Casual Tailoring',
       image: '/images/model-look-5.jpg',
       url: '/collections/sets',
+    },
+    {
+      id: 'bottoms',
+      title: 'Denim & Bottoms',
+      subtitle: 'Boutique Denim • Tailored Trousers • Column Skirts',
+      image: '/images/hanger-garment-1.jpg',
+      url: '/collections/bottoms',
     },
   ];
 

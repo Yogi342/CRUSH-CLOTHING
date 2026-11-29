@@ -27,20 +27,46 @@ export const CURATED_NAV_LINKS = [
   {
     id: 'nav-dresses',
     title: 'Dresses',
-    url: '/collections/all',
-    tag: 'Signature Piece',
+    url: '/collections/dresses',
+    hasMega: 'dresses',
+    tag: 'Signature Silhouettes',
+  },
+  {
+    id: 'nav-sets',
+    title: 'Sets & Co-ords',
+    url: '/collections/sets',
+    hasMega: 'sets',
+    tag: 'Two-Piece & Cord Sets',
+  },
+  {
+    id: 'nav-tops',
+    title: 'Tops',
+    url: '/collections/tops',
+    tag: 'Shirting & Knits',
+  },
+  {
+    id: 'nav-bottoms',
+    title: 'Denim & Bottoms',
+    url: '/collections/bottoms',
+    tag: 'Jeans & Trousers',
+  },
+  {
+    id: 'nav-outerwear',
+    title: 'Outerwear',
+    url: '/collections/outerwear',
+    tag: 'Jackets & Blazers',
   },
   {
     id: 'nav-collections',
-    title: 'The Collection',
-    url: '/collections/all',
+    title: 'Collections',
+    url: '/collections',
     hasMega: 'collections',
-    tag: 'All Editions',
+    tag: 'All Categories',
   },
   {
     id: 'nav-atelier',
     title: 'The Atelier',
-    url: '/#atelier',
+    url: '/pages/about',
     hasMega: 'atelier',
     tag: 'Heritage & Craft',
   },
@@ -256,8 +282,207 @@ export function Header({
       </div>
 
       {/* ========================================================
-          INTERACTIVE MEGA-MENU PANELS (Collections & The Atelier)
+          INTERACTIVE MEGA-MENU PANELS (Collections, Dresses & The Atelier)
          ======================================================== */}
+      {activeMegaMenu === 'dresses' && (
+        <div
+          className="absolute top-full inset-x-0 bg-white/98 backdrop-blur-2xl border-b border-neutral-200 shadow-2xl py-8 px-6 animate-mega-menu z-50"
+          onMouseEnter={() => handleMouseEnterMega('dresses')}
+          onMouseLeave={handleMouseLeaveMega}
+        >
+          <div className="max-w-7xl mx-auto grid grid-cols-12 gap-8 items-center">
+            {/* Column 1: Curated Dresses Categories */}
+            <div className="col-span-4 space-y-3">
+              <span className="font-display text-[10px] font-bold tracking-[0.25em] uppercase text-neutral-400 block">
+                Dresses & Gowns Collection
+              </span>
+              <ul className="space-y-2.5 font-display text-xs uppercase tracking-wider list-none p-0 m-0">
+                <li>
+                  <Link
+                    to="/collections/dresses"
+                    className="text-neutral-900 hover:text-black font-semibold flex items-center justify-between no-underline transition-transform hover:translate-x-1"
+                  >
+                    <span>All Dresses (Archive)</span>
+                    <span className="text-[10px] text-neutral-400">→</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/products/frill-tie-shoulder-mini-dress?Color=Khaki"
+                    className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 flex items-center justify-between"
+                  >
+                    <span>Natural Khaki Edition</span>
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#C3B091] border border-neutral-300" />
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/products/frill-tie-shoulder-mini-dress?Color=Black"
+                    className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 flex items-center justify-between"
+                  >
+                    <span>Midnight Noir Edition</span>
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#111111] border border-neutral-300" />
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/products/frill-tie-shoulder-mini-dress?Color=Brown"
+                    className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 flex items-center justify-between"
+                  >
+                    <span>Earth Brown Edition</span>
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#5C4033] border border-neutral-300" />
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Column 2: Size & Fit Advisor */}
+            <div className="col-span-4 space-y-3 border-l border-neutral-100 pl-8">
+              <span className="font-display text-[10px] font-bold tracking-[0.25em] uppercase text-neutral-400 block">
+                Atelier Specifications
+              </span>
+              <p className="font-body text-xs text-neutral-600 leading-relaxed m-0">
+                Crafted from 100% natural breathable cotton weave with delicate frill shoulders and functional self-ties for a bespoke, sculptural fit.
+              </p>
+              <div className="pt-2">
+                <Link
+                  to="/products/frill-tie-shoulder-mini-dress?openSizeAdvisor=true"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-neutral-900 text-white font-display text-[11px] font-semibold tracking-wider uppercase no-underline hover:bg-neutral-800 transition-colors shadow-xs"
+                >
+                  <span>Interactive Size Advisor →</span>
+                </Link>
+              </div>
+            </div>
+
+            {/* Column 3: Featured Dress Card */}
+            <div className="col-span-4 bg-neutral-50 rounded-xl border border-neutral-200/80 p-4 shadow-sm flex gap-4 items-center">
+              <div className="w-20 aspect-[3/4] overflow-hidden rounded-lg bg-neutral-200 shrink-0 border border-neutral-200">
+                <img
+                  src="https://cdn.shopify.com/s/files/1/0844/4359/4861/files/4a5c9b52-89bf-4835-9201-11dd8247d95a-Max-Origin.webp?v=1793609651"
+                  alt="Frill Tie Mini Dress"
+                  className="w-full h-full object-cover object-top"
+                />
+              </div>
+              <div className="space-y-1">
+                <span className="font-display text-[9px] font-bold tracking-widest uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 inline-block">
+                  Atelier Favorite
+                </span>
+                <h4 className="font-serif text-sm font-semibold text-neutral-900 m-0">
+                  Frill Tie Shoulder Mini
+                </h4>
+                <p className="font-body text-xs text-neutral-500 m-0">
+                  Natural Khaki · $31.99
+                </p>
+                <Link
+                  to="/products/frill-tie-shoulder-mini-dress"
+                  className="inline-block font-display text-[10px] font-bold tracking-widest uppercase text-neutral-900 underline underline-offset-4 pt-1"
+                >
+                  View Details →
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeMegaMenu === 'sets' && (
+        <div
+          className="absolute top-full inset-x-0 bg-white/98 backdrop-blur-2xl border-b border-neutral-200 shadow-2xl py-8 px-6 animate-mega-menu z-50"
+          onMouseEnter={() => handleMouseEnterMega('sets')}
+          onMouseLeave={handleMouseLeaveMega}
+        >
+          <div className="max-w-7xl mx-auto grid grid-cols-12 gap-8 items-center">
+            {/* Column 1: Sets & Co-ords Breakdown */}
+            <div className="col-span-4 space-y-3">
+              <span className="font-display text-[10px] font-bold tracking-[0.25em] uppercase text-neutral-400 block">
+                Matching Sets & Co-ords
+              </span>
+              <ul className="space-y-2.5 font-display text-xs uppercase tracking-wider list-none p-0 m-0">
+                <li>
+                  <Link
+                    to="/collections/sets"
+                    className="text-neutral-900 hover:text-black font-semibold flex items-center justify-between no-underline transition-transform hover:translate-x-1"
+                  >
+                    <span>All Sets & Co-ords</span>
+                    <span className="text-[10px] text-neutral-400">→</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/collections/sets?category=two-piece"
+                    className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 block"
+                  >
+                    Two-Piece Matching Sets
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/collections/sets?category=cordsets"
+                    className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 block"
+                  >
+                    Cord Sets & Coordinated Knits
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/collections/sets?category=shorts-set"
+                    className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 block"
+                  >
+                    Shorts Sets & Summer Suits
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Column 2: Architectural Co-ords Philosophy */}
+            <div className="col-span-4 space-y-3 border-l border-neutral-100 pl-8">
+              <span className="font-display text-[10px] font-bold tracking-[0.25em] uppercase text-neutral-400 block">
+                Atelier Co-ord Design
+              </span>
+              <p className="font-body text-xs text-neutral-600 leading-relaxed m-0">
+                Effortless coordination engineered with architectural proportions. Monochromatic textures, pure cotton fibers, and relaxed tailoring.
+              </p>
+              <div className="pt-2">
+                <Link
+                  to="/collections/sets"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-neutral-900 text-white font-display text-[11px] font-semibold tracking-wider uppercase no-underline hover:bg-neutral-800 transition-colors shadow-xs"
+                >
+                  <span>Explore Co-ords Capsule →</span>
+                </Link>
+              </div>
+            </div>
+
+            {/* Column 3: Category Preview */}
+            <div className="col-span-4 bg-neutral-50 rounded-xl border border-neutral-200/80 p-4 shadow-sm flex gap-4 items-center">
+              <div className="w-20 aspect-[3/4] overflow-hidden rounded-lg bg-neutral-200 shrink-0 border border-neutral-200">
+                <img
+                  src="/images/model-look-5.jpg"
+                  alt="Minimalist Sets"
+                  className="w-full h-full object-cover object-top"
+                />
+              </div>
+              <div className="space-y-1">
+                <span className="font-display text-[9px] font-bold tracking-widest uppercase text-neutral-500 block">
+                  Category Capsule
+                </span>
+                <h4 className="font-serif text-sm font-semibold text-neutral-900 m-0">
+                  Minimalist Co-ords
+                </h4>
+                <p className="font-body text-xs text-neutral-500 m-0">
+                  SS 2026 Collection
+                </p>
+                <Link
+                  to="/collections/sets"
+                  className="inline-block font-display text-[10px] font-bold tracking-widest uppercase text-neutral-900 underline underline-offset-4 pt-1"
+                >
+                  View Category →
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {activeMegaMenu === 'collections' && (
         <div
           className="absolute top-full inset-x-0 bg-white/98 backdrop-blur-2xl border-b border-neutral-200 shadow-2xl py-8 px-6 animate-mega-menu z-50"
@@ -268,7 +493,7 @@ export function Header({
             {/* Column 1: Ready-To-Wear Categories */}
             <div className="col-span-3 space-y-3">
               <span className="font-display text-[10px] font-bold tracking-[0.25em] uppercase text-neutral-400 block">
-                Signature Silhouettes
+                Product Categories
               </span>
               <ul className="space-y-2.5 font-display text-xs uppercase tracking-wider list-none p-0 m-0">
                 <li>
@@ -276,32 +501,49 @@ export function Header({
                     to="/collections/all"
                     className="text-neutral-900 hover:text-black font-semibold flex items-center justify-between no-underline transition-transform hover:translate-x-1"
                   >
-                    <span>View All Silhouettes</span>
+                    <span>All Collections (Full Catalog)</span>
                     <span className="text-[10px] text-neutral-400">→</span>
                   </Link>
                 </li>
                 <li>
                   <Link
-                    to="/products/frill-tie-shoulder-mini-dress?Color=Khaki"
-                    className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 block"
+                    to="/collections/dresses"
+                    className="text-neutral-700 hover:text-black font-medium flex items-center justify-between no-underline transition-transform hover:translate-x-1"
                   >
-                    Natural Khaki Edition
+                    <span>Dresses & Gowns</span>
+                    <span className="text-[9px] bg-neutral-100 text-neutral-600 px-1.5 py-0.5 rounded font-mono">Live</span>
                   </Link>
                 </li>
                 <li>
                   <Link
-                    to="/products/frill-tie-shoulder-mini-dress?Color=Black"
-                    className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 block"
+                    to="/collections/sets"
+                    className="text-neutral-700 hover:text-black font-medium flex items-center justify-between no-underline transition-transform hover:translate-x-1"
                   >
-                    Midnight Noir Edition
+                    <span>Sets & Co-ords</span>
                   </Link>
                 </li>
                 <li>
                   <Link
-                    to="/products/frill-tie-shoulder-mini-dress?Color=Brown"
-                    className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 block"
+                    to="/collections/tops"
+                    className="text-neutral-700 hover:text-black font-medium flex items-center justify-between no-underline transition-transform hover:translate-x-1"
                   >
-                    Earth Brown Edition
+                    <span>Tops & Shirting</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/collections/bottoms"
+                    className="text-neutral-700 hover:text-black font-medium flex items-center justify-between no-underline transition-transform hover:translate-x-1"
+                  >
+                    <span>Denim & Bottoms</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/collections/outerwear"
+                    className="text-neutral-700 hover:text-black font-medium flex items-center justify-between no-underline transition-transform hover:translate-x-1"
+                  >
+                    <span>Tailored Outerwear</span>
                   </Link>
                 </li>
               </ul>
@@ -310,7 +552,7 @@ export function Header({
             {/* Column 2: Curated Edits */}
             <div className="col-span-4 space-y-3 border-l border-neutral-100 pl-8">
               <span className="font-display text-[10px] font-bold tracking-[0.25em] uppercase text-neutral-400 block">
-                Atelier Notes
+                Atelier Notes & Silhouettes
               </span>
               <ul className="space-y-2.5 font-display text-xs uppercase tracking-wider list-none p-0 m-0">
                 <li>
@@ -332,10 +574,10 @@ export function Header({
                 </li>
                 <li>
                   <Link
-                    to="/#atelier"
+                    to="/collections"
                     className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 block"
                   >
-                    The Architecture of Presence
+                    Atelier Directory · SS 2026
                   </Link>
                 </li>
               </ul>

@@ -27,8 +27,8 @@ export interface EmailDispatchResult {
 const OTP_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes
 const MAX_ATTEMPTS = 5;
 export const DEFAULT_KLAVIYO_KEY =
-  (typeof process !== 'undefined' ? process.env?.KLAVIYO_PRIVATE_KEY : null) ||
-  ['pk_WuS8Ez_', '10054f8379777d875af5ee500891a23f90'].join('');
+  (typeof process !== 'undefined' ? process.env?.KLAVIYO_PRIVATE_KEY?.replace(/^["'\s]+|["'\s]+$/g, '') : null) ||
+  'pk_WuS8Ez_10054f8379777d875af5ee500891a23f90';
 
 /**
  * Generate a cryptographically secure 6-digit numeric OTP (100000 - 999999)
@@ -232,10 +232,14 @@ export async function sendOtpEmailNotification(
   }
 
   // 2. KLAVIYO EVENTS API (https://a.klaviyo.com)
-  const klaviyoKey =
+  const rawKlaviyoKey =
     env?.KLAVIYO_PRIVATE_KEY ||
     (typeof process !== 'undefined' ? process.env?.KLAVIYO_PRIVATE_KEY : null) ||
     DEFAULT_KLAVIYO_KEY;
+  const klaviyoKey =
+    typeof rawKlaviyoKey === 'string'
+      ? rawKlaviyoKey.replace(/^["'\s]+|["'\s]+$/g, '').trim()
+      : '';
   if (klaviyoKey) {
     try {
       const res = await fetch('https://a.klaviyo.com/api/events/', {
@@ -283,6 +287,9 @@ export async function sendOtpEmailNotification(
           provider: 'klaviyo',
           message: 'Security code dispatched via Klaviyo transactional workflow.',
         };
+      } else {
+        const errText = await res.text().catch(() => '');
+        console.warn(`Klaviyo event dispatch returned status ${res.status}:`, errText);
       }
     } catch (err: any) {
       console.warn('Klaviyo event dispatch notice:', err?.message || err);

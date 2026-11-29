@@ -136,10 +136,12 @@ export function Footer({
             <ul className="list-none p-0 m-0 space-y-3">
               {[
                 {label: 'New Arrivals · SS 2026', url: '/collections/all'},
-                {label: 'Signature Silhouettes', url: '/collections/all'},
-                {label: 'Natural Cotton Weave', url: '/products/frill-tie-shoulder-mini-dress#atelier-specifications'},
+                {label: 'Dresses & Gowns', url: '/collections/dresses'},
+                {label: 'Sets & Co-ords', url: '/collections/sets'},
+                {label: 'Tops & Shirting', url: '/collections/tops'},
+                {label: 'Denim & Bottoms', url: '/collections/bottoms'},
+                {label: 'Tailored Outerwear', url: '/collections/outerwear'},
                 {label: 'Interactive Size Advisor', url: '/products/frill-tie-shoulder-mini-dress?openSizeAdvisor=true'},
-                {label: 'Atelier Lookbook Archive', url: '/collections/all'},
               ].map((item) => (
                 <li key={item.label}>
                   <NavLink

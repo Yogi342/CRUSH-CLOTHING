@@ -69,7 +69,14 @@ export default function CollectionAll() {
         const typeMatch = p.productType?.toLowerCase().includes(catLower);
         const tagMatch = p.tags?.some?.((t: string) => t.toLowerCase().includes(catLower));
         const titleMatch = p.title?.toLowerCase().includes(catLower);
-        return typeMatch || tagMatch || titleMatch;
+        const setMatch =
+          catLower === 'sets' &&
+          (p.tags?.some?.((t: string) => /set|cord/i.test(t)) || /set|cord/i.test(p.title || ''));
+        const bottomMatch =
+          (catLower === 'bottoms' || catLower === 'denim') &&
+          (p.tags?.some?.((t: string) => /bottom|denim|jean|pant|trouser|skirt/i.test(t)) ||
+            /denim|jean|pant|trouser|skirt/i.test(p.title || ''));
+        return typeMatch || tagMatch || titleMatch || setMatch || bottomMatch;
       });
     }
 
@@ -157,9 +164,10 @@ export default function CollectionAll() {
               {[
                 {id: 'all', label: 'All Pieces'},
                 {id: 'dresses', label: 'Dresses'},
-                {id: 'outerwear', label: 'Outerwear'},
+                {id: 'sets', label: 'Sets & Co-ords'},
                 {id: 'tops', label: 'Tops'},
-                {id: 'sets', label: 'Sets'},
+                {id: 'bottoms', label: 'Denim & Bottoms'},
+                {id: 'outerwear', label: 'Outerwear'},
               ].map((cat) => (
                 <button
                   key={cat.id}

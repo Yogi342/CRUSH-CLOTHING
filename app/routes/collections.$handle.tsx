@@ -47,7 +47,41 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
     shopifyProducts = [];
   }
 
-  // Fallback to synthetic collection if Shopify collection is absent
+  // Fallback to query store catalog if Shopify collection is absent or empty
+  if (!collection || shopifyProducts.length === 0) {
+    try {
+      const allRes = await storefront.query(ALL_CATALOG_QUERY, {
+        variables: {first: 24},
+      });
+      const allNodes = allRes?.products?.nodes || [];
+      const handleLower = handle.toLowerCase();
+      const stem = handleLower.replace(/es$/, '').replace(/s$/, ''); // dresses -> dress, tops -> top
+
+      const matching = allNodes.filter((p: any) => {
+        const titleMatch = (p.title || '').toLowerCase().includes(stem);
+        const typeMatch = (p.productType || '').toLowerCase().includes(stem);
+        const tagMatch = (p.tags || []).some((t: string) =>
+          t.toLowerCase().includes(stem),
+        );
+        const setMatch =
+          handleLower === 'sets' &&
+          (p.tags?.some?.((t: string) => /set|cord/i.test(t)) || /set|cord/i.test(p.title || ''));
+        const bottomMatch =
+          (handleLower === 'bottoms' || handleLower === 'denim') &&
+          (p.tags?.some?.((t: string) => /bottom|denim|jean|pant|trouser|skirt/i.test(t)) ||
+            /denim|jean|pant|trouser|skirt/i.test(p.title || ''));
+        return titleMatch || typeMatch || tagMatch || setMatch || bottomMatch;
+      });
+
+      if (matching.length > 0) {
+        shopifyProducts = matching;
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  // Fallback to synthetic collection container if Shopify collection is absent
   if (!collection) {
     const formattedTitle = formatHandle(handle);
     collection = {
@@ -254,6 +288,23 @@ const PRODUCT_ITEM_FRAGMENT = `#graphql
       }
       maxVariantPrice {
         ...MoneyProductItem
+      }
+    }
+  }
+` as const;
+
+const ALL_CATALOG_QUERY = `#graphql
+  ${PRODUCT_ITEM_FRAGMENT}
+  query AllCatalogProducts(
+    $country: CountryCode
+    $language: LanguageCode
+    $first: Int
+  ) @inContext(country: $country, language: $language) {
+    products(first: $first) {
+      nodes {
+        ...ProductItem
+        productType
+        tags
       }
     }
   }
