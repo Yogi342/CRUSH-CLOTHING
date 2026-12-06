@@ -225,10 +225,10 @@ export function Footer({
                 Direct Atelier Inquiries:
               </span>
               <a
-                href="mailto:atelier@crushclothing.com"
+                href="mailto:hello@crushclothing.co"
                 className="font-body text-xs text-[var(--color-ivory)] hover:text-[var(--color-stone)] underline underline-offset-4 transition-colors"
               >
-                atelier@crushclothing.com
+                hello@crushclothing.co
               </a>
             </div>
           </div>

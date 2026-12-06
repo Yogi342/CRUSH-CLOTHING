@@ -129,8 +129,8 @@ export default function Page() {
             </p>
           </div>
           <a
-            href="mailto:concierge@crushclothing.com"
-            className="px-6 py-3 bg-[var(--color-ink)] text-[var(--color-ivory)] font-display text-xs font-semibold tracking-widest uppercase no-underline hover:bg-neutral-800 hover:shadow-md active:scale-95 transition-all shrink-0"
+            href="mailto:hello@crushclothing.co"
+            className="crush-btn crush-btn-primary shrink-0"
           >
             Contact Atelier →
           </a>
