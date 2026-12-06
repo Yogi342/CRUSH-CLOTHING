@@ -29,6 +29,7 @@ import {
   lookupKlaviyoProfileByEmail,
   hashPassword,
   verifyPassword,
+  trackKlaviyoAuthEvent,
   type PendingOtpData,
 } from '~/lib/otp.server';
 
@@ -354,6 +355,17 @@ export async function action({request, context}: Route.ActionArgs) {
       context.env,
     ).catch(() => {});
 
+    await trackKlaviyoAuthEvent(
+      'CRUSH_CUSTOMER_REGISTERED',
+      {
+        email,
+        firstName,
+        lastName,
+        acceptsMarketing: Boolean(acceptsMarketing),
+      },
+      context.env,
+    );
+
     const customUser = {
       firstName: firstName || 'Valued',
       lastName: lastName || 'Client',
@@ -478,6 +490,17 @@ export async function action({request, context}: Route.ActionArgs) {
     context.session.unset('pendingOtp');
     const cookie = await context.session.commit();
 
+    await trackKlaviyoAuthEvent(
+      'CRUSH_CUSTOMER_LOGIN',
+      {
+        email,
+        firstName: derivedFirstName,
+        lastName: derivedLastName,
+        method: 'otp',
+      },
+      context.env,
+    );
+
     return redirect('/account/orders', {
       headers: {
         'Set-Cookie': cookie,
@@ -537,6 +560,17 @@ export async function action({request, context}: Route.ActionArgs) {
       context.session.unset('pendingOtp');
       const cookie = await context.session.commit();
 
+      await trackKlaviyoAuthEvent(
+        'CRUSH_CUSTOMER_LOGIN',
+        {
+          email,
+          firstName: vaultUser.firstName,
+          lastName: vaultUser.lastName,
+          method: 'password',
+        },
+        context.env,
+      );
+
       return redirect('/account/orders', {
         headers: {'Set-Cookie': cookie},
       });
@@ -590,6 +624,17 @@ export async function action({request, context}: Route.ActionArgs) {
         context.session.set('isDemoClient', true);
         context.session.unset('pendingOtp');
         const cookie = await context.session.commit();
+
+        await trackKlaviyoAuthEvent(
+          'CRUSH_CUSTOMER_LOGIN',
+          {
+            email: customUser.email,
+            firstName: customUser.firstName,
+            lastName: customUser.lastName,
+            method: 'password',
+          },
+          context.env,
+        );
 
         return redirect('/account/orders', {
           headers: {'Set-Cookie': cookie},
@@ -792,6 +837,12 @@ export async function action({request, context}: Route.ActionArgs) {
     writeAuthVault(context.session, vault);
     context.session.unset('verifiedReset');
     context.session.unset('pendingOtp');
+
+    await trackKlaviyoAuthEvent(
+      'CRUSH_PASSWORD_RESET',
+      {email, firstName, lastName},
+      context.env,
+    );
 
     const cookie = await context.session.commit();
     return redirect('/account?tab=login&reset=success', {

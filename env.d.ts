@@ -18,6 +18,8 @@ declare global {
     BREVO_API_KEY?: string;
     BREVO_FROM_EMAIL?: string;
     OTP_EMAIL_WEBHOOK?: string;
+    PUBLIC_GA4_MEASUREMENT_ID?: string;
+    PUBLIC_CLARITY_PROJECT_ID?: string;
     [key: string]: any;
   }
 }

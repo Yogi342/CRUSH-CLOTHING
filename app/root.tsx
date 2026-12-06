@@ -1,5 +1,5 @@
 import {Analytics, getShopAnalytics, useNonce} from '@shopify/hydrogen';
-import {useEffect} from 'react';
+import {useEffect, useRef} from 'react';
 import {
   Outlet,
   useRouteError,
@@ -11,6 +11,7 @@ import {
   ScrollRestoration,
   useRouteLoaderData,
   useRevalidator,
+  useLocation,
 } from 'react-router';
 import type {Route} from './+types/root';
 import favicon from '~/assets/favicon.svg';
@@ -104,11 +105,17 @@ export async function loader(args: Route.LoaderArgs) {
   const criticalData = await loadCriticalData(args);
 
   const {storefront, env} = args.context;
+  const rawGa4 = (env.PUBLIC_GA4_MEASUREMENT_ID || '').trim();
+  const rawClarity = (env.PUBLIC_CLARITY_PROJECT_ID || '').trim();
+  const ga4Id = /^G-[A-Z0-9]+$/i.test(rawGa4) ? rawGa4 : null;
+  const clarityId = /^[a-z0-9]+$/i.test(rawClarity) ? rawClarity : null;
 
   return {
     ...deferredData,
     ...criticalData,
     publicStoreDomain: env.PUBLIC_STORE_DOMAIN,
+    ga4Id,
+    clarityId,
     shop: getShopAnalytics({
       storefront,
       publicStorefrontId: env.PUBLIC_STOREFRONT_ID,
@@ -183,6 +190,9 @@ function loadDeferredData({context}: Route.LoaderArgs) {
 
 export function Layout({children}: {children?: React.ReactNode}) {
   const nonce = useNonce();
+  const rootData = useRouteLoaderData<RootLoader>('root');
+  const ga4Id = rootData?.ga4Id || null;
+  const clarityId = rootData?.clarityId || null;
 
   // In Vite dev mode, CSS urls without `?direct` are served with Content-Type: text/javascript
   // which causes browsers to reject the stylesheet until JS loads (causing FOUC).
@@ -305,6 +315,42 @@ export function Layout({children}: {children?: React.ReactNode}) {
             `,
           }}
         />
+        {ga4Id && (
+          <>
+            <script
+              async
+              nonce={nonce}
+              src={`https://www.googletagmanager.com/gtag/js?id=${ga4Id}`}
+            />
+            <script
+              nonce={nonce}
+              suppressHydrationWarning
+              dangerouslySetInnerHTML={{
+                __html: `
+                  window.dataLayer = window.dataLayer || [];
+                  function gtag(){dataLayer.push(arguments);}
+                  gtag('js', new Date());
+                  gtag('config', '${ga4Id}');
+                `,
+              }}
+            />
+          </>
+        )}
+        {clarityId && (
+          <script
+            nonce={nonce}
+            suppressHydrationWarning
+            dangerouslySetInnerHTML={{
+              __html: `
+                (function(c,l,a,r,i,t,y){
+                  c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+                  t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+                  y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+                })(window, document, "clarity", "script", "${clarityId}");
+              `,
+            }}
+          />
+        )}
       </head>
       <body>
         {children}
@@ -318,6 +364,8 @@ export function Layout({children}: {children?: React.ReactNode}) {
 export default function App() {
   const data = useRouteLoaderData<RootLoader>('root');
   const revalidator = useRevalidator();
+  const location = useLocation();
+  const isFirstRenderRef = useRef(true);
 
   // Security: if browser restores a page from Back/Forward cache (bfcache),
   // immediately revalidate session & header auth state with the server.
@@ -330,6 +378,20 @@ export default function App() {
     window.addEventListener('pageshow', handlePageShow);
     return () => window.removeEventListener('pageshow', handlePageShow);
   }, [revalidator]);
+
+  // Track SPA route changes in GA4 when configured
+  useEffect(() => {
+    if (isFirstRenderRef.current) {
+      isFirstRenderRef.current = false;
+      return;
+    }
+    const ga4Id = data?.ga4Id;
+    if (ga4Id && typeof window !== 'undefined' && typeof (window as any).gtag === 'function') {
+      (window as any).gtag('config', ga4Id, {
+        page_path: location.pathname + location.search,
+      });
+    }
+  }, [location.pathname, location.search, data?.ga4Id]);
 
   if (!data) {
     return <Outlet />;

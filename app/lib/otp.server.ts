@@ -582,3 +582,76 @@ export async function verifyPassword(password: string, storedHash: string): Prom
   const candidate = await hashPassword(password, salt);
   return candidate === storedHash;
 }
+
+/**
+ * Track customer registration, login, and password reset activity in Klaviyo
+ * so store owners have a full audit log under Klaviyo -> Analytics -> Metrics & Profiles.
+ */
+export async function trackKlaviyoAuthEvent(
+  eventName: 'CRUSH_CUSTOMER_REGISTERED' | 'CRUSH_CUSTOMER_LOGIN' | 'CRUSH_PASSWORD_RESET',
+  details: {
+    email: string;
+    firstName?: string;
+    lastName?: string;
+    method?: 'otp' | 'password';
+    acceptsMarketing?: boolean;
+  },
+  env?: any,
+): Promise<void> {
+  const klaviyoKey = getKlaviyoPrivateKey(env);
+  if (!klaviyoKey) return;
+
+  const email = details.email.toLowerCase().trim();
+  const uniqueId =
+    typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
+  try {
+    await fetch('https://a.klaviyo.com/api/events/', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Klaviyo-API-Key ${klaviyoKey}`,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'revision': '2024-02-15',
+      },
+      body: JSON.stringify({
+        data: {
+          type: 'event',
+          attributes: {
+            unique_id: uniqueId,
+            time: new Date().toISOString(),
+            metric: {
+              data: {
+                type: 'metric',
+                attributes: {
+                  name: eventName,
+                },
+              },
+            },
+            properties: {
+              ...(details.method ? {login_method: details.method} : {}),
+              ...(typeof details.acceptsMarketing === 'boolean'
+                ? {accepts_marketing: details.acceptsMarketing}
+                : {}),
+              timestamp: new Date().toISOString(),
+            },
+            profile: {
+              data: {
+                type: 'profile',
+                attributes: {
+                  email,
+                  ...(details.firstName ? {first_name: details.firstName} : {}),
+                  ...(details.lastName ? {last_name: details.lastName} : {}),
+                },
+              },
+            },
+          },
+        },
+      }),
+    });
+  } catch (err: any) {
+    console.warn(`Klaviyo ${eventName} tracking notice:`, err?.message || err);
+  }
+}
