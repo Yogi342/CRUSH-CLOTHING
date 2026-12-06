@@ -370,7 +370,7 @@ export default function App() {
   useEffect(() => {
     const handlePageShow = (event: PageTransitionEvent) => {
       if (event.persisted) {
-        revalidator.revalidate();
+        void revalidator.revalidate();
       }
     };
     window.addEventListener('pageshow', handlePageShow);

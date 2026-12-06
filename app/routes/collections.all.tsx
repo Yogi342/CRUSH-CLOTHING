@@ -1,9 +1,12 @@
 import {useMemo} from 'react';
 import {useLoaderData, useSearchParams} from 'react-router';
 import type {Route} from './+types/collections.all';
-import {getPaginationVariables} from '@shopify/hydrogen';
 import {ProductItem} from '~/components/ProductItem';
-import {matchesCategory} from '~/lib/catalog';
+import {PaginationBar} from '~/components/PaginationBar';
+import {ATELIER_CATEGORIES, matchesCategory} from '~/lib/catalog';
+import {fetchAllCatalogProducts} from '~/lib/catalog.server';
+
+const ITEMS_PER_PAGE = 24;
 
 export const meta: Route.MetaFunction = () => {
   return [
@@ -11,40 +14,14 @@ export const meta: Route.MetaFunction = () => {
     {
       name: 'description',
       content:
-        'Explore the full CRUSH CLOTHING collection. Contemporary silhouettes, structural outerwear, bias-cut silk, and minimalist luxury.',
+        'Explore the complete CRUSH CLOTHING catalog across Dresses, Sets & Co-ords, Tops, Denim & Bottoms, Beachwear, and Outerwear.',
     },
   ];
 };
 
-export async function loader(args: Route.LoaderArgs) {
-  const deferredData = loadDeferredData(args);
-  const criticalData = await loadCriticalData(args);
-  return {...deferredData, ...criticalData};
-}
-
-async function loadCriticalData({context, request}: Route.LoaderArgs) {
-  const {storefront} = context;
-  getPaginationVariables(request, {
-    pageBy: 50,
-  });
-
-  let shopifyProducts: any[] = [];
-  try {
-    const res = await storefront.query(CATALOG_QUERY, {
-      variables: {first: 50},
-    });
-    shopifyProducts = res?.products?.nodes || [];
-  } catch {
-    shopifyProducts = [];
-  }
-
-  return {
-    shopifyProducts,
-  };
-}
-
-function loadDeferredData({context: _context}: Route.LoaderArgs) {
-  return {};
+export async function loader({context}: Route.LoaderArgs) {
+  const shopifyProducts = await fetchAllCatalogProducts(context.storefront);
+  return {shopifyProducts};
 }
 
 export default function CollectionAll() {
@@ -54,46 +31,54 @@ export default function CollectionAll() {
   const sort = searchParams.get('sort') || 'featured';
   const categoryFilter = searchParams.get('category') || 'all';
   const priceFilter = searchParams.get('price') || 'all';
+  const rawPage = parseInt(searchParams.get('page') || '1', 10);
 
   const hasActiveFilters =
     categoryFilter !== 'all' ||
     priceFilter !== 'all' ||
     sort !== 'featured';
 
-  const productsList = useMemo(() => {
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {all: shopifyProducts.length};
+    for (const cat of ATELIER_CATEGORIES) {
+      counts[cat.id] = shopifyProducts.filter((p) =>
+        matchesCategory(p, cat.id),
+      ).length;
+    }
+    return counts;
+  }, [shopifyProducts]);
+
+  const filteredProducts = useMemo(() => {
     let list = [...(shopifyProducts || [])];
 
-    // Filter accurately by category, Shopify collection, productType, tags, or title
     if (categoryFilter !== 'all') {
-      list = list.filter((p: any) => matchesCategory(p, categoryFilter));
+      list = list.filter((p) => matchesCategory(p, categoryFilter));
     }
 
-    // Filter by price tier
-    if (priceFilter === 'under-150') {
+    if (priceFilter === 'under-40') {
       list = list.filter(
-        (p: any) => parseFloat(p.priceRange?.minVariantPrice?.amount || '0') < 150,
+        (p) => parseFloat(p.priceRange?.minVariantPrice?.amount || '0') < 40,
       );
-    } else if (priceFilter === '150-350') {
-      list = list.filter((p: any) => {
+    } else if (priceFilter === '40-65') {
+      list = list.filter((p) => {
         const amt = parseFloat(p.priceRange?.minVariantPrice?.amount || '0');
-        return amt >= 150 && amt <= 350;
+        return amt >= 40 && amt <= 65;
       });
-    } else if (priceFilter === 'over-350') {
+    } else if (priceFilter === 'over-65') {
       list = list.filter(
-        (p: any) => parseFloat(p.priceRange?.minVariantPrice?.amount || '0') > 350,
+        (p) => parseFloat(p.priceRange?.minVariantPrice?.amount || '0') > 65,
       );
     }
 
-    // Sort products
     if (sort === 'price-low') {
       list.sort(
-        (a: any, b: any) =>
+        (a, b) =>
           parseFloat(a.priceRange?.minVariantPrice?.amount || '0') -
           parseFloat(b.priceRange?.minVariantPrice?.amount || '0'),
       );
     } else if (sort === 'price-high') {
       list.sort(
-        (a: any, b: any) =>
+        (a, b) =>
           parseFloat(b.priceRange?.minVariantPrice?.amount || '0') -
           parseFloat(a.priceRange?.minVariantPrice?.amount || '0'),
       );
@@ -102,12 +87,38 @@ export default function CollectionAll() {
     return list;
   }, [shopifyProducts, sort, categoryFilter, priceFilter]);
 
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredProducts.length / ITEMS_PER_PAGE),
+  );
+  const currentPage = Number.isFinite(rawPage)
+    ? Math.min(Math.max(1, rawPage), totalPages)
+    : 1;
+
+  const paginatedProducts = useMemo(() => {
+    const start = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredProducts.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredProducts, currentPage]);
+
   const updateParam = (key: string, val: string) => {
     const params = new URLSearchParams(searchParams);
     if (val === 'all' || val === 'featured') {
       params.delete(key);
     } else {
       params.set(key, val);
+    }
+    if (key !== 'page') {
+      params.delete('page');
+    }
+    setSearchParams(params);
+  };
+
+  const handlePageChange = (nextPage: number) => {
+    const params = new URLSearchParams(searchParams);
+    if (nextPage <= 1) {
+      params.delete('page');
+    } else {
+      params.set('page', String(nextPage));
     }
     setSearchParams(params);
   };
@@ -116,7 +127,7 @@ export default function CollectionAll() {
     setSearchParams(new URLSearchParams());
   };
 
-  const productCount = productsList.length;
+  const productCount = filteredProducts.length;
 
   return (
     <div className="crush-catalog-all bg-[var(--color-ivory)] text-[var(--color-ink)] min-h-screen">
@@ -126,18 +137,18 @@ export default function CollectionAll() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="space-y-2">
               <span className="font-display text-[10px] font-semibold tracking-[0.3em] uppercase text-[var(--color-ink)]/50 block">
-                Atelier Catalog · SS 2026
+                Atelier Catalog · Live Inventory
               </span>
-              <h1 className="font-display font-bold text-4xl sm:text-6xl tracking-[0.06em] uppercase text-[var(--color-ink)] m-0 leading-tight">
+              <h1 className="font-editorial font-bold text-4xl sm:text-6xl tracking-tight text-[var(--color-ink)] m-0 leading-tight">
                 All Collections
               </h1>
               <p className="font-body text-sm sm:text-base text-[var(--color-ink)]/75 max-w-2xl leading-relaxed m-0 pt-1">
-                Explore contemporary silhouettes, structural outerwear, bias-cut silk gowns, and precision tailoring.
+                Explore {shopifyProducts.length} live pieces curated across Dresses, Sets &amp; Co-ords, Tops, Denim &amp; Bottoms, Beachwear, and Outerwear.
               </p>
             </div>
 
             <div className="font-display text-xs tracking-widest uppercase text-[var(--color-ink)]/70">
-              Showing {productCount} {productCount === 1 ? 'Piece' : 'Pieces'}
+              {productCount} {productCount === 1 ? 'Piece' : 'Pieces'}
             </div>
           </div>
         </div>
@@ -150,12 +161,11 @@ export default function CollectionAll() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-2 overflow-x-auto py-1 scrollbar-none max-w-full">
               {[
-                {id: 'all', label: 'All Pieces'},
-                {id: 'dresses', label: 'Dresses'},
-                {id: 'sets', label: 'Sets & Co-ords'},
-                {id: 'tops', label: 'Tops'},
-                {id: 'bottoms', label: 'Denim & Bottoms'},
-                {id: 'outerwear', label: 'Outerwear'},
+                {id: 'all', label: `All (${categoryCounts.all || 0})`},
+                ...ATELIER_CATEGORIES.map((cat) => ({
+                  id: cat.id,
+                  label: `${cat.shortTitle} (${categoryCounts[cat.id] || 0})`,
+                })),
               ].map((cat) => (
                 <button
                   key={cat.id}
@@ -163,8 +173,8 @@ export default function CollectionAll() {
                   onClick={() => updateParam('category', cat.id)}
                   className={`shrink-0 min-h-[38px] px-4 py-1.5 rounded-full font-display text-xs tracking-wider uppercase border transition-all cursor-pointer ${
                     categoryFilter === cat.id
-                      ? 'bg-[var(--color-ink)] text-[var(--color-ivory)] border-[var(--color-ink)] font-semibold shadow-xs'
-                      : 'bg-transparent text-[var(--color-ink)] border-[var(--color-stone)] hover:border-black hover:bg-neutral-900 hover:text-white hover:shadow-xs active:scale-95'
+                      ? 'bg-[#1C1917] text-white border-[#1C1917] font-semibold shadow-xs'
+                      : 'bg-[#FAF8F5] text-[#1C1917] border-[#E7E0D6] hover:border-[#1C1917]'
                   }`}
                 >
                   {cat.label}
@@ -184,9 +194,9 @@ export default function CollectionAll() {
                 id="sort-select"
                 value={sort}
                 onChange={(e) => updateParam('sort', e.target.value)}
-                className="font-display text-xs tracking-wider uppercase bg-[var(--color-ivory)] border border-[var(--color-stone)] px-3 py-1.5 text-[var(--color-ink)] cursor-pointer focus:border-[var(--color-ink)] focus:outline-none"
+                className="font-display text-xs tracking-wider uppercase bg-white border border-[#E7E0D6] rounded-full px-3.5 py-1.5 text-[#1C1917] cursor-pointer focus:border-[#1C1917] focus:outline-none"
               >
-                <option value="featured">Featured</option>
+                <option value="featured">Latest Arrivals</option>
                 <option value="price-low">Price: Low to High</option>
                 <option value="price-high">Price: High to Low</option>
               </select>
@@ -195,16 +205,15 @@ export default function CollectionAll() {
 
           {/* Row 2: Secondary Filters (Price Range + Reset) */}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-[var(--color-stone)]/50">
-            {/* Price Filter Chips */}
             <div className="flex items-center gap-2 overflow-x-auto py-1 scrollbar-none max-w-full">
               <span className="font-display text-[11px] tracking-wider uppercase text-[var(--color-ink)]/60 mr-1">
                 Price:
               </span>
               {[
                 {id: 'all', label: 'All'},
-                {id: 'under-150', label: 'Under $150'},
-                {id: '150-350', label: '$150 – $350'},
-                {id: 'over-350', label: 'Over $350'},
+                {id: 'under-40', label: 'Under $40'},
+                {id: '40-65', label: '$40 – $65'},
+                {id: 'over-65', label: 'Over $65'},
               ].map((tier) => (
                 <button
                   key={tier.id}
@@ -212,8 +221,8 @@ export default function CollectionAll() {
                   onClick={() => updateParam('price', tier.id)}
                   className={`shrink-0 min-h-[34px] px-3 py-1 rounded-full font-display text-[11px] tracking-wider uppercase border transition-all cursor-pointer ${
                     priceFilter === tier.id
-                      ? 'bg-[var(--color-ink)] text-[var(--color-ivory)] border-[var(--color-ink)] font-semibold'
-                      : 'bg-white/30 text-[var(--color-ink)]/80 border-[var(--color-stone)] hover:border-black hover:bg-neutral-900 hover:text-white hover:shadow-xs active:scale-95'
+                      ? 'bg-[#1C1917] text-white border-[#1C1917] font-semibold'
+                      : 'bg-white text-[#1C1917]/80 border-[#E7E0D6] hover:border-[#1C1917]'
                   }`}
                 >
                   {tier.label}
@@ -221,12 +230,11 @@ export default function CollectionAll() {
               ))}
             </div>
 
-            {/* Active Filters Reset */}
             {hasActiveFilters && (
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="font-display text-xs tracking-wider uppercase text-[var(--color-ink)] hover:underline cursor-pointer bg-transparent border-0 p-0"
+                className="font-display text-xs tracking-wider uppercase text-[#1C1917] hover:underline cursor-pointer bg-transparent border-0 p-0"
               >
                 Reset All Filters ✕
               </button>
@@ -237,106 +245,44 @@ export default function CollectionAll() {
 
       {/* Main Product Grid */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        {productsList.length === 0 ? (
-          hasActiveFilters ? (
-            <div className="py-24 text-center border border-dashed border-[var(--color-stone)] bg-white/40">
-              <h2 className="font-display text-lg tracking-widest uppercase text-[var(--color-ink)] mb-2">
-                No Pieces Found
-              </h2>
-              <p className="font-body text-sm text-[var(--color-ink)]/60 mb-6">
-                No pieces match your active filter combination.
-              </p>
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="crush-btn crush-btn-primary"
-              >
-                Reset Filters
-              </button>
-            </div>
-          ) : (
-            <div className="py-24 text-center max-w-lg mx-auto bg-white/50 border border-[var(--color-stone)] p-8 sm:p-12">
-              <span className="font-display text-[10px] font-semibold tracking-[0.3em] uppercase text-[var(--color-ink)]/50 block mb-2">
-                Live Storefront · Shopify Catalog
-              </span>
-              <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-[0.08em] uppercase text-[var(--color-ink)] mb-3">
-                No Products Added Yet
-              </h2>
-              <p className="font-body text-sm text-[var(--color-ink)]/70 mb-8 leading-relaxed">
-                Your Shopify store is connected! Add products in your Shopify Admin and publish them to the <strong>Crush Clothing Headless</strong> sales channel to display them here instantly.
-              </p>
-              <button
-                type="button"
-                onClick={() => window.location.reload()}
-                className="crush-btn crush-btn-primary"
-              >
-                Refresh Catalog ↻
-              </button>
-            </div>
-          )
-        ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
-            {productsList.map((product, index) => (
-              <ProductItem
-                key={product.id}
-                product={product}
-                loading={index < 8 ? 'eager' : 'lazy'}
-              />
-            ))}
+        {paginatedProducts.length === 0 ? (
+          <div className="py-24 text-center border border-dashed border-[var(--color-stone)] bg-white/60 rounded-3xl">
+            <h2 className="font-display text-lg tracking-widest uppercase text-[var(--color-ink)] mb-2">
+              No Pieces Found
+            </h2>
+            <p className="font-body text-sm text-[var(--color-ink)]/60 mb-6">
+              No pieces match your active filter combination.
+            </p>
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="crush-btn crush-btn-primary"
+            >
+              Reset Filters
+            </button>
           </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
+              {paginatedProducts.map((product, index) => (
+                <ProductItem
+                  key={product.id}
+                  product={product}
+                  loading={index < 8 ? 'eager' : 'lazy'}
+                />
+              ))}
+            </div>
+
+            <PaginationBar
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={filteredProducts.length}
+              pageSize={ITEMS_PER_PAGE}
+              onPageChange={handlePageChange}
+            />
+          </>
         )}
       </main>
     </div>
   );
 }
-
-const COLLECTION_ITEM_FRAGMENT = `#graphql
-  fragment MoneyCollectionItem on MoneyV2 {
-    amount
-    currencyCode
-  }
-  fragment CollectionItem on Product {
-    id
-    handle
-    title
-    productType
-    tags
-    collections(first: 5) {
-      nodes {
-        id
-        handle
-        title
-      }
-    }
-    featuredImage {
-      id
-      altText
-      url
-      width
-      height
-    }
-    priceRange {
-      minVariantPrice {
-        ...MoneyCollectionItem
-      }
-      maxVariantPrice {
-        ...MoneyCollectionItem
-      }
-    }
-  }
-` as const;
-
-const CATALOG_QUERY = `#graphql
-  ${COLLECTION_ITEM_FRAGMENT}
-  query Catalog(
-    $country: CountryCode
-    $language: LanguageCode
-    $first: Int
-  ) @inContext(country: $country, language: $language) {
-    products(first: $first) {
-      nodes {
-        ...CollectionItem
-      }
-    }
-  }
-` as const;

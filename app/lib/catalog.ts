@@ -1,5 +1,5 @@
 export interface AtelierCategoryDef {
-  id: 'dresses' | 'sets' | 'tops' | 'bottoms' | 'outerwear';
+  id: 'dresses' | 'sets' | 'tops' | 'bottoms' | 'beachwear' | 'outerwear';
   number: string;
   title: string;
   shortTitle: string;
@@ -12,47 +12,131 @@ export const ATELIER_CATEGORIES: AtelierCategoryDef[] = [
   {
     id: 'dresses',
     number: '01',
-    title: 'Dresses & Gowns',
+    title: 'Dresses & Party Wear',
     shortTitle: 'Dresses',
-    tagline: 'Mini silhouettes, daytime cotton & sculptural evening drapery.',
+    tagline: 'Daytime cotton minis, evening gowns & party wear silhouettes.',
     badge: 'Signature Drop',
-    keywords: ['dress', 'gown', 'mini', 'midi', 'maxi', 'sundress', 'slip', 'romper'],
+    keywords: [
+      'dress',
+      'dresses',
+      'party wear',
+      'gown',
+      'mini',
+      'midi',
+      'maxi',
+      'sundress',
+      'slip',
+      'romper',
+      'sphagetti strap',
+      'spaghetti strap',
+    ],
   },
   {
     id: 'sets',
     number: '02',
     title: 'Sets & Co-ords',
     shortTitle: 'Sets',
-    tagline: 'Harmonious two-piece ensembles & coordinated Atelier pairings.',
+    tagline: 'Two-piece ensembles, cordsets & coordinated tailored pairings.',
     badge: 'Effortless Pairs',
-    keywords: ['set', 'co-ord', 'coord', 'two-piece', 'two piece', 'matching', 'loungewear'],
+    keywords: [
+      'two piece',
+      'two-piece',
+      'two piece sets',
+      'cordset',
+      'cordsets',
+      'co-ord',
+      'coord',
+      'matching set',
+      'shorts set',
+      'pants set',
+      'swim set',
+      'set',
+    ],
   },
   {
     id: 'tops',
     number: '03',
     title: 'Tops & Knitwear',
     shortTitle: 'Tops',
-    tagline: 'Woven shirting, artisanal knits & contoured essential layers.',
+    tagline: 'Woven tops, round-neck silhouettes, sweaters & sculpted layers.',
     badge: 'Atelier Core',
-    keywords: ['top', 'shirt', 'blouse', 'tee', 't-shirt', 'knit', 'sweater', 'camisole', 'cami', 'tank', 'bodysuit', 'crop', 'corset'],
+    keywords: [
+      'top',
+      'tops',
+      'round neck top',
+      'shirt',
+      'blouse',
+      'tee',
+      't-shirt',
+      'knit',
+      'sweater',
+      'camisole',
+      'cami',
+      'tank',
+      'bodysuit',
+      'crop',
+      'corset',
+    ],
   },
   {
     id: 'bottoms',
     number: '04',
     title: 'Denim & Bottoms',
     shortTitle: 'Bottoms',
-    tagline: 'High-waisted tailoring, structured denim & fluid trousers.',
+    tagline: 'Structured denim, wide-leg trousers, skirts & everyday bottoms.',
     badge: 'Tailored Fit',
-    keywords: ['bottom', 'denim', 'jean', 'pant', 'trouser', 'skirt', 'short', 'legging'],
+    keywords: [
+      'bottom',
+      'bottoms',
+      'denim',
+      'jean',
+      'jeans',
+      'pant',
+      'pants',
+      'trouser',
+      'trousers',
+      'skirt',
+      'skirts',
+      'skort',
+      'legging',
+    ],
+  },
+  {
+    id: 'beachwear',
+    number: '05',
+    title: 'Beachwear & Resort',
+    shortTitle: 'Beachwear',
+    tagline: 'Cutout swimwear, crochet cover-ups & sunlit resort pieces.',
+    badge: 'Resort Edit',
+    keywords: [
+      'beachwear',
+      'swimwear',
+      'swim',
+      'cover-up',
+      'cover up',
+      'bikini',
+      'resort',
+    ],
   },
   {
     id: 'outerwear',
-    number: '05',
+    number: '06',
     title: 'Outerwear',
     shortTitle: 'Outerwear',
     tagline: 'Sculpted coats, tailored blazers & transitional Atelier layers.',
     badge: 'Atelier Layers',
-    keywords: ['outerwear', 'jacket', 'coat', 'blazer', 'trench', 'hoodie', 'puffer', 'cardigan', 'vest', 'parka'],
+    keywords: [
+      'outerwear',
+      'jacket',
+      'coat',
+      'blazer',
+      'trench',
+      'hoodie',
+      'puffer',
+      'cardigan',
+      'vest',
+      'parka',
+    ],
   },
 ];
 
@@ -65,9 +149,17 @@ interface CategorizableProduct {
   } | null;
 }
 
+function hasKeywordMatch(text: string, keywords: string[]): boolean {
+  if (!text) return false;
+  return keywords.some((kw) => {
+    const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`\\b${escaped}s?\\b`, 'i').test(text);
+  });
+}
+
 /**
  * Checks whether a Shopify product belongs to a target category handle,
- * inspecting collection membership, productType, tags, and title keywords.
+ * inspecting collection membership, Shopify productType, tags, and title.
  */
 export function matchesCategory(
   product: CategorizableProduct | null | undefined,
@@ -77,7 +169,7 @@ export function matchesCategory(
   const catLower = (categoryHandle || '').toLowerCase().trim();
   if (!catLower || catLower === 'all') return true;
 
-  // 1. Direct Shopify collection handle match
+  // 1. Direct Shopify collection handle/title match
   const collectionNodes = product.collections?.nodes || [];
   if (
     collectionNodes.some(
@@ -100,32 +192,63 @@ export function matchesCategory(
     ? def.keywords
     : [catLower.replace(/es$/, '').replace(/s$/, '')];
 
-  const searchable = [
-    product.productType || '',
-    ...(product.tags || []),
-    product.title || '',
-  ]
-    .join(' ')
-    .toLowerCase();
+  const pType = (product.productType || '').toLowerCase().trim();
+  if (pType && hasKeywordMatch(pType, keywords)) {
+    return true;
+  }
 
-  return keywords.some((kw) => {
-    const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return new RegExp(`\\b${escaped}s?\\b`, 'i').test(searchable);
-  });
+  const tagsText = (product.tags || []).join(' ').toLowerCase();
+  if (tagsText && hasKeywordMatch(tagsText, keywords)) {
+    return true;
+  }
+
+  const titleText = (product.title || '').toLowerCase();
+  return hasKeywordMatch(titleText, keywords);
 }
 
 /**
- * Resolves the primary Atelier category for a live Shopify product.
+ * Resolves the primary Atelier category for a live Shopify product,
+ * prioritizing explicit productType before multi-word title matches.
  */
 export function resolveProductCategory(
   product: CategorizableProduct | null | undefined,
 ): AtelierCategoryDef | null {
   if (!product) return null;
-  for (const cat of ATELIER_CATEGORIES) {
-    if (matchesCategory(product, cat.id)) {
-      return cat;
+
+  const pType = (product.productType || '').toLowerCase().trim();
+  if (pType) {
+    // Check sets before tops/bottoms/dresses for exact productType like "TWO PIECE SETS"
+    const priorityOrder: AtelierCategoryDef['id'][] = [
+      'sets',
+      'beachwear',
+      'outerwear',
+      'bottoms',
+      'tops',
+      'dresses',
+    ];
+    for (const id of priorityOrder) {
+      const def = ATELIER_CATEGORIES.find((c) => c.id === id);
+      if (def && hasKeywordMatch(pType, def.keywords)) {
+        return def;
+      }
     }
   }
+
+  const fallbackOrder: AtelierCategoryDef['id'][] = [
+    'sets',
+    'beachwear',
+    'outerwear',
+    'dresses',
+    'bottoms',
+    'tops',
+  ];
+  for (const id of fallbackOrder) {
+    const def = ATELIER_CATEGORIES.find((c) => c.id === id);
+    if (def && matchesCategory(product, def.id)) {
+      return def;
+    }
+  }
+
   return null;
 }
 

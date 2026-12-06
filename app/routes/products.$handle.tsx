@@ -77,7 +77,7 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
   try {
     const resolvedCat = resolveProductCategory(shopifyProduct);
     const relRes = await storefront.query(RELATED_PRODUCTS_QUERY, {
-      variables: {first: 20},
+      variables: {first: 50},
     });
     const candidates = (relRes?.products?.nodes || []).filter(
       (p: any) => p.handle !== handle,
@@ -457,9 +457,9 @@ export default function ProductPage() {
                 className="flex lg:hidden items-center justify-center gap-2 pt-1"
                 aria-label="Gallery slide indicators"
               >
-                {images.map((_: unknown, idx: number) => (
+                {images.map((img: any, idx: number) => (
                   <button
-                    key={idx}
+                    key={img.id || img.url || `slide-${idx}`}
                     type="button"
                     onClick={() => setActiveImageIndex(idx)}
                     aria-label={`View slide ${idx + 1}`}

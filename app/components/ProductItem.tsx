@@ -1,20 +1,23 @@
 import {Link} from 'react-router';
 import {Money} from '@shopify/hydrogen';
-import type {
-  ProductItemFragment,
-  CollectionItemFragment,
-} from 'storefrontapi.generated';
+import type {CollectionProductFragment} from 'storefrontapi.generated';
+import type {StorefrontCatalogProduct} from '~/lib/catalog.server';
 import {useVariantUrl} from '~/lib/variants';
 
 export function ProductItem({
   product,
   loading,
 }: {
-  product: CollectionItemFragment | ProductItemFragment | any;
+  product: StorefrontCatalogProduct | CollectionProductFragment | any;
   loading?: 'eager' | 'lazy';
 }) {
   const variantUrl = useVariantUrl(product.handle);
   const image = product.featuredImage;
+  const galleryNodes: Array<{url?: string | null; altText?: string | null}> =
+    product?.images?.nodes || [];
+  const hoverImage = galleryNodes.find(
+    (img) => Boolean(img?.url) && img.url !== image?.url,
+  );
 
   const price = product?.priceRange?.minVariantPrice || product?.price || null;
   const compareAtPrice = product?.compareAtPriceRange?.minVariantPrice || null;
@@ -34,12 +37,22 @@ export function ProductItem({
     >
       <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl bg-[#F5F1EB] mb-3 border border-[#E7E0D6] shadow-xs group-hover:shadow-md transition-shadow duration-300">
         {image ? (
-          <img
-            src={image.url}
-            alt={image.altText || product.title}
-            loading={loading || 'lazy'}
-            className="w-full h-full object-cover object-top transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105"
-          />
+          <>
+            <img
+              src={image.url}
+              alt={image.altText || product.title}
+              loading={loading || 'lazy'}
+              className="w-full h-full object-cover object-top transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105"
+            />
+            {hoverImage?.url && (
+              <img
+                src={hoverImage.url}
+                alt={hoverImage.altText || `${product.title} alternate view`}
+                loading="lazy"
+                className="hidden md:block absolute inset-0 w-full h-full object-cover object-top opacity-0 group-hover:opacity-100 transition-opacity duration-500 ease-out"
+              />
+            )}
+          </>
         ) : (
           <div className="w-full h-full flex items-center justify-center font-display text-xs text-neutral-400 tracking-widest uppercase">
             Atelier Visual

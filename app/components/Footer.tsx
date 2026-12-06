@@ -75,7 +75,7 @@ export function Footer({
 
     setStatus('idle');
     setErrorMessage('');
-    newsletterFetcher.submit(
+    void newsletterFetcher.submit(
       {intent: 'newsletter_subscribe', email},
       {method: 'POST', action: '/account'},
     );

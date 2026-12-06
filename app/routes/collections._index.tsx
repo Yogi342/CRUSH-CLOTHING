@@ -1,6 +1,7 @@
 import {Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/collections._index';
 import {ATELIER_CATEGORIES, matchesCategory} from '~/lib/catalog';
+import {fetchAllCatalogProducts} from '~/lib/catalog.server';
 
 export const meta: Route.MetaFunction = () => {
   return [
@@ -15,19 +16,15 @@ export const meta: Route.MetaFunction = () => {
 
 export async function loader({context}: Route.LoaderArgs) {
   const {storefront} = context;
-  let collections: any[] = [];
-  let products: any[] = [];
+  const [collectionsRes, products] = await Promise.all([
+    storefront.query(COLLECTIONS_DIRECTORY_QUERY).catch(() => null),
+    fetchAllCatalogProducts(storefront),
+  ]);
 
-  try {
-    const res = await storefront.query(COLLECTIONS_DIRECTORY_QUERY);
-    collections = res?.collections?.nodes || [];
-    products = res?.products?.nodes || [];
-  } catch {
-    collections = [];
-    products = [];
-  }
-
-  return {collections, products};
+  return {
+    collections: collectionsRes?.collections?.nodes || [],
+    products,
+  };
 }
 
 export default function CollectionsIndex() {
@@ -113,7 +110,7 @@ export default function CollectionsIndex() {
 
               <div className="absolute top-5 left-6 right-6 flex items-center justify-between">
                 <span className="font-display text-[10px] font-semibold tracking-[0.25em] text-white/80 uppercase">
-                  {cat.number} // {cat.shortTitle}
+                  {`${cat.number} // ${cat.shortTitle}`}
                 </span>
                 <span className="px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-[10px] font-display uppercase tracking-widest font-semibold text-white">
                   {cat.count > 0 ? `${cat.count} Live` : 'Launching Soon'}
@@ -189,25 +186,6 @@ const COLLECTIONS_DIRECTORY_QUERY = `#graphql
         handle
         title
         image {
-          url
-          altText
-        }
-      }
-    }
-    products(first: 50, sortKey: UPDATED_AT, reverse: true) {
-      nodes {
-        id
-        handle
-        title
-        productType
-        tags
-        collections(first: 5) {
-          nodes {
-            handle
-            title
-          }
-        }
-        featuredImage {
           url
           altText
         }

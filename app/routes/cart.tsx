@@ -13,7 +13,7 @@ export const headers: HeadersFunction = ({actionHeaders}) => actionHeaders;
 
 export async function action({request, context}: Route.ActionArgs) {
   validateSameOrigin(request);
-  const {cart} = context;
+  const {cart, session, storefront} = context;
 
   const formData = await request.formData();
 
@@ -27,9 +27,28 @@ export async function action({request, context}: Route.ActionArgs) {
   let result: CartQueryDataReturn;
 
   switch (action) {
-    case CartForm.ACTIONS.LinesAdd:
+    case CartForm.ACTIONS.LinesAdd: {
       result = await cart.addLines(inputs.lines);
+      const customUser = session?.get('customUser') as {email?: string} | undefined;
+      const loggedInEmail = customUser?.email?.trim();
+      const targetCountry = storefront?.i18n?.country;
+      if (
+        result?.cart?.id &&
+        ((loggedInEmail && result.cart?.buyerIdentity?.email !== loggedInEmail) ||
+          (targetCountry && result.cart?.buyerIdentity?.countryCode !== targetCountry))
+      ) {
+        const identityRes = await cart
+          .updateBuyerIdentity({
+            ...(loggedInEmail ? {email: loggedInEmail} : {}),
+            ...(targetCountry ? {countryCode: targetCountry} : {}),
+          })
+          .catch(() => null);
+        if (identityRes?.cart) {
+          result = identityRes;
+        }
+      }
       break;
+    }
     case CartForm.ACTIONS.LinesUpdate:
       result = await cart.updateLines(inputs.lines);
       break;
@@ -99,7 +118,7 @@ export async function action({request, context}: Route.ActionArgs) {
 }
 
 export async function loader({context}: Route.LoaderArgs) {
-  const {cart} = context;
+  const {cart, session, storefront} = context;
   return await cart.get();
 }
 

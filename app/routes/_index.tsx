@@ -10,6 +10,7 @@ import {
   resolveColorHex,
   resolveProductCategory,
 } from '~/lib/catalog';
+import {fetchAllCatalogProducts} from '~/lib/catalog.server';
 
 export const meta: Route.MetaFunction = () => {
   return [
@@ -25,21 +26,28 @@ export const meta: Route.MetaFunction = () => {
 export async function loader(args: Route.LoaderArgs) {
   const {storefront, env} = args.context;
 
-  let products: any[] = [];
-  let collections: any[] = [];
+  const [res, allCatalogProducts] = await Promise.all([
+    storefront.query(HOMEPAGE_CATALOG_QUERY).catch((error: Error) => {
+      console.error('Homepage Storefront query failed:', error);
+      return null;
+    }),
+    fetchAllCatalogProducts(storefront),
+  ]);
 
-  try {
-    const res = await storefront.query(HOMEPAGE_CATALOG_QUERY);
-    products = res?.products?.nodes || [];
-    collections = res?.collections?.nodes || [];
-  } catch (error) {
-    console.error('Homepage Storefront query failed:', error);
-  }
+  const detailedNodes = res?.products?.nodes || [];
+  const detailedById = new Map<string, any>(
+    detailedNodes.map((node: any) => [node.id, node]),
+  );
+  const products =
+    allCatalogProducts.length > 0
+      ? allCatalogProducts.map((p) => detailedById.get(p.id) || p)
+      : detailedNodes;
 
   return {
     isShopLinked: Boolean(env.PUBLIC_STORE_DOMAIN),
     products,
-    collections,
+    flagshipProduct: detailedNodes[0] || products[0] || null,
+    collections: res?.collections?.nodes || [],
   };
 }
 
@@ -52,71 +60,173 @@ interface ColorwayOption {
   handleParam: string;
 }
 
+function buildProductColorways(product: any): ColorwayOption[] {
+  if (!product) return [];
+
+  const colorOption = product.options?.find((o: any) =>
+    /colou?r/i.test(o.name),
+  );
+  const variants = product.variants?.nodes || [];
+
+  if (!colorOption?.values?.length) {
+    return [
+      {
+        id: product.id,
+        name: 'Signature Edition',
+        price: product.priceRange?.minVariantPrice || {
+          amount: '0.00',
+          currencyCode: 'USD',
+        },
+        image: product.featuredImage?.url || null,
+        alt: product.title,
+        handleParam: '',
+      },
+    ];
+  }
+
+  return colorOption.values.map((val: string, idx: number) => {
+    const matchedVariant = variants.find((v: any) =>
+      v.selectedOptions?.some(
+        (so: any) => so.name === colorOption.name && so.value === val,
+      ),
+    );
+    const galleryNodes = product.images?.nodes || [];
+    const fallbackImg =
+      galleryNodes[idx % Math.max(galleryNodes.length, 1)]?.url ||
+      product.featuredImage?.url ||
+      null;
+
+    return {
+      id: `${product.id}-${val.toLowerCase().replace(/\s+/g, '-')}`,
+      name: val,
+      price:
+        matchedVariant?.price ||
+        product.priceRange?.minVariantPrice || {
+          amount: '0.00',
+          currencyCode: 'USD',
+        },
+      image: matchedVariant?.image?.url || fallbackImg,
+      alt: `${product.title} in ${val}`,
+      handleParam: val,
+    };
+  });
+}
+
+function collectProductGalleryUrls(product: any, activeColorImg?: string | null): string[] {
+  const urls: string[] = [];
+  const pushUnique = (u?: string | null) => {
+    if (u && !urls.includes(u)) urls.push(u);
+  };
+  pushUnique(activeColorImg);
+  pushUnique(product?.featuredImage?.url);
+  for (const img of product?.images?.nodes || []) {
+    pushUnique(img?.url);
+  }
+  return urls.slice(0, 4);
+}
+
 export default function Homepage() {
-  const {products, collections} = useLoaderData<typeof loader>();
+  const {products, collections, flagshipProduct: loaderFlagship} =
+    useLoaderData<typeof loader>();
   const heroRef = useRef<HTMLElement>(null);
   const editorialRef = useRef<HTMLElement>(null);
 
   useHeroMotion(heroRef);
   useScrollReveal(editorialRef);
 
-  const flagshipProduct = products?.[0] || null;
-  const flagshipCategory = resolveProductCategory(flagshipProduct);
+  // Curate 4 distinct live products across store categories for the Hero Spotlight
+  const heroProducts = useMemo(() => {
+    const withImages = (products || []).filter((p: any) => Boolean(p?.featuredImage?.url));
+    const chosen: any[] = [];
+    const seenIds = new Set<string>();
 
-  // Build dynamic colorway selector directly from live Shopify product variants
-  const liveColorways: ColorwayOption[] = useMemo(() => {
-    if (!flagshipProduct) return [];
-
-    const colorOption = flagshipProduct.options?.find((o: any) =>
-      /colou?r/i.test(o.name),
-    );
-    const variants = flagshipProduct.variants?.nodes || [];
-
-    if (!colorOption?.values?.length) {
-      return [
-        {
-          id: flagshipProduct.id,
-          name: 'Signature Edition',
-          price: flagshipProduct.priceRange?.minVariantPrice || {
-            amount: '0.00',
-            currencyCode: 'USD',
-          },
-          image: flagshipProduct.featuredImage?.url || null,
-          alt: flagshipProduct.title,
-          handleParam: '',
-        },
-      ];
+    // Prioritize 1 featured piece per distinct Atelier category
+    for (const cat of ATELIER_CATEGORIES) {
+      const match = withImages.find(
+        (p: any) => !seenIds.has(p.id) && matchesCategory(p, cat.id),
+      );
+      if (match) {
+        chosen.push(match);
+        seenIds.add(match.id);
+        if (chosen.length === 4) break;
+      }
     }
 
-    return colorOption.values.map((val: string, idx: number) => {
-      const matchedVariant = variants.find((v: any) =>
-        v.selectedOptions?.some(
-          (so: any) => so.name === colorOption.name && so.value === val,
-        ),
-      );
-      const fallbackImg =
-        flagshipProduct.images?.nodes?.[idx]?.url ||
-        flagshipProduct.featuredImage?.url ||
-        null;
+    for (const p of withImages) {
+      if (chosen.length >= 4) break;
+      if (!seenIds.has(p.id)) {
+        chosen.push(p);
+        seenIds.add(p.id);
+      }
+    }
 
-      return {
-        id: val.toLowerCase().replace(/\s+/g, '-'),
-        name: val,
-        price:
-          matchedVariant?.price ||
-          flagshipProduct.priceRange?.minVariantPrice || {
-            amount: '0.00',
-            currencyCode: 'USD',
-          },
-        image: matchedVariant?.image?.url || fallbackImg,
-        alt: `${flagshipProduct.title} in ${val}`,
-        handleParam: val,
-      };
-    });
-  }, [flagshipProduct]);
+    if (chosen.length === 0 && loaderFlagship) {
+      chosen.push(loaderFlagship);
+    }
+    return chosen;
+  }, [products, loaderFlagship]);
 
-  const [selectedColorIndex, setSelectedColorIndex] = useState(0);
-  const selectedColor = liveColorways[selectedColorIndex] || liveColorways[0] || null;
+  const [heroProductIndex, setHeroProductIndex] = useState(0);
+  const [heroColorIndex, setHeroColorIndex] = useState(0);
+
+  const heroProduct = heroProducts[heroProductIndex] || heroProducts[0] || loaderFlagship || null;
+  const heroCategory = resolveProductCategory(heroProduct);
+
+  const heroColorways: ColorwayOption[] = useMemo(
+    () => buildProductColorways(heroProduct),
+    [heroProduct],
+  );
+  const selectedHeroColor =
+    heroColorways[heroColorIndex] || heroColorways[0] || null;
+
+  // Interactive Studio: prioritize up to 4 multi-color, multi-photo store products
+  const studioProducts = useMemo(() => {
+    const rich = (products || []).filter(
+      (p: any) =>
+        Boolean(p?.featuredImage?.url) &&
+        (p.images?.nodes?.length || 0) >= 2 &&
+        (p.options?.find((o: any) => /colou?r/i.test(o.name))?.values?.length || 0) >= 2,
+    );
+    const pool = [...rich, ...(products || []).filter((p: any) => Boolean(p?.featuredImage?.url))];
+    const chosen: any[] = [];
+    const seenIds = new Set<string>();
+
+    // Prefer opening on a distinct silhouette from the primary hero slide
+    const firstHeroId = heroProducts[0]?.id;
+    for (const pass of [0, 1]) {
+      for (const p of pool) {
+        if (chosen.length >= 4) break;
+        if (seenIds.has(p.id)) continue;
+        if (pass === 0 && p.id === firstHeroId) continue;
+        chosen.push(p);
+        seenIds.add(p.id);
+      }
+    }
+    return chosen;
+  }, [products, heroProducts]);
+
+  const [studioProductIndex, setStudioProductIndex] = useState(0);
+  const [studioColorIndex, setStudioColorIndex] = useState(0);
+  const [studioGalleryUrl, setStudioGalleryUrl] = useState<string | null>(null);
+
+  const studioProduct =
+    studioProducts[studioProductIndex] || studioProducts[0] || heroProduct;
+  const liveColorways: ColorwayOption[] = useMemo(
+    () => buildProductColorways(studioProduct),
+    [studioProduct],
+  );
+  const selectedColor =
+    liveColorways[studioColorIndex] || liveColorways[0] || null;
+  const studioGalleryImages = useMemo(
+    () => collectProductGalleryUrls(studioProduct, selectedColor?.image),
+    [studioProduct, selectedColor?.image],
+  );
+  const activeStudioImage =
+    studioGalleryUrl ||
+    selectedColor?.image ||
+    studioGalleryImages[0] ||
+    studioProduct?.featuredImage?.url ||
+    null;
 
   // Live category-wise catalog browser state
   const [activeCategory, setActiveCategory] = useState<string>('all');
@@ -128,8 +238,9 @@ export default function Homepage() {
     return list.slice(0, 8);
   }, [products, activeCategory]);
 
-  // Dynamic category portals populated from live Shopify collections + products
+  // Dynamic category portals populated from live Shopify collections + distinct category products
   const categoryPortals = useMemo(() => {
+    const usedLeadUrls = new Set<string>();
     return ATELIER_CATEGORIES.map((cat) => {
       const matchedCol = collections.find(
         (c: any) =>
@@ -139,33 +250,73 @@ export default function Homepage() {
       const catProducts = products.filter((p: any) =>
         matchesCategory(p, cat.id),
       );
+      const distinctLead = catProducts.find(
+        (p: any) => p?.featuredImage?.url && !usedLeadUrls.has(p.featuredImage.url),
+      );
+      const leadImage =
+        matchedCol?.image?.url ||
+        distinctLead?.featuredImage?.url ||
+        catProducts[0]?.featuredImage?.url ||
+        null;
+      if (leadImage) usedLeadUrls.add(leadImage);
+
+      const previewImages: string[] = [];
+      for (const p of catProducts) {
+        const u = p?.featuredImage?.url;
+        if (u && !previewImages.includes(u)) {
+          previewImages.push(u);
+        }
+        if (previewImages.length >= 3) break;
+      }
+
       return {
         ...cat,
         count: catProducts.length,
-        image:
-          matchedCol?.image?.url ||
-          catProducts[0]?.featuredImage?.url ||
-          null,
+        image: leadImage,
+        previewImages,
         href: `/collections/${cat.id}`,
       };
     });
   }, [collections, products]);
 
-  // Editorial secondary visuals pulled directly from live products
-  const manifestoProduct = products[1] || flagshipProduct;
-  const manifestoImage =
-    manifestoProduct?.images?.nodes?.[1]?.url ||
-    manifestoProduct?.images?.nodes?.[2]?.url ||
-    manifestoProduct?.featuredImage?.url ||
-    null;
+  // Editorial Manifesto: 4 distinct live store products across categories
+  const manifestoProducts = useMemo(() => {
+    const withImages = (products || []).filter((p: any) => Boolean(p?.featuredImage?.url));
+    const chosen: any[] = [];
+    const seenUrls = new Set<string>();
+    const excludeFirstHero = heroProducts[0]?.id;
 
-  // Size pills from live flagship product options
-  const flagshipSizes: string[] = useMemo(() => {
-    const sizeOpt = flagshipProduct?.options?.find((o: any) =>
+    for (const cat of ATELIER_CATEGORIES) {
+      const match = withImages.find(
+        (p: any) =>
+          p.id !== excludeFirstHero &&
+          !seenUrls.has(p.featuredImage.url) &&
+          matchesCategory(p, cat.id),
+      );
+      if (match) {
+        chosen.push(match);
+        seenUrls.add(match.featuredImage.url);
+        if (chosen.length === 4) break;
+      }
+    }
+
+    for (const p of withImages) {
+      if (chosen.length >= 4) break;
+      if (!seenUrls.has(p.featuredImage.url)) {
+        chosen.push(p);
+        seenUrls.add(p.featuredImage.url);
+      }
+    }
+    return chosen;
+  }, [products, heroProducts]);
+
+  // Size pills from live active Studio product options
+  const studioSizes: string[] = useMemo(() => {
+    const sizeOpt = studioProduct?.options?.find((o: any) =>
       /size/i.test(o.name),
     );
     return sizeOpt?.values || [];
-  }, [flagshipProduct]);
+  }, [studioProduct]);
 
   // Newsletter subscription wired directly to Klaviyo /account action
   const vipFetcher = useFetcher<{success?: string; error?: string}>();
@@ -192,14 +343,22 @@ export default function Homepage() {
       return;
     }
     setVipMessage(null);
-    vipFetcher.submit(
+    void vipFetcher.submit(
       {intent: 'newsletter_subscribe', email: vipEmail},
       {method: 'POST', action: '/account'},
     );
   };
 
-  const productLinkWithColor = flagshipProduct
-    ? `/products/${flagshipProduct.handle}${
+  const heroProductLink = heroProduct
+    ? `/products/${heroProduct.handle}${
+        selectedHeroColor?.handleParam
+          ? `?Color=${encodeURIComponent(selectedHeroColor.handleParam)}`
+          : ''
+      }`
+    : '/collections/all';
+
+  const studioProductLink = studioProduct
+    ? `/products/${studioProduct.handle}${
         selectedColor?.handleParam
           ? `?Color=${encodeURIComponent(selectedColor.handleParam)}`
           : ''
@@ -244,13 +403,13 @@ export default function Homepage() {
               <div className="space-y-4">
                 <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-[#E7E0D6] shadow-2xs">
                   <span className="text-amber-800 text-[10px] font-bold uppercase tracking-[0.2em]">
-                    ★ {flagshipCategory?.title || 'SS26 Atelier Drop'}
+                    ★ {heroCategory?.title || 'SS26 Atelier Drop'}
                   </span>
-                  {liveColorways.length > 0 && (
+                  {heroProducts.length > 1 && (
                     <>
                       <span className="text-neutral-300">·</span>
                       <span className="text-neutral-600 font-display text-[10px] tracking-wider uppercase">
-                        {liveColorways.length} Color Edition{liveColorways.length === 1 ? '' : 's'}
+                        0{heroProductIndex + 1} / 0{heroProducts.length} Featured
                       </span>
                     </>
                   )}
@@ -269,14 +428,14 @@ export default function Homepage() {
               </p>
 
               {/* Live Flagship Garment Callout Capsule */}
-              {flagshipProduct && (
+              {heroProduct && (
                 <div className="p-4 sm:p-5 rounded-2xl bg-white border border-[#E7E0D6] shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 max-w-xl">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    {selectedColor?.image && (
+                    {(selectedHeroColor?.image || heroProduct.featuredImage?.url) && (
                       <div className="w-14 h-16 rounded-xl overflow-hidden bg-neutral-100 shrink-0 border border-[#E7E0D6]">
                         <img
-                          src={selectedColor.image}
-                          alt={flagshipProduct.title}
+                          src={selectedHeroColor?.image || heroProduct.featuredImage.url}
+                          alt={heroProduct.title}
                           className="w-full h-full object-cover object-top"
                         />
                       </div>
@@ -286,17 +445,17 @@ export default function Homepage() {
                         Featured Piece · In Stock
                       </span>
                       <h3 className="font-serif text-sm sm:text-base font-semibold text-[#1C1917] m-0 truncate">
-                        {flagshipProduct.title}
+                        {heroProduct.title}
                       </h3>
                       <div className="flex items-center gap-2 mt-0.5">
                         <span className="font-display text-xs font-bold text-[#1C1917]">
-                          <Money data={selectedColor?.price || flagshipProduct.priceRange.minVariantPrice} />
+                          <Money data={selectedHeroColor?.price || heroProduct.priceRange.minVariantPrice} />
                         </span>
-                        {selectedColor?.name && (
+                        {selectedHeroColor?.name && (
                           <>
                             <span className="text-neutral-300">·</span>
                             <span className="text-[11px] font-body text-neutral-500">
-                              {selectedColor.name}
+                              {selectedHeroColor.name}
                             </span>
                           </>
                         )}
@@ -305,7 +464,7 @@ export default function Homepage() {
                   </div>
 
                   <Link
-                    to={productLinkWithColor}
+                    to={heroProductLink}
                     className="crush-btn crush-btn-champagne w-full sm:w-auto text-center shrink-0 !py-2.5 !px-5 !text-[11px]"
                   >
                     <span>Shop Piece</span>
@@ -348,13 +507,13 @@ export default function Homepage() {
               </div>
             </div>
 
-            {/* Right Column: Live Featured Product Stage */}
+            {/* Right Column: Live Multi-Product Spotlight Stage */}
             <div className="lg:col-span-5 relative">
               <div className="relative aspect-[3/4] max-w-md mx-auto lg:max-w-none rounded-3xl overflow-hidden shadow-2xl border border-[#E7E0D6] bg-neutral-100 group">
-                {selectedColor?.image ? (
+                {(selectedHeroColor?.image || heroProduct?.featuredImage?.url) ? (
                   <img
-                    src={selectedColor.image}
-                    alt={selectedColor.alt}
+                    src={selectedHeroColor?.image || heroProduct.featuredImage.url}
+                    alt={selectedHeroColor?.alt || heroProduct?.title || 'CRUSH Featured Piece'}
                     className="w-full h-full object-cover object-top transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-103"
                     loading="eager"
                   />
@@ -371,11 +530,11 @@ export default function Homepage() {
 
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/10 pointer-events-none" />
 
-                {flagshipProduct && (
+                {heroProduct && (
                   <>
                     <div className="absolute top-4 left-4 right-4 flex items-center justify-between">
                       <span className="px-3 py-1 rounded-full bg-white/90 backdrop-blur-md text-[10px] font-display font-bold uppercase tracking-widest text-[#1C1917] shadow-sm">
-                        {selectedColor?.name || 'Featured'}
+                        {selectedHeroColor?.name || 'Featured'}
                       </span>
                       <span className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-[10px] font-display font-semibold tracking-wider text-white">
                         Live In Store
@@ -385,19 +544,19 @@ export default function Homepage() {
                     <div className="absolute bottom-4 left-4 right-4 bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-white/60 shadow-lg flex items-center justify-between gap-3 transition-transform duration-300 group-hover:translate-y-[-2px]">
                       <div className="min-w-0">
                         <span className="text-[10px] font-display uppercase tracking-widest text-neutral-400 font-semibold block">
-                          {flagshipCategory?.shortTitle || 'Atelier Edit'}
+                          {heroCategory?.shortTitle || 'Atelier Edit'}
                         </span>
                         <h4 className="font-serif text-sm font-semibold text-[#1C1917] m-0 truncate">
-                          {flagshipProduct.title}
+                          {heroProduct.title}
                         </h4>
                         <span className="font-display text-xs font-bold text-[#1C1917]">
-                          <Money data={selectedColor?.price || flagshipProduct.priceRange.minVariantPrice} />
+                          <Money data={selectedHeroColor?.price || heroProduct.priceRange.minVariantPrice} />
                         </span>
                       </div>
                       <Link
-                        to={productLinkWithColor}
+                        to={heroProductLink}
                         className="w-9 h-9 rounded-full bg-[#1C1917] text-white flex items-center justify-center shrink-0 text-xs font-bold hover:bg-black transition-colors"
-                        aria-label={`Shop ${flagshipProduct.title}`}
+                        aria-label={`Shop ${heroProduct.title}`}
                       >
                         →
                       </Link>
@@ -406,16 +565,58 @@ export default function Homepage() {
                 )}
               </div>
 
-              {/* Live Color Swatches */}
-              {liveColorways.length > 1 && (
-                <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-                  {liveColorways.map((c, idx) => (
+              {/* 4 Live Featured Product Switcher Strip */}
+              {heroProducts.length > 1 && (
+                <div className="mt-3.5 max-w-md mx-auto lg:max-w-none">
+                  <div className="grid grid-cols-4 gap-2.5">
+                    {heroProducts.map((item: any, idx: number) => {
+                      const isActive = idx === heroProductIndex;
+                      const itemCat = resolveProductCategory(item);
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setHeroProductIndex(idx);
+                            setHeroColorIndex(0);
+                          }}
+                          className={`group/tile relative aspect-[3/4] rounded-xl overflow-hidden border transition-all cursor-pointer p-0 bg-neutral-100 text-left ${
+                            isActive
+                              ? 'border-[#1C1917] ring-2 ring-[#1C1917] shadow-md'
+                              : 'border-[#E7E0D6] opacity-80 hover:opacity-100 hover:border-neutral-400'
+                          }`}
+                          aria-label={`Preview ${item.title}`}
+                          aria-pressed={isActive}
+                        >
+                          {item.featuredImage?.url && (
+                            <img
+                              src={item.featuredImage.url}
+                              alt={item.title}
+                              className="w-full h-full object-cover object-top transition-transform duration-500 group-hover/tile:scale-105"
+                              loading="eager"
+                            />
+                          )}
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+                          <span className="absolute bottom-1.5 left-1.5 right-1.5 text-[9px] font-display font-bold uppercase tracking-wider text-white truncate">
+                            {itemCat?.shortTitle || item.title}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Live Color Swatches for Active Hero Piece */}
+              {heroColorways.length > 1 && (
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                  {heroColorways.slice(0, 6).map((c, idx) => (
                     <button
                       key={c.id}
                       type="button"
-                      onClick={() => setSelectedColorIndex(idx)}
+                      onClick={() => setHeroColorIndex(idx)}
                       className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-display transition-all cursor-pointer ${
-                        selectedColorIndex === idx
+                        heroColorIndex === idx
                           ? 'bg-[#1C1917] text-white border-[#1C1917] shadow-sm'
                           : 'bg-white text-neutral-700 border-[#E7E0D6] hover:border-neutral-400'
                       }`}
@@ -517,38 +718,82 @@ export default function Homepage() {
       </section>
 
       {/* ========================================================
-          3. THE LIVE FITTING STUDIO (INTERACTIVE COLORWAYS)
+          3. THE LIVE FITTING STUDIO (MULTI-PIECE COLOR & GALLERY)
          ======================================================== */}
-      {flagshipProduct && selectedColor && (
+      {studioProduct && selectedColor && (
         <section
           className="py-16 sm:py-24 bg-[#FAF8F5] border-b border-[#E7E0D6]"
           aria-label="Runway Studio"
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 sm:mb-14">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 sm:mb-10">
               <div className="space-y-2">
                 <span className="font-display text-[10px] font-bold tracking-[0.28em] text-neutral-400 uppercase block">
                   Interactive Color Studio · Live Editions
                 </span>
                 <h2 className="font-editorial text-[1.85rem] sm:text-4xl lg:text-[2.75rem] text-[#1C1917] m-0 font-semibold tracking-tight leading-[1.12]">
-                  {flagshipProduct.title}
+                  {studioProduct.title}
                 </h2>
               </div>
               <Link
-                to={productLinkWithColor}
+                to={studioProductLink}
                 className="font-display text-xs font-bold tracking-widest uppercase text-[#1C1917] hover:underline underline-offset-4 no-underline shrink-0"
               >
                 Open Full Product Console →
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-              {/* Presentation Stage */}
-              <div className="lg:col-span-7">
+            {/* 4 Featured Studio Piece Tabs */}
+            {studioProducts.length > 1 && (
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8 sm:mb-10">
+                {studioProducts.map((piece: any, idx: number) => {
+                  const isActive = idx === studioProductIndex;
+                  return (
+                    <button
+                      key={piece.id}
+                      type="button"
+                      onClick={() => {
+                        setStudioProductIndex(idx);
+                        setStudioColorIndex(0);
+                        setStudioGalleryUrl(null);
+                      }}
+                      className={`p-2.5 rounded-2xl border text-left flex items-center gap-3 transition-all cursor-pointer ${
+                        isActive
+                          ? 'bg-white border-[#1C1917] shadow-sm ring-1 ring-[#1C1917]'
+                          : 'bg-white/60 border-[#E7E0D6] hover:bg-white hover:border-neutral-400'
+                      }`}
+                    >
+                      {piece.featuredImage?.url && (
+                        <div className="w-11 h-14 rounded-xl overflow-hidden bg-neutral-100 shrink-0 border border-[#E7E0D6]">
+                          <img
+                            src={piece.featuredImage.url}
+                            alt={piece.title}
+                            className="w-full h-full object-cover object-top"
+                            loading="lazy"
+                          />
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <span className="text-[9px] font-display uppercase tracking-widest text-neutral-400 font-bold block">
+                          Look 0{idx + 1}
+                        </span>
+                        <span className="font-serif text-xs font-semibold text-[#1C1917] block line-clamp-2 leading-snug">
+                          {piece.title}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+              {/* Presentation Stage + 4-Photo Gallery Strip */}
+              <div className="lg:col-span-7 space-y-3.5">
                 <div className="relative aspect-[4/5] rounded-3xl overflow-hidden bg-neutral-100 border border-[#E7E0D6] shadow-xl">
-                  {selectedColor.image && (
+                  {activeStudioImage && (
                     <img
-                      src={selectedColor.image}
+                      src={activeStudioImage}
                       alt={selectedColor.alt}
                       className="w-full h-full object-cover object-top"
                       loading="lazy"
@@ -564,23 +809,61 @@ export default function Homepage() {
                     </span>
                   </div>
                 </div>
+
+                {studioGalleryImages.length > 1 && (
+                  <div className="grid grid-cols-4 gap-2.5 sm:gap-3">
+                    {studioGalleryImages.map((imgUrl, idx) => {
+                      const isActive = activeStudioImage === imgUrl;
+                      return (
+                        <button
+                          key={imgUrl}
+                          type="button"
+                          onClick={() => setStudioGalleryUrl(imgUrl)}
+                          className={`aspect-[3/4] rounded-xl overflow-hidden border transition-all cursor-pointer p-0 bg-neutral-100 ${
+                            isActive
+                              ? 'border-[#1C1917] ring-2 ring-[#1C1917] shadow-sm'
+                              : 'border-[#E7E0D6] opacity-75 hover:opacity-100'
+                          }`}
+                          aria-label={`View angle ${idx + 1} of ${studioProduct.title}`}
+                        >
+                          <img
+                            src={imgUrl}
+                            alt={`${studioProduct.title} gallery view ${idx + 1}`}
+                            className="w-full h-full object-cover object-top"
+                            loading="lazy"
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               {/* Swatches & Direct Size Selection */}
               <div className="lg:col-span-5 space-y-6">
                 {liveColorways.length > 0 && (
                   <div className="space-y-3">
-                    <span className="text-[11px] font-display uppercase tracking-widest text-neutral-500 font-semibold block">
-                      Select Live Colorway
-                    </span>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-display uppercase tracking-widest text-neutral-500 font-semibold block">
+                        Select Live Colorway
+                      </span>
+                      {liveColorways.length > 5 && (
+                        <span className="text-[10px] font-display uppercase tracking-wider text-neutral-400">
+                          Showing 5 of {liveColorways.length}
+                        </span>
+                      )}
+                    </div>
                     <div className="space-y-2.5">
-                      {liveColorways.map((c, idx) => {
-                        const isSelected = selectedColorIndex === idx;
+                      {liveColorways.slice(0, 5).map((c, idx) => {
+                        const isSelected = studioColorIndex === idx;
                         return (
                           <button
                             key={c.id}
                             type="button"
-                            onClick={() => setSelectedColorIndex(idx)}
+                            onClick={() => {
+                              setStudioColorIndex(idx);
+                              setStudioGalleryUrl(null);
+                            }}
                             className={`w-full p-4 rounded-2xl border text-left flex items-center justify-between transition-all cursor-pointer ${
                               isSelected
                                 ? 'bg-white border-[#1C1917] shadow-sm ring-1 ring-[#1C1917]'
@@ -620,29 +903,29 @@ export default function Homepage() {
                   </div>
                 )}
 
-                {flagshipSizes.length > 0 && (
+                {studioSizes.length > 0 && (
                   <div className="p-5 rounded-2xl bg-white border border-[#E7E0D6] space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="font-serif text-sm font-semibold text-[#1C1917]">
                         Quick Select Size
                       </span>
                       <Link
-                        to={`/products/${flagshipProduct.handle}?openSizeAdvisor=true`}
+                        to={`/products/${studioProduct.handle}?openSizeAdvisor=true`}
                         className="text-[11px] font-display uppercase font-bold text-[#1C1917] hover:underline underline-offset-4"
                       >
                         Size Advisor →
                       </Link>
                     </div>
-                    <div className="flex items-center gap-2 pt-1">
-                      {flagshipSizes.map((size) => (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {studioSizes.map((size) => (
                         <Link
                           key={size}
-                          to={`/products/${flagshipProduct.handle}?${
+                          to={`/products/${studioProduct.handle}?${
                             selectedColor.handleParam
                               ? `Color=${encodeURIComponent(selectedColor.handleParam)}&`
                               : ''
                           }Size=${encodeURIComponent(size)}`}
-                          className="flex-1 py-2.5 rounded-xl border border-[#E7E0D6] text-center text-xs font-display font-semibold text-[#1C1917] hover:bg-[#1C1917] hover:text-white hover:border-[#1C1917] transition-colors no-underline"
+                          className="flex-1 min-w-[44px] py-2.5 rounded-xl border border-[#E7E0D6] text-center text-xs font-display font-semibold text-[#1C1917] hover:bg-[#1C1917] hover:text-white hover:border-[#1C1917] transition-colors no-underline"
                         >
                           {size}
                         </Link>
@@ -653,11 +936,11 @@ export default function Homepage() {
 
                 <div className="space-y-2">
                   <Link
-                    to={productLinkWithColor}
+                    to={studioProductLink}
                     className="crush-btn crush-btn-primary w-full text-center"
                   >
                     <span>
-                      View {flagshipProduct.title} ·{' '}
+                      View {studioProduct.title} ·{' '}
                       <Money data={selectedColor.price} />
                     </span>
                     <span className="group-hover-arrow">→</span>
@@ -723,24 +1006,44 @@ export default function Homepage() {
 
                   <div className="absolute top-5 left-5 right-5 flex items-center justify-between">
                     <span className="font-display text-xs font-bold tracking-widest text-white/80">
-                      {cat.number} // {cat.shortTitle}
+                      {`${cat.number} // ${cat.shortTitle}`}
                     </span>
                     <span className="px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-md text-[9px] font-display uppercase tracking-widest font-semibold text-white">
                       {cat.count > 0 ? `${cat.count} Live` : 'Arriving Soon'}
                     </span>
                   </div>
 
-                  <div className="absolute bottom-5 left-5 right-5 space-y-1.5">
-                    <h3 className="font-serif text-2xl sm:text-3xl text-white m-0 font-semibold group-hover:translate-x-1 transition-transform">
-                      {cat.title}
-                    </h3>
-                    <p className="font-body text-xs sm:text-sm text-neutral-300 m-0 leading-relaxed line-clamp-2">
-                      {cat.tagline}
-                    </p>
-                    <div className="pt-1.5 flex items-center gap-1.5 text-[11px] font-display font-semibold tracking-wider uppercase text-white">
-                      <span>Explore {cat.shortTitle}</span>
-                      <span className="group-hover-arrow">→</span>
+                  <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-4">
+                    <div className="space-y-1.5 min-w-0">
+                      <h3 className="font-serif text-2xl sm:text-3xl text-white m-0 font-semibold group-hover:translate-x-1 transition-transform">
+                        {cat.title}
+                      </h3>
+                      <p className="font-body text-xs sm:text-sm text-neutral-300 m-0 leading-relaxed line-clamp-2">
+                        {cat.tagline}
+                      </p>
+                      <div className="pt-1.5 flex items-center gap-1.5 text-[11px] font-display font-semibold tracking-wider uppercase text-white">
+                        <span>Explore {cat.shortTitle}</span>
+                        <span className="group-hover-arrow">→</span>
+                      </div>
                     </div>
+
+                    {cat.previewImages?.length > 1 && (
+                      <div className="hidden sm:flex items-center -space-x-2 shrink-0">
+                        {cat.previewImages.map((thumbUrl: string) => (
+                          <div
+                            key={thumbUrl}
+                            className="w-10 h-12 rounded-lg overflow-hidden border border-white/70 shadow-md bg-neutral-900"
+                          >
+                            <img
+                              src={thumbUrl}
+                              alt={cat.shortTitle}
+                              className="w-full h-full object-cover object-top"
+                              loading="lazy"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </Link>
               );
@@ -788,28 +1091,37 @@ export default function Homepage() {
               </div>
             </div>
 
-            {manifestoImage && (
+            {manifestoProducts.length > 0 && (
               <div className="lg:col-span-5">
-                <Link
-                  to={manifestoProduct ? `/products/${manifestoProduct.handle}` : '/collections/all'}
-                  className="block relative aspect-[4/5] rounded-3xl overflow-hidden border border-white/15 shadow-2xl bg-neutral-900 no-underline group"
-                >
-                  <img
-                    src={manifestoImage}
-                    alt={manifestoProduct?.title || 'CRUSH Editorial Silhouette'}
-                    className="w-full h-full object-cover object-top group-hover:scale-103 transition-transform duration-700"
-                    loading="lazy"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent pointer-events-none" />
-                  <div className="absolute bottom-6 left-6 right-6">
-                    <span className="text-[10px] font-display uppercase tracking-widest text-neutral-300 block font-semibold">
-                      Featured Live Silhouette
-                    </span>
-                    <p className="font-serif text-base text-white m-0 mt-0.5">
-                      {manifestoProduct?.title}
-                    </p>
-                  </div>
-                </Link>
+                <div className="grid grid-cols-2 gap-3.5 sm:gap-4">
+                  {manifestoProducts.map((piece: any) => (
+                    <Link
+                      key={piece.id}
+                      to={`/products/${piece.handle}`}
+                      className="block relative aspect-[3/4] rounded-2xl overflow-hidden border border-white/15 shadow-xl bg-neutral-900 no-underline group"
+                    >
+                      {piece.featuredImage?.url && (
+                        <img
+                          src={piece.featuredImage.url}
+                          alt={piece.title}
+                          className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
+                          loading="lazy"
+                        />
+                      )}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent pointer-events-none" />
+                      <div className="absolute bottom-3 left-3 right-3">
+                        <p className="font-serif text-xs sm:text-sm text-white m-0 truncate">
+                          {piece.title}
+                        </p>
+                        {piece.priceRange?.minVariantPrice && (
+                          <span className="font-display text-[11px] font-semibold text-neutral-300 block mt-0.5">
+                            <Money data={piece.priceRange.minVariantPrice} />
+                          </span>
+                        )}
+                      </div>
+                    </Link>
+                  ))}
+                </div>
               </div>
             )}
           </div>

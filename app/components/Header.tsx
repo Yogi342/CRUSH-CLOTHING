@@ -54,6 +54,12 @@ export const CURATED_NAV_LINKS = [
     tag: 'Jeans & Trousers',
   },
   {
+    id: 'nav-beachwear',
+    title: 'Beachwear',
+    url: '/collections/beachwear',
+    tag: 'Swim & Resort',
+  },
+  {
     id: 'nav-outerwear',
     title: 'Outerwear',
     url: '/collections/outerwear',
@@ -102,6 +108,7 @@ export function Header({
     sets: liveProducts.filter((p) => matchesCategory(p, 'sets')).length,
     tops: liveProducts.filter((p) => matchesCategory(p, 'tops')).length,
     bottoms: liveProducts.filter((p) => matchesCategory(p, 'bottoms')).length,
+    beachwear: liveProducts.filter((p) => matchesCategory(p, 'beachwear')).length,
     outerwear: liveProducts.filter((p) => matchesCategory(p, 'outerwear')).length,
   };
   const [announcementDismissed, setAnnouncementDismissed] = useState(false);
@@ -555,6 +562,7 @@ export function Header({
                   {label: 'Sets & Co-ords', url: '/collections/sets', count: liveCategoryCounts.sets},
                   {label: 'Tops & Shirting', url: '/collections/tops', count: liveCategoryCounts.tops},
                   {label: 'Denim & Bottoms', url: '/collections/bottoms', count: liveCategoryCounts.bottoms},
+                  {label: 'Beachwear & Swim', url: '/collections/beachwear', count: liveCategoryCounts.beachwear},
                   {label: 'Tailored Outerwear', url: '/collections/outerwear', count: liveCategoryCounts.outerwear},
                 ].map((cat) => (
                   <li key={cat.url}>

@@ -1,9 +1,13 @@
 import {useMemo} from 'react';
 import {redirect, useLoaderData, Link, useSearchParams} from 'react-router';
 import type {Route} from './+types/collections.$handle';
-import {getPaginationVariables, Analytics} from '@shopify/hydrogen';
+import {Analytics} from '@shopify/hydrogen';
 import {ProductItem} from '~/components/ProductItem';
+import {PaginationBar} from '~/components/PaginationBar';
 import {ATELIER_CATEGORIES, matchesCategory} from '~/lib/catalog';
+import {fetchAllCatalogProducts} from '~/lib/catalog.server';
+
+const ITEMS_PER_PAGE = 24;
 
 export const meta: Route.MetaFunction = ({data}) => {
   const title = data?.collection?.title ?? 'Collection';
@@ -11,35 +15,25 @@ export const meta: Route.MetaFunction = ({data}) => {
     {title: `CRUSH CLOTHING | ${title}`},
     {
       name: 'description',
-      content: `Explore the ${title} collection by CRUSH CLOTHING. Sculptural silhouettes and modern tailoring for the contemporary woman.`,
+      content: `Explore the ${title} collection by CRUSH CLOTHING.`,
     },
   ];
 };
 
-export async function loader(args: Route.LoaderArgs) {
-  const deferredData = loadDeferredData(args);
-  const criticalData = await loadCriticalData(args);
-  return {...deferredData, ...criticalData};
-}
-
-async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
+export async function loader({context, params}: Route.LoaderArgs) {
   const {handle} = params;
   const {storefront} = context;
-  const paginationVariables = getPaginationVariables(request, {
-    pageBy: 16,
-  });
 
   if (!handle) {
     throw redirect('/collections/all');
   }
 
-  // Attempt to query the specified collection from Shopify
-  let collection = null;
+  let collection: any = null;
   let shopifyProducts: any[] = [];
 
   try {
     const response = await storefront.query(COLLECTION_QUERY, {
-      variables: {handle, ...paginationVariables},
+      variables: {handle},
     });
     collection = response?.collection;
     shopifyProducts = collection?.products?.nodes || [];
@@ -48,24 +42,12 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
     shopifyProducts = [];
   }
 
-  // Fallback to query store catalog and filter category-wise
+  // Filter across full live 420+ store catalog when Shopify Collection is absent or category-virtual
   if (!collection || shopifyProducts.length === 0) {
-    try {
-      const allRes = await storefront.query(ALL_CATALOG_QUERY, {
-        variables: {first: 50},
-      });
-      const allNodes = allRes?.products?.nodes || [];
-      const matching = allNodes.filter((p: any) => matchesCategory(p, handle));
-
-      if (matching.length > 0) {
-        shopifyProducts = matching;
-      }
-    } catch {
-      // ignore
-    }
+    const allProducts = await fetchAllCatalogProducts(storefront);
+    shopifyProducts = allProducts.filter((p) => matchesCategory(p, handle));
   }
 
-  // Fallback to synthetic collection container if Shopify collection is absent
   if (!collection) {
     const knownCat = ATELIER_CATEGORIES.find(
       (c) => c.id === handle.toLowerCase(),
@@ -89,10 +71,6 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
   };
 }
 
-function loadDeferredData({context: _context}: Route.LoaderArgs) {
-  return {};
-}
-
 function formatHandle(handle: string) {
   return handle
     .split('-')
@@ -104,11 +82,11 @@ export default function CollectionHandle() {
   const {collection, handle, shopifyProducts} = useLoaderData<typeof loader>();
   const [searchParams, setSearchParams] = useSearchParams();
   const sort = searchParams.get('sort') || 'featured';
+  const rawPage = parseInt(searchParams.get('page') || '1', 10);
 
-  const productsList = useMemo(() => {
+  const sortedProducts = useMemo(() => {
     const list = [...(shopifyProducts || [])];
 
-    // Apply sorting
     if (sort === 'price-low') {
       list.sort(
         (a: any, b: any) =>
@@ -126,6 +104,19 @@ export default function CollectionHandle() {
     return list;
   }, [shopifyProducts, sort]);
 
+  const totalPages = Math.max(
+    1,
+    Math.ceil(sortedProducts.length / ITEMS_PER_PAGE),
+  );
+  const currentPage = Number.isFinite(rawPage)
+    ? Math.min(Math.max(1, rawPage), totalPages)
+    : 1;
+
+  const paginatedProducts = useMemo(() => {
+    const start = (currentPage - 1) * ITEMS_PER_PAGE;
+    return sortedProducts.slice(start, start + ITEMS_PER_PAGE);
+  }, [sortedProducts, currentPage]);
+
   const handleSortChange = (newSort: string) => {
     const params = new URLSearchParams(searchParams);
     if (newSort === 'featured') {
@@ -133,10 +124,21 @@ export default function CollectionHandle() {
     } else {
       params.set('sort', newSort);
     }
+    params.delete('page');
     setSearchParams(params);
   };
 
-  const productCount = productsList.length;
+  const handlePageChange = (nextPage: number) => {
+    const params = new URLSearchParams(searchParams);
+    if (nextPage <= 1) {
+      params.delete('page');
+    } else {
+      params.set('page', String(nextPage));
+    }
+    setSearchParams(params);
+  };
+
+  const productCount = sortedProducts.length;
 
   return (
     <div className="crush-collection-page bg-[var(--color-ivory)] text-[var(--color-ink)] min-h-screen">
@@ -148,7 +150,7 @@ export default function CollectionHandle() {
               <span className="font-display text-[10px] font-semibold tracking-[0.25em] text-[var(--color-ink)]/50 uppercase block">
                 Collection Archive · {handle.toUpperCase()}
               </span>
-              <h1 className="font-display font-bold text-3xl sm:text-5xl lg:text-6xl tracking-[0.06em] uppercase text-[var(--color-ink)] m-0 leading-tight">
+              <h1 className="font-editorial font-bold text-3xl sm:text-5xl lg:text-6xl tracking-tight text-[var(--color-ink)] m-0 leading-tight">
                 {collection.title}
               </h1>
               {collection.description && (
@@ -172,10 +174,10 @@ export default function CollectionHandle() {
           <div className="flex items-center gap-2 overflow-x-auto py-1 scrollbar-none max-w-full">
             {[
               {handle: 'all', label: 'All'},
-              {handle: 'dresses', label: 'Dresses'},
-              {handle: 'tops', label: 'Tops'},
-              {handle: 'outerwear', label: 'Outerwear'},
-              {handle: 'sets', label: 'Sets'},
+              ...ATELIER_CATEGORIES.map((c) => ({
+                handle: c.id,
+                label: c.shortTitle,
+              })),
             ].map((cat) => (
               <Link
                 key={cat.handle}
@@ -203,9 +205,9 @@ export default function CollectionHandle() {
               id="collection-sort"
               value={sort}
               onChange={(e) => handleSortChange(e.target.value)}
-              className="bg-transparent border border-[var(--color-stone)] text-[var(--color-ink)] font-display text-xs uppercase px-2.5 py-1 outline-none cursor-pointer"
+              className="bg-white border border-[#E7E0D6] rounded-full text-[#1C1917] font-display text-xs uppercase px-3 py-1.5 outline-none cursor-pointer"
             >
-              <option value="featured">Featured</option>
+              <option value="featured">Latest Arrivals</option>
               <option value="price-low">Price: Low to High</option>
               <option value="price-high">Price: High to Low</option>
             </select>
@@ -215,31 +217,38 @@ export default function CollectionHandle() {
 
       {/* Main Product Grid */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        {productsList.length === 0 ? (
-          <div className="py-24 text-center border border-dashed border-[var(--color-stone)]">
+        {paginatedProducts.length === 0 ? (
+          <div className="py-24 text-center border border-dashed border-[var(--color-stone)] rounded-3xl bg-white/60">
             <h2 className="font-display text-lg tracking-widest uppercase text-[var(--color-ink)] mb-2">
               No Pieces Found
             </h2>
             <p className="font-body text-sm text-[var(--color-ink)]/60 mb-6">
               There are currently no items matching this category filter.
             </p>
-            <Link
-              to="/collections/all"
-              className="inline-flex px-6 py-3 bg-[var(--color-ink)] text-[var(--color-ivory)] font-display text-xs tracking-widest uppercase no-underline cursor-pointer"
-            >
+            <Link to="/collections/all" className="crush-btn crush-btn-primary">
               Browse Complete Catalog
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
-            {productsList.map((product, index) => (
-              <ProductItem
-                key={product.id}
-                product={product}
-                loading={index < 8 ? 'eager' : 'lazy'}
-              />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
+              {paginatedProducts.map((product, index) => (
+                <ProductItem
+                  key={product.id}
+                  product={product}
+                  loading={index < 8 ? 'eager' : 'lazy'}
+                />
+              ))}
+            </div>
+
+            <PaginationBar
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={sortedProducts.length}
+              pageSize={ITEMS_PER_PAGE}
+              onPageChange={handlePageChange}
+            />
+          </>
         )}
       </main>
 
@@ -255,24 +264,17 @@ export default function CollectionHandle() {
   );
 }
 
-const PRODUCT_ITEM_FRAGMENT = `#graphql
-  fragment MoneyProductItem on MoneyV2 {
+const COLLECTION_QUERY = `#graphql
+  fragment MoneyCollectionProduct on MoneyV2 {
     amount
     currencyCode
   }
-  fragment ProductItem on Product {
+  fragment CollectionProduct on Product {
     id
     handle
     title
     productType
     tags
-    collections(first: 5) {
-      nodes {
-        id
-        handle
-        title
-      }
-    }
     featuredImage {
       id
       altText
@@ -282,62 +284,31 @@ const PRODUCT_ITEM_FRAGMENT = `#graphql
     }
     priceRange {
       minVariantPrice {
-        ...MoneyProductItem
+        ...MoneyCollectionProduct
       }
       maxVariantPrice {
-        ...MoneyProductItem
+        ...MoneyCollectionProduct
+      }
+    }
+    compareAtPriceRange {
+      minVariantPrice {
+        ...MoneyCollectionProduct
       }
     }
   }
-` as const;
-
-const ALL_CATALOG_QUERY = `#graphql
-  ${PRODUCT_ITEM_FRAGMENT}
-  query AllCatalogProducts(
-    $country: CountryCode
-    $language: LanguageCode
-    $first: Int
-  ) @inContext(country: $country, language: $language) {
-    products(first: $first) {
-      nodes {
-        ...ProductItem
-        productType
-        tags
-      }
-    }
-  }
-` as const;
-
-const COLLECTION_QUERY = `#graphql
-  ${PRODUCT_ITEM_FRAGMENT}
   query Collection(
     $handle: String!
     $country: CountryCode
     $language: LanguageCode
-    $first: Int
-    $last: Int
-    $startCursor: String
-    $endCursor: String
   ) @inContext(country: $country, language: $language) {
     collection(handle: $handle) {
       id
       handle
       title
       description
-      products(
-        first: $first,
-        last: $last,
-        before: $startCursor,
-        after: $endCursor
-      ) {
+      products(first: 250) {
         nodes {
-          ...ProductItem
-        }
-        pageInfo {
-          hasPreviousPage
-          hasNextPage
-          endCursor
-          startCursor
+          ...CollectionProduct
         }
       }
     }
