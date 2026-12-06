@@ -212,6 +212,10 @@ export const HEADER_QUERY = `#graphql
         }
       }
     }
+    paymentSettings {
+      acceptedCardBrands
+      supportedDigitalWallets
+    }
   }
   query Header(
     $country: CountryCode

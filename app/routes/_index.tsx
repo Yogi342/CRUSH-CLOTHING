@@ -580,7 +580,7 @@ export default function Homepage() {
                   <span className="group-hover-arrow">→</span>
                 </Link>
                 <p className="text-[11px] font-body text-center text-neutral-400 m-0">
-                  Dispatched within 24 hours from New York · 30-Day Atelier Guarantee
+                  Dispatched within 24 hours from New York · 7-Day Atelier Guarantee
                 </p>
               </div>
             </div>
@@ -1089,7 +1089,7 @@ export default function Homepage() {
             </div>
             <div className="p-3">
               <span className="font-serif text-lg font-semibold text-neutral-900 block">
-                30-Day Returns
+                7-Day Returns
               </span>
               <span className="font-body text-xs text-neutral-500">
                 Complimentary exchanges

@@ -10,9 +10,15 @@ interface FooterProps {
 
 export function Footer({
   footer: _footerPromise,
-  header: _header,
+  header,
   publicStoreDomain: _publicStoreDomain,
 }: FooterProps) {
+  const paymentSettings = header?.shop?.paymentSettings;
+  const acceptedCardBrands = paymentSettings?.acceptedCardBrands ?? [];
+  const supportedDigitalWallets = paymentSettings?.supportedDigitalWallets ?? [];
+  const availablePaymentMethods = Array.from(
+    new Set<string>([...supportedDigitalWallets, ...acceptedCardBrands]),
+  );
   const [email, setEmail] = useState('');
   const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
@@ -184,7 +190,7 @@ export function Footer({
             <ul className="list-none p-0 m-0 space-y-3">
               {[
                 {label: 'Complimentary Shipping Over $150', url: '/policies/shipping-policy'},
-                {label: '30-Day Returns & Exchanges', url: '/policies/refund-policy'},
+                {label: '7-Day Returns & Exchanges', url: '/policies/refund-policy'},
                 {label: 'Atelier Sizing Consultation', url: '/collections/all'},
                 {label: 'Terms & Conditions', url: '/policies/terms-of-service'},
                 {label: 'Privacy Policy', url: '/policies/privacy-policy'},
@@ -290,23 +296,27 @@ export function Footer({
           </div>
         </div>
 
-        {/* 4. Payment Badges & Trust Symbols */}
+        {/* 4. Live Store Payment Method Icons */}
         <div className="border-t border-[var(--color-ivory)]/15 mt-16 pt-8 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-3 text-[var(--color-stone-dark)]">
-            <span className="font-display text-[10px] tracking-[0.2em] uppercase text-[var(--color-stone-dark)]">
-              Secure Checkout Methods:
-            </span>
-            <div className="flex items-center gap-2">
-              {['VISA', 'MASTERCARD', 'AMEX', 'APPLE PAY', 'SHOP PAY'].map((method) => (
-                <span
-                  key={method}
-                  className="px-2 py-0.5 border border-[var(--color-ivory)]/15 text-[9px] font-display tracking-widest uppercase text-[var(--color-ivory)]/60 bg-[var(--color-ivory)]/5"
-                >
-                  {method}
-                </span>
-              ))}
+          {availablePaymentMethods.length > 0 ? (
+            <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 text-[var(--color-stone-dark)]">
+              <span className="font-display text-[10px] tracking-[0.2em] uppercase text-[var(--color-stone-dark)]">
+                Accepted Payment Methods:
+              </span>
+              <ul
+                className="flex flex-wrap items-center gap-2 list-none p-0 m-0"
+                aria-label="Accepted payment methods"
+              >
+                {availablePaymentMethods.map((method) => (
+                  <li key={method} className="m-0">
+                    <PaymentMethodIcon method={method} />
+                  </li>
+                ))}
+              </ul>
             </div>
-          </div>
+          ) : (
+            <div />
+          )}
 
           <p className="font-display text-[10px] tracking-[0.2em] uppercase text-[var(--color-stone-dark)] m-0">
             Designed for the Unapologetic Silhouette
@@ -342,4 +352,195 @@ export function Footer({
       </div>
     </footer>
   );
+}
+
+const PAYMENT_LABELS: Record<string, string> = {
+  VISA: 'Visa',
+  MASTERCARD: 'Mastercard',
+  AMERICAN_EXPRESS: 'American Express',
+  DISCOVER: 'Discover',
+  DINERS_CLUB: 'Diners Club',
+  JCB: 'JCB',
+  SHOPIFY_PAY: 'Shop Pay',
+  APPLE_PAY: 'Apple Pay',
+  GOOGLE_PAY: 'Google Pay',
+  ANDROID_PAY: 'Google Pay',
+};
+
+function PaymentMethodIcon({method}: {method: string}) {
+  const label = PAYMENT_LABELS[method] || method.replace(/_/g, ' ');
+  const baseClass =
+    'crush-svg-allow-large w-[38px] h-[24px] shrink-0 rounded-[4px] border border-white/15 shadow-xs block';
+
+  switch (method) {
+    case 'VISA':
+      return (
+        <svg className={baseClass} viewBox="0 0 38 24" role="img" aria-label={label}>
+          <rect width="38" height="24" rx="4" fill="#FFFFFF" />
+          <path
+            d="M16.1 15.8h-2.1l1.3-8h2.1l-1.3 8zm8.6-7.8c-.4-.2-1.1-.3-1.9-.3-2.1 0-3.6 1.1-3.6 2.7 0 1.2 1.1 1.8 1.9 2.2.8.4 1.1.7 1.1 1 0 .6-.7.8-1.3.8-.9 0-1.4-.1-2.1-.4l-.3-.1-.3 1.8c.5.2 1.5.4 2.5.4 2.2 0 3.7-1.1 3.7-2.8 0-.9-.6-1.6-1.8-2.2-.8-.4-1.2-.6-1.2-1 0-.4.4-.7 1.2-.7.7 0 1.2.1 1.6.3l.2.1.3-1.8zm5.2-.2h-1.6c-.5 0-.9.1-1.1.7l-3.1 7.3h2.2l.4-1.2h2.7l.3 1.2h1.9l-1.7-8zm-2.5 5.1c.2-.5.8-2.2.8-2.2l.5 2.2h-1.3zm-14-5.1l-2.1 5.5-.2-1.1c-.4-1.3-1.6-2.7-2.9-3.4l1.9 7h2.2l3.3-8h-2.2z"
+            fill="#1A1F71"
+          />
+          <path d="M9.6 7.8H6.2l-.1.2c2.6.7 4.4 2.3 5.1 4.2l-.7-3.7c-.1-.5-.5-.7-.9-.7z" fill="#F79E1B" />
+        </svg>
+      );
+    case 'MASTERCARD':
+      return (
+        <svg className={baseClass} viewBox="0 0 38 24" role="img" aria-label={label}>
+          <rect width="38" height="24" rx="4" fill="#1F2937" />
+          <circle cx="15" cy="12" r="6" fill="#EB001B" />
+          <circle cx="23" cy="12" r="6" fill="#F79E1B" />
+          <path
+            d="M19 7.3a6 6 0 000 9.4 6 6 0 000-9.4z"
+            fill="#FF5F00"
+          />
+        </svg>
+      );
+    case 'AMERICAN_EXPRESS':
+      return (
+        <svg className={baseClass} viewBox="0 0 38 24" role="img" aria-label={label}>
+          <rect width="38" height="24" rx="4" fill="#006FCF" />
+          <text
+            x="19"
+            y="14.5"
+            textAnchor="middle"
+            fill="#FFFFFF"
+            fontSize="7"
+            fontWeight="700"
+            fontFamily="system-ui, sans-serif"
+            letterSpacing="0.5"
+          >
+            AMEX
+          </text>
+        </svg>
+      );
+    case 'DISCOVER':
+      return (
+        <svg className={baseClass} viewBox="0 0 38 24" role="img" aria-label={label}>
+          <rect width="38" height="24" rx="4" fill="#FFFFFF" />
+          <path d="M0 19h38v1a4 4 0 01-4 4H4a4 4 0 01-4-4v-1z" fill="#FF6000" />
+          <circle cx="21.5" cy="11.5" r="3" fill="#FF6000" />
+          <text
+            x="14"
+            y="13.5"
+            textAnchor="middle"
+            fill="#111827"
+            fontSize="5.2"
+            fontWeight="700"
+            fontFamily="system-ui, sans-serif"
+          >
+            DISC
+          </text>
+          <text
+            x="29.5"
+            y="13.5"
+            textAnchor="middle"
+            fill="#111827"
+            fontSize="5.2"
+            fontWeight="700"
+            fontFamily="system-ui, sans-serif"
+          >
+            VER
+          </text>
+        </svg>
+      );
+    case 'DINERS_CLUB':
+      return (
+        <svg className={baseClass} viewBox="0 0 38 24" role="img" aria-label={label}>
+          <rect width="38" height="24" rx="4" fill="#FFFFFF" />
+          <circle cx="19" cy="12" r="7" fill="none" stroke="#0079BE" strokeWidth="1.6" />
+          <path d="M17.2 8.2v7.6M20.8 8.2v7.6" stroke="#0079BE" strokeWidth="1.6" />
+        </svg>
+      );
+    case 'JCB':
+      return (
+        <svg className={baseClass} viewBox="0 0 38 24" role="img" aria-label={label}>
+          <rect width="38" height="24" rx="4" fill="#FFFFFF" />
+          <rect x="6" y="4" width="8" height="16" rx="2" fill="#0E4C96" />
+          <rect x="15" y="4" width="8" height="16" rx="2" fill="#D92027" />
+          <rect x="24" y="4" width="8" height="16" rx="2" fill="#007B40" />
+          <text
+            x="19"
+            y="14"
+            textAnchor="middle"
+            fill="#FFFFFF"
+            fontSize="6"
+            fontWeight="700"
+            fontFamily="system-ui, sans-serif"
+          >
+            JCB
+          </text>
+        </svg>
+      );
+    case 'SHOPIFY_PAY':
+      return (
+        <svg className={baseClass} viewBox="0 0 38 24" role="img" aria-label={label}>
+          <rect width="38" height="24" rx="4" fill="#5A31F4" />
+          <text
+            x="19"
+            y="14.2"
+            textAnchor="middle"
+            fill="#FFFFFF"
+            fontSize="6.8"
+            fontWeight="700"
+            fontFamily="system-ui, sans-serif"
+          >
+            shop
+          </text>
+        </svg>
+      );
+    case 'APPLE_PAY':
+      return (
+        <svg className={baseClass} viewBox="0 0 38 24" role="img" aria-label={label}>
+          <rect width="38" height="24" rx="4" fill="#FFFFFF" />
+          <path
+            d="M12.2 8.6c.4-.5.6-1.1.5-1.7-.6 0-1.2.4-1.6.8-.3.4-.6 1-.5 1.6.6.1 1.2-.2 1.6-.7zm.5.9c-.9-.1-1.6.5-2 .5s-1.1-.5-1.8-.5c-.9 0-1.7.5-2.2 1.3-.9 1.6-.2 4 .7 5.3.4.6 1 1.4 1.7 1.3.7 0 .9-.4 1.7-.4.8 0 1 .4 1.7.4.7 0 1.2-.7 1.6-1.3.5-.7.7-1.4.7-1.5 0 0-1.4-.5-1.4-2.1 0-1.3 1.1-1.9 1.1-2-.6-.9-1.5-1-1.8-1.1z"
+            fill="#111827"
+          />
+          <text
+            x="24.5"
+            y="14.5"
+            textAnchor="middle"
+            fill="#111827"
+            fontSize="7.2"
+            fontWeight="600"
+            fontFamily="system-ui, sans-serif"
+          >
+            Pay
+          </text>
+        </svg>
+      );
+    case 'GOOGLE_PAY':
+    case 'ANDROID_PAY':
+      return (
+        <svg className={baseClass} viewBox="0 0 38 24" role="img" aria-label={label}>
+          <rect width="38" height="24" rx="4" fill="#FFFFFF" />
+          <circle cx="11.5" cy="12" r="3.4" fill="none" stroke="#4285F4" strokeWidth="1.6" />
+          <path d="M11.5 12h3.2" stroke="#4285F4" strokeWidth="1.5" />
+          <path d="M9.1 9.5A3.4 3.4 0 0114 9.5" fill="none" stroke="#EA4335" strokeWidth="1.6" />
+          <path d="M9.1 14.5A3.4 3.4 0 019.1 9.5" fill="none" stroke="#FBBC05" strokeWidth="1.6" />
+          <path d="M14 14.5a3.4 3.4 0 01-4.9 0" fill="none" stroke="#34A853" strokeWidth="1.6" />
+          <text
+            x="24.8"
+            y="14.4"
+            textAnchor="middle"
+            fill="#3C4043"
+            fontSize="7"
+            fontWeight="600"
+            fontFamily="system-ui, sans-serif"
+          >
+            Pay
+          </text>
+        </svg>
+      );
+    default:
+      return (
+        <span
+          className="inline-flex items-center justify-center px-2 h-[24px] rounded-[4px] border border-white/20 text-[9px] font-display tracking-wider uppercase text-white/80 bg-white/10"
+          title={label}
+        >
+          {label}
+        </span>
+      );
+  }
 }

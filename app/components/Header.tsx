@@ -139,7 +139,7 @@ export function Header({
           <div className="flex-1 text-center font-display text-[9px] sm:text-[11px] tracking-[0.12em] sm:tracking-[0.2em] uppercase text-[#EFEAE2] leading-snug">
             <span>COMPLIMENTARY SHIPPING OVER $150</span>
             <span className="mx-2 sm:mx-3 text-neutral-500">·</span>
-            <span>30-DAY ATELIER RETURNS</span>
+            <span>7-DAY ATELIER RETURNS</span>
           </div>
 
           {/* Dismiss button */}
@@ -867,7 +867,7 @@ export function HeaderMenu({
             onClick={close}
             className="p-2.5 rounded-lg bg-neutral-50 hover:bg-neutral-100 text-neutral-700 no-underline transition-colors block"
           >
-            <span className="font-semibold block">30-Day Returns</span>
+            <span className="font-semibold block">7-Day Returns</span>
             <span className="text-[9px] font-body normal-case text-neutral-400">Effortless exchanges</span>
           </Link>
         </div>

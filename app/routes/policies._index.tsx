@@ -13,7 +13,7 @@ const FALLBACK_POLICIES: Array<{id: string; title: string; handle: string; descr
     id: 'policy-refund',
     title: 'Refund & Return Policy',
     handle: 'refund-policy',
-    description: 'Complimentary 30-day domestic returns on all unworn, unaltered pieces in original condition with security tags intact.',
+    description: 'Complimentary 7-day domestic returns on all unworn, unaltered pieces in original condition with security tags intact.',
   },
   {
     id: 'policy-terms',

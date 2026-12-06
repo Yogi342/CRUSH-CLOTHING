@@ -42,7 +42,7 @@ export async function loader({params, context}: Route.LoaderArgs) {
     return {
       policy: {
         title: formattedTitle,
-        body: `<p>The ${formattedTitle} for CRUSH CLOTHING is configured directly within Shopify Admin. For questions regarding orders, complimentary US shipping on orders over $150, or our 30-day return window, please connect with our client care team.</p>`,
+        body: `<p>The ${formattedTitle} for CRUSH CLOTHING is configured directly within Shopify Admin. For questions regarding orders, complimentary US shipping on orders over $150, or our 7-day return window, please connect with our client care team.</p>`,
       },
     };
   }
