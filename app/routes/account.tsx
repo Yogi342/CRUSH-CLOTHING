@@ -9,6 +9,7 @@ import {
   redirect,
   useActionData,
   useNavigation,
+  useRevalidator,
 } from 'react-router';
 import {useState, useEffect} from 'react';
 import type {Route} from './+types/account';
@@ -54,6 +55,16 @@ function writeAuthVault(session: any, vault: Record<string, VaultRecord>) {
   // Keep cookie compact (latest 5 accounts on this browser)
   const entries = Object.entries(vault).slice(-5);
   session.set('authVault', Object.fromEntries(entries));
+}
+
+const NO_STORE_HEADERS = {
+  'Cache-Control': 'no-store, no-cache, must-revalidate, private, max-age=0',
+  Pragma: 'no-cache',
+  Expires: '0',
+};
+
+export function headers() {
+  return NO_STORE_HEADERS;
 }
 
 export function shouldRevalidate() {
@@ -833,18 +844,24 @@ export async function loader({context}: Route.LoaderArgs) {
       defaultAddress: customUser.defaultAddress || null,
       addresses: customUser.addresses || {nodes: []},
     };
-    return remixData({
-      customer: client as any,
-      isDemo: true,
-      pendingOtp: safePendingOtp,
-      verifiedResetEmail,
-    });
+    return remixData(
+      {
+        customer: client as any,
+        isDemo: true,
+        pendingOtp: safePendingOtp,
+        verifiedResetEmail,
+      },
+      {headers: NO_STORE_HEADERS},
+    );
   }
 
   try {
     const isLoggedIn = await customerAccount.isLoggedIn().catch(() => false);
     if (!isLoggedIn) {
-      return remixData({customer: null, isDemo: false, pendingOtp: safePendingOtp, verifiedResetEmail});
+      return remixData(
+        {customer: null, isDemo: false, pendingOtp: safePendingOtp, verifiedResetEmail},
+        {headers: NO_STORE_HEADERS},
+      );
     }
 
     const {data, errors} = await customerAccount.query(CUSTOMER_DETAILS_QUERY, {
@@ -854,19 +871,21 @@ export async function loader({context}: Route.LoaderArgs) {
     });
 
     if (errors?.length || !data?.customer) {
-      return remixData({customer: null, isDemo: false, pendingOtp: safePendingOtp, verifiedResetEmail});
+      return remixData(
+        {customer: null, isDemo: false, pendingOtp: safePendingOtp, verifiedResetEmail},
+        {headers: NO_STORE_HEADERS},
+      );
     }
 
     return remixData(
       {customer: data.customer, isDemo: false, pendingOtp: safePendingOtp, verifiedResetEmail},
-      {
-        headers: {
-          'Cache-Control': 'no-cache, no-store, must-revalidate',
-        },
-      },
+      {headers: NO_STORE_HEADERS},
     );
   } catch {
-    return remixData({customer: null, isDemo: false, pendingOtp: safePendingOtp, verifiedResetEmail});
+    return remixData(
+      {customer: null, isDemo: false, pendingOtp: safePendingOtp, verifiedResetEmail},
+      {headers: NO_STORE_HEADERS},
+    );
   }
 }
 
@@ -880,6 +899,18 @@ export default function AccountLayout() {
   const [searchParams, setSearchParams] = useSearchParams();
   const actionData = useActionData<AccountActionData>();
   const navigation = useNavigation();
+  const revalidator = useRevalidator();
+
+  // Security: force revalidation if browser restores /account from Back/Forward cache
+  useEffect(() => {
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        revalidator.revalidate();
+      }
+    };
+    window.addEventListener('pageshow', handlePageShow);
+    return () => window.removeEventListener('pageshow', handlePageShow);
+  }, [revalidator]);
 
   const resetCompleted = searchParams.get('reset') === 'success';
 
@@ -1693,7 +1724,7 @@ function AccountMenu() {
 
 function Logout() {
   return (
-    <Form className="inline-block m-0 p-0" method="POST" action="/account">
+    <Form className="inline-block m-0 p-0" method="POST" action="/account" replace>
       <input type="hidden" name="intent" value="logout" />
       <button
         type="submit"

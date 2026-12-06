@@ -33,6 +33,14 @@ export const meta: Route.MetaFunction = () => {
   return [{ title: 'Orders' }];
 };
 
+export function headers() {
+  return {
+    'Cache-Control': 'no-store, no-cache, must-revalidate, private, max-age=0',
+    Pragma: 'no-cache',
+    Expires: '0',
+  };
+}
+
 export async function loader({ request, context }: Route.LoaderArgs) {
   const { customerAccount, session } = context;
   const customUser = session.get('customUser') as any;

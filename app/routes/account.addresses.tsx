@@ -34,6 +34,14 @@ export const meta: Route.MetaFunction = () => {
   return [{title: 'Addresses'}];
 };
 
+export function headers() {
+  return {
+    'Cache-Control': 'no-store, no-cache, must-revalidate, private, max-age=0',
+    Pragma: 'no-cache',
+    Expires: '0',
+  };
+}
+
 export async function loader({context}: Route.LoaderArgs) {
   const isDemo = Boolean(context.session.get('isDemoClient') || context.session.get('customUser'));
   if (isDemo) {

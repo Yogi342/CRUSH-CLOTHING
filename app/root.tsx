@@ -1,4 +1,5 @@
 import {Analytics, getShopAnalytics, useNonce} from '@shopify/hydrogen';
+import {useEffect} from 'react';
 import {
   Outlet,
   useRouteError,
@@ -9,6 +10,7 @@ import {
   Scripts,
   ScrollRestoration,
   useRouteLoaderData,
+  useRevalidator,
 } from 'react-router';
 import type {Route} from './+types/root';
 import favicon from '~/assets/favicon.svg';
@@ -28,17 +30,20 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
   currentUrl,
   nextUrl,
 }) => {
-  // revalidate when a mutation is performed e.g add to cart, login...
+  // Revalidate when a mutation is performed e.g add to cart, login, signup, logout
   if (formMethod && formMethod !== 'GET') return true;
 
-  // revalidate when manually revalidating via useRevalidator
+  // Revalidate when manually revalidating via useRevalidator
   if (currentUrl.toString() === nextUrl.toString()) return true;
 
-  // Defaulting to no revalidation for root loader data to improve performance.
-  // When using this feature, you risk your UI getting out of sync with your server.
-  // Use with caution. If you are uncomfortable with this optimization, update the
-  // line below to `return defaultShouldRevalidate` instead.
-  // For more details see: https://remix.run/docs/en/main/route/should-revalidate
+  // Always revalidate auth state when navigating to or from /account routes (including back/forward)
+  if (
+    currentUrl.pathname.startsWith('/account') ||
+    nextUrl.pathname.startsWith('/account')
+  ) {
+    return true;
+  }
+
   return false;
 };
 
@@ -145,10 +150,12 @@ async function loadCriticalData({context}: Route.LoaderArgs) {
  * Make sure to not throw any errors here, as it will cause the page to 500.
  */
 function loadDeferredData({context}: Route.LoaderArgs) {
-  const {storefront, customerAccount, cart, session} = context;
-  const isDemo =
-    process.env.NODE_ENV !== 'production' &&
-    Boolean(session?.get('isDemoClient') || session?.get('customUser'));
+  const {storefront, cart, session} = context;
+  const customUser = session?.get('customUser') as
+    | {firstName?: string; lastName?: string; email?: string}
+    | undefined;
+  const isAuthenticated = Boolean(session?.get('isDemoClient') || customUser);
+  const customerName = customUser?.firstName || null;
 
   // defer the footer query (below the fold)
   const footer = storefront
@@ -164,13 +171,12 @@ function loadDeferredData({context}: Route.LoaderArgs) {
       return null;
     });
 
-  const isLoggedIn = isDemo
-    ? Promise.resolve(true)
-    : customerAccount.isLoggedIn().catch(() => false);
+  const isLoggedIn = Promise.resolve(isAuthenticated);
 
   return {
     cart: cart.get(),
     isLoggedIn,
+    customerName,
     footer,
   };
 }
@@ -311,6 +317,19 @@ export function Layout({children}: {children?: React.ReactNode}) {
 
 export default function App() {
   const data = useRouteLoaderData<RootLoader>('root');
+  const revalidator = useRevalidator();
+
+  // Security: if browser restores a page from Back/Forward cache (bfcache),
+  // immediately revalidate session & header auth state with the server.
+  useEffect(() => {
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        revalidator.revalidate();
+      }
+    };
+    window.addEventListener('pageshow', handlePageShow);
+    return () => window.removeEventListener('pageshow', handlePageShow);
+  }, [revalidator]);
 
   if (!data) {
     return <Outlet />;

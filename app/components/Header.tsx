@@ -12,6 +12,7 @@ interface HeaderProps {
   header: HeaderQuery;
   cart: Promise<CartApiQueryFragment | null>;
   isLoggedIn: Promise<boolean>;
+  customerName?: string | null;
   publicStoreDomain: string;
 }
 
@@ -75,6 +76,7 @@ export const CURATED_NAV_LINKS = [
 export function Header({
   header,
   isLoggedIn,
+  customerName,
   cart,
   publicStoreDomain,
 }: HeaderProps) {
@@ -228,7 +230,7 @@ export function Header({
                     {loggedIn ? (
                       <span className="inline-flex items-center gap-1.5 text-neutral-900 font-semibold">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        <span>Client Portal</span>
+                        <span>{customerName || 'Account'}</span>
                       </span>
                     ) : (
                       'Sign In'
@@ -663,6 +665,7 @@ export function HeaderMenu({
   onHoverMega,
   activeMega,
   isLoggedIn,
+  customerName,
 }: {
   menu: HeaderProps['header']['menu'];
   primaryDomainUrl: string;
@@ -671,6 +674,7 @@ export function HeaderMenu({
   onHoverMega?: (menuId: string) => void;
   activeMega?: string | null;
   isLoggedIn?: Promise<boolean>;
+  customerName?: string | null;
 }) {
   const {close} = useAside();
 
@@ -835,7 +839,7 @@ export function HeaderMenu({
               <Await resolve={isLoggedIn}>
                 {(loggedIn) => (
                   <span className="text-[10px] font-semibold" style={{color: loggedIn ? '#34d399' : '#e5e7eb'}}>
-                    {loggedIn ? '● Client Portal →' : 'Sign In →'}
+                    {loggedIn ? `● ${customerName || 'Account'} →` : 'Sign In →'}
                   </span>
                 )}
               </Await>

@@ -20,6 +20,7 @@ interface PageLayoutProps {
   footer: Promise<FooterQuery | null>;
   header: HeaderQuery;
   isLoggedIn: Promise<boolean>;
+  customerName?: string | null;
   publicStoreDomain: string;
   children?: React.ReactNode;
 }
@@ -30,6 +31,7 @@ export function PageLayout({
   footer,
   header,
   isLoggedIn,
+  customerName,
   publicStoreDomain,
 }: PageLayoutProps) {
   return (
@@ -40,12 +42,14 @@ export function PageLayout({
         header={header}
         publicStoreDomain={publicStoreDomain}
         isLoggedIn={isLoggedIn}
+        customerName={customerName}
       />
       {header && (
         <Header
           header={header}
           cart={cart}
           isLoggedIn={isLoggedIn}
+          customerName={customerName}
           publicStoreDomain={publicStoreDomain}
         />
       )}
@@ -164,10 +168,12 @@ function MobileMenuAside({
   header,
   publicStoreDomain,
   isLoggedIn,
+  customerName,
 }: {
   header: PageLayoutProps['header'];
   publicStoreDomain: PageLayoutProps['publicStoreDomain'];
   isLoggedIn?: PageLayoutProps['isLoggedIn'];
+  customerName?: string | null;
 }) {
   return (
     <Aside type="mobile" heading="MENU">
@@ -177,6 +183,7 @@ function MobileMenuAside({
         primaryDomainUrl={header?.shop?.primaryDomain?.url || ''}
         publicStoreDomain={publicStoreDomain}
         isLoggedIn={isLoggedIn}
+        customerName={customerName}
       />
     </Aside>
   );
