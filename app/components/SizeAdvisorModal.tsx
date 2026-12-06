@@ -126,7 +126,7 @@ export function SizeAdvisorModal({
 
   const productPrice = product?.priceRange?.minVariantPrice ||
     product?.selectedOrFirstAvailableVariant?.price || {
-      amount: '31.99',
+      amount: '0.00',
       currencyCode: 'USD',
     };
   const productImg =

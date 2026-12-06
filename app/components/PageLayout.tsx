@@ -191,6 +191,7 @@ function MobileMenuAside({
         isLoggedIn={isLoggedIn}
         customerName={customerName}
         localization={header?.localization}
+        featuredProducts={header?.featuredProducts}
       />
     </Aside>
   );

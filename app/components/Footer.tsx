@@ -163,7 +163,12 @@ export function Footer({
                 {label: 'Tops & Shirting', url: '/collections/tops'},
                 {label: 'Denim & Bottoms', url: '/collections/bottoms'},
                 {label: 'Tailored Outerwear', url: '/collections/outerwear'},
-                {label: 'Interactive Size Advisor', url: '/products/frill-tie-shoulder-mini-dress?openSizeAdvisor=true'},
+                {
+                  label: 'Interactive Size Advisor',
+                  url: header?.featuredProducts?.nodes?.[0]?.handle
+                    ? `/products/${header.featuredProducts.nodes[0].handle}?openSizeAdvisor=true`
+                    : '/collections/all',
+                },
               ].map((item) => (
                 <li key={item.label}>
                   <NavLink

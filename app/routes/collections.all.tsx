@@ -3,6 +3,7 @@ import {useLoaderData, useSearchParams} from 'react-router';
 import type {Route} from './+types/collections.all';
 import {getPaginationVariables} from '@shopify/hydrogen';
 import {ProductItem} from '~/components/ProductItem';
+import {matchesCategory} from '~/lib/catalog';
 
 export const meta: Route.MetaFunction = () => {
   return [
@@ -24,13 +25,13 @@ export async function loader(args: Route.LoaderArgs) {
 async function loadCriticalData({context, request}: Route.LoaderArgs) {
   const {storefront} = context;
   getPaginationVariables(request, {
-    pageBy: 24,
+    pageBy: 50,
   });
 
   let shopifyProducts: any[] = [];
   try {
     const res = await storefront.query(CATALOG_QUERY, {
-      variables: {first: 24},
+      variables: {first: 50},
     });
     shopifyProducts = res?.products?.nodes || [];
   } catch {
@@ -62,22 +63,9 @@ export default function CollectionAll() {
   const productsList = useMemo(() => {
     let list = [...(shopifyProducts || [])];
 
-    // Filter by category / productType / title / tags
+    // Filter accurately by category, Shopify collection, productType, tags, or title
     if (categoryFilter !== 'all') {
-      const catLower = categoryFilter.toLowerCase();
-      list = list.filter((p: any) => {
-        const typeMatch = p.productType?.toLowerCase().includes(catLower);
-        const tagMatch = p.tags?.some?.((t: string) => t.toLowerCase().includes(catLower));
-        const titleMatch = p.title?.toLowerCase().includes(catLower);
-        const setMatch =
-          catLower === 'sets' &&
-          (p.tags?.some?.((t: string) => /set|cord/i.test(t)) || /set|cord/i.test(p.title || ''));
-        const bottomMatch =
-          (catLower === 'bottoms' || catLower === 'denim') &&
-          (p.tags?.some?.((t: string) => /bottom|denim|jean|pant|trouser|skirt/i.test(t)) ||
-            /denim|jean|pant|trouser|skirt/i.test(p.title || ''));
-        return typeMatch || tagMatch || titleMatch || setMatch || bottomMatch;
-      });
+      list = list.filter((p: any) => matchesCategory(p, categoryFilter));
     }
 
     // Filter by price tier
@@ -313,6 +301,13 @@ const COLLECTION_ITEM_FRAGMENT = `#graphql
     title
     productType
     tags
+    collections(first: 5) {
+      nodes {
+        id
+        handle
+        title
+      }
+    }
     featuredImage {
       id
       altText

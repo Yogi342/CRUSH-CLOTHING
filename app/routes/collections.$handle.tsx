@@ -3,6 +3,7 @@ import {redirect, useLoaderData, Link, useSearchParams} from 'react-router';
 import type {Route} from './+types/collections.$handle';
 import {getPaginationVariables, Analytics} from '@shopify/hydrogen';
 import {ProductItem} from '~/components/ProductItem';
+import {ATELIER_CATEGORIES, matchesCategory} from '~/lib/catalog';
 
 export const meta: Route.MetaFunction = ({data}) => {
   const title = data?.collection?.title ?? 'Collection';
@@ -47,31 +48,14 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
     shopifyProducts = [];
   }
 
-  // Fallback to query store catalog if Shopify collection is absent or empty
+  // Fallback to query store catalog and filter category-wise
   if (!collection || shopifyProducts.length === 0) {
     try {
       const allRes = await storefront.query(ALL_CATALOG_QUERY, {
-        variables: {first: 24},
+        variables: {first: 50},
       });
       const allNodes = allRes?.products?.nodes || [];
-      const handleLower = handle.toLowerCase();
-      const stem = handleLower.replace(/es$/, '').replace(/s$/, ''); // dresses -> dress, tops -> top
-
-      const matching = allNodes.filter((p: any) => {
-        const titleMatch = (p.title || '').toLowerCase().includes(stem);
-        const typeMatch = (p.productType || '').toLowerCase().includes(stem);
-        const tagMatch = (p.tags || []).some((t: string) =>
-          t.toLowerCase().includes(stem),
-        );
-        const setMatch =
-          handleLower === 'sets' &&
-          (p.tags?.some?.((t: string) => /set|cord/i.test(t)) || /set|cord/i.test(p.title || ''));
-        const bottomMatch =
-          (handleLower === 'bottoms' || handleLower === 'denim') &&
-          (p.tags?.some?.((t: string) => /bottom|denim|jean|pant|trouser|skirt/i.test(t)) ||
-            /denim|jean|pant|trouser|skirt/i.test(p.title || ''));
-        return titleMatch || typeMatch || tagMatch || setMatch || bottomMatch;
-      });
+      const matching = allNodes.filter((p: any) => matchesCategory(p, handle));
 
       if (matching.length > 0) {
         shopifyProducts = matching;
@@ -83,12 +67,17 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
 
   // Fallback to synthetic collection container if Shopify collection is absent
   if (!collection) {
-    const formattedTitle = formatHandle(handle);
+    const knownCat = ATELIER_CATEGORIES.find(
+      (c) => c.id === handle.toLowerCase(),
+    );
+    const formattedTitle = knownCat?.title || formatHandle(handle);
     collection = {
       id: `gid://shopify/Collection/${handle}`,
       handle,
       title: formattedTitle,
-      description: `Curated ${formattedTitle} collection designed for the modern silhouette. Crafted with sculptural tailoring and architectural drape.`,
+      description:
+        knownCat?.tagline ||
+        `Curated ${formattedTitle} collection designed for the modern silhouette.`,
       products: {nodes: shopifyProducts},
     };
   }
@@ -275,6 +264,15 @@ const PRODUCT_ITEM_FRAGMENT = `#graphql
     id
     handle
     title
+    productType
+    tags
+    collections(first: 5) {
+      nodes {
+        id
+        handle
+        title
+      }
+    }
     featuredImage {
       id
       altText

@@ -226,6 +226,37 @@ export const HEADER_QUERY = `#graphql
       symbol
     }
   }
+  fragment HeaderProduct on Product {
+    id
+    handle
+    title
+    productType
+    tags
+    featuredImage {
+      url
+      altText
+      width
+      height
+    }
+    priceRange {
+      minVariantPrice {
+        amount
+        currencyCode
+      }
+    }
+    options {
+      id
+      name
+      values
+    }
+    collections(first: 5) {
+      nodes {
+        id
+        handle
+        title
+      }
+    }
+  }
   query Header(
     $country: CountryCode
     $headerMenuHandle: String!
@@ -240,6 +271,22 @@ export const HEADER_QUERY = `#graphql
       }
       availableCountries {
         ...LocalizationCountry
+      }
+    }
+    featuredProducts: products(first: 16, sortKey: UPDATED_AT, reverse: true) {
+      nodes {
+        ...HeaderProduct
+      }
+    }
+    collections(first: 12) {
+      nodes {
+        id
+        handle
+        title
+        image {
+          url
+          altText
+        }
       }
     }
     menu(handle: $headerMenuHandle) {

@@ -2,11 +2,13 @@ import {Suspense, useState, useEffect, useRef} from 'react';
 import {Await, NavLink, useAsyncValue, Link, Form, useLocation} from 'react-router';
 import {
   type CartViewPayload,
+  Money,
   useAnalytics,
   useOptimisticCart,
 } from '@shopify/hydrogen';
 import type {HeaderQuery, CartApiQueryFragment} from 'storefrontapi.generated';
 import {useAside} from '~/components/Aside';
+import {matchesCategory, resolveColorHex} from '~/lib/catalog';
 
 interface HeaderProps {
   header: HeaderQuery;
@@ -80,7 +82,28 @@ export function Header({
   cart,
   publicStoreDomain,
 }: HeaderProps) {
-  const {shop, menu, localization} = header;
+  const {shop, menu, localization, featuredProducts, collections} = header;
+  const liveProducts = featuredProducts?.nodes || [];
+  const flagshipProduct = liveProducts[0] || null;
+  const dressesSpotlight =
+    liveProducts.find((p) => matchesCategory(p, 'dresses')) || flagshipProduct;
+  const setsSpotlight =
+    liveProducts.find((p) => matchesCategory(p, 'sets')) || null;
+  const setsCollectionImage =
+    collections?.nodes?.find((c) => c.handle === 'sets')?.image?.url || null;
+  const fitAdvisorHref = flagshipProduct
+    ? `/products/${flagshipProduct.handle}?openSizeAdvisor=true`
+    : '/collections/all';
+  const dressColorOptions =
+    dressesSpotlight?.options?.find((opt) => /colou?r/i.test(opt.name))?.values ||
+    [];
+  const liveCategoryCounts = {
+    dresses: liveProducts.filter((p) => matchesCategory(p, 'dresses')).length,
+    sets: liveProducts.filter((p) => matchesCategory(p, 'sets')).length,
+    tops: liveProducts.filter((p) => matchesCategory(p, 'tops')).length,
+    bottoms: liveProducts.filter((p) => matchesCategory(p, 'bottoms')).length,
+    outerwear: liveProducts.filter((p) => matchesCategory(p, 'outerwear')).length,
+  };
   const [announcementDismissed, setAnnouncementDismissed] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeMegaMenu, setActiveMegaMenu] = useState<string | null>(null);
@@ -168,7 +191,7 @@ export function Header({
           <div className="hidden md:flex items-center gap-2 text-neutral-600 font-display text-[11px] font-medium tracking-[0.18em] uppercase">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
             <Link
-              to="/products/frill-tie-shoulder-mini-dress?openSizeAdvisor=true"
+              to={fitAdvisorHref}
               className="hover:text-[#1C1917] transition-colors no-underline text-neutral-600 hover:underline underline-offset-4"
             >
               Atelier Fit Advisor
@@ -300,53 +323,48 @@ export function Header({
                 <li>
                   <Link
                     to="/collections/dresses"
+                    onClick={() => setActiveMegaMenu(null)}
                     className="text-neutral-900 hover:text-black font-semibold flex items-center justify-between no-underline transition-transform hover:translate-x-1"
                   >
-                    <span>All Dresses (Archive)</span>
+                    <span>All Dresses ({liveCategoryCounts.dresses})</span>
                     <span className="text-[10px] text-neutral-400">→</span>
                   </Link>
                 </li>
-                <li>
-                  <Link
-                    to="/products/frill-tie-shoulder-mini-dress?Color=Khaki"
-                    className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 flex items-center justify-between"
-                  >
-                    <span>Natural Khaki Edition</span>
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#C3B091] border border-neutral-300" />
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/products/frill-tie-shoulder-mini-dress?Color=Black"
-                    className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 flex items-center justify-between"
-                  >
-                    <span>Midnight Noir Edition</span>
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#111111] border border-neutral-300" />
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/products/frill-tie-shoulder-mini-dress?Color=Brown"
-                    className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 flex items-center justify-between"
-                  >
-                    <span>Earth Brown Edition</span>
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#5C4033] border border-neutral-300" />
-                  </Link>
-                </li>
+                {dressesSpotlight &&
+                  dressColorOptions.slice(0, 4).map((colorName) => (
+                    <li key={colorName}>
+                      <Link
+                        to={`/products/${dressesSpotlight.handle}?Color=${encodeURIComponent(colorName)}`}
+                        onClick={() => setActiveMegaMenu(null)}
+                        className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 flex items-center justify-between"
+                      >
+                        <span>{colorName}</span>
+                        <span
+                          className="w-2.5 h-2.5 rounded-full border border-neutral-300"
+                          style={{backgroundColor: resolveColorHex(colorName)}}
+                        />
+                      </Link>
+                    </li>
+                  ))}
               </ul>
             </div>
 
             {/* Column 2: Size & Fit Advisor */}
             <div className="col-span-4 space-y-3 border-l border-neutral-100 pl-8">
               <span className="font-display text-[10px] font-bold tracking-[0.25em] uppercase text-neutral-400 block">
-                Atelier Specifications
+                Atelier Fit & Tailoring
               </span>
               <p className="font-body text-xs text-neutral-600 leading-relaxed m-0">
-                Crafted from 100% natural breathable cotton weave with delicate frill shoulders and functional self-ties for a bespoke, sculptural fit.
+                Use our interactive Size Advisor for personalized garment measurements and exact fit guidance across all silhouettes.
               </p>
               <div className="pt-2">
                 <Link
-                  to="/products/frill-tie-shoulder-mini-dress?openSizeAdvisor=true"
+                  to={
+                    dressesSpotlight
+                      ? `/products/${dressesSpotlight.handle}?openSizeAdvisor=true`
+                      : '/collections/dresses'
+                  }
+                  onClick={() => setActiveMegaMenu(null)}
                   className="crush-btn crush-btn-primary !py-2.5 !px-5 !text-[11px]"
                 >
                   <span>Interactive Size Advisor →</span>
@@ -354,27 +372,42 @@ export function Header({
               </div>
             </div>
 
-            {/* Column 3: Featured Dress Card */}
+            {/* Column 3: Live Dress Spotlight Card */}
             <div className="col-span-4 bg-neutral-50 rounded-xl border border-neutral-200/80 p-4 shadow-sm flex gap-4 items-center">
-              <div className="w-20 aspect-[3/4] overflow-hidden rounded-lg bg-neutral-200 shrink-0 border border-neutral-200">
-                <img
-                  src="https://cdn.shopify.com/s/files/1/0844/4359/4861/files/4a5c9b52-89bf-4835-9201-11dd8247d95a-Max-Origin.webp?v=1793609651"
-                  alt="Frill Tie Mini Dress"
-                  className="w-full h-full object-cover object-top"
-                />
-              </div>
-              <div className="space-y-1">
+              {dressesSpotlight?.featuredImage?.url ? (
+                <div className="w-20 aspect-[3/4] overflow-hidden rounded-lg bg-neutral-200 shrink-0 border border-neutral-200">
+                  <img
+                    src={dressesSpotlight.featuredImage.url}
+                    alt={dressesSpotlight.featuredImage.altText || dressesSpotlight.title}
+                    className="w-full h-full object-cover object-top"
+                  />
+                </div>
+              ) : (
+                <div className="w-20 aspect-[3/4] rounded-lg bg-[#F5F1EB] shrink-0 border border-[#E7E0D6] flex items-center justify-center font-display text-[9px] uppercase tracking-widest text-[#78716C] text-center p-2">
+                  Dresses
+                </div>
+              )}
+              <div className="space-y-1 min-w-0">
                 <span className="font-display text-[9px] font-bold tracking-widest uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 inline-block">
-                  Atelier Favorite
+                  {dressesSpotlight ? 'Live In Store' : 'Collection'}
                 </span>
-                <h4 className="font-serif text-sm font-semibold text-neutral-900 m-0">
-                  Frill Tie Shoulder Mini
+                <h4 className="font-serif text-sm font-semibold text-neutral-900 m-0 truncate">
+                  {dressesSpotlight?.title || 'Dresses & Gowns'}
                 </h4>
-                <p className="font-body text-xs text-neutral-500 m-0">
-                  Natural Khaki · $31.99
+                <p className="font-body text-xs text-neutral-600 m-0 font-semibold">
+                  {dressesSpotlight?.priceRange?.minVariantPrice ? (
+                    <Money data={dressesSpotlight.priceRange.minVariantPrice} />
+                  ) : (
+                    'Explore Dresses'
+                  )}
                 </p>
                 <Link
-                  to="/products/frill-tie-shoulder-mini-dress"
+                  to={
+                    dressesSpotlight
+                      ? `/products/${dressesSpotlight.handle}`
+                      : '/collections/dresses'
+                  }
+                  onClick={() => setActiveMegaMenu(null)}
                   className="inline-block font-display text-[10px] font-bold tracking-widest uppercase text-neutral-900 underline underline-offset-4 pt-1"
                 >
                   View Details →
@@ -401,15 +434,17 @@ export function Header({
                 <li>
                   <Link
                     to="/collections/sets"
+                    onClick={() => setActiveMegaMenu(null)}
                     className="text-neutral-900 hover:text-black font-semibold flex items-center justify-between no-underline transition-transform hover:translate-x-1"
                   >
-                    <span>All Sets & Co-ords</span>
+                    <span>All Sets & Co-ords ({liveCategoryCounts.sets})</span>
                     <span className="text-[10px] text-neutral-400">→</span>
                   </Link>
                 </li>
                 <li>
                   <Link
-                    to="/collections/sets?category=two-piece"
+                    to="/collections/all?category=sets"
+                    onClick={() => setActiveMegaMenu(null)}
                     className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 block"
                   >
                     Two-Piece Matching Sets
@@ -417,18 +452,11 @@ export function Header({
                 </li>
                 <li>
                   <Link
-                    to="/collections/sets?category=cordsets"
+                    to="/collections/all"
+                    onClick={() => setActiveMegaMenu(null)}
                     className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 block"
                   >
-                    Cord Sets & Coordinated Knits
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/collections/sets?category=shorts-set"
-                    className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 block"
-                  >
-                    Shorts Sets & Summer Suits
+                    Browse Full Catalog
                   </Link>
                 </li>
               </ul>
@@ -440,42 +468,58 @@ export function Header({
                 Atelier Co-ord Design
               </span>
               <p className="font-body text-xs text-neutral-600 leading-relaxed m-0">
-                Effortless coordination engineered with architectural proportions. Monochromatic textures, pure cotton fibers, and relaxed tailoring.
+                Effortless coordination engineered with balanced proportions, natural fibers, and relaxed modern tailoring.
               </p>
               <div className="pt-2">
                 <Link
                   to="/collections/sets"
+                  onClick={() => setActiveMegaMenu(null)}
                   className="crush-btn crush-btn-primary !py-2.5 !px-5 !text-[11px]"
                 >
-                  <span>Explore Co-ords Capsule →</span>
+                  <span>Explore Sets Capsule →</span>
                 </Link>
               </div>
             </div>
 
-            {/* Column 3: Category Preview */}
+            {/* Column 3: Live Sets Preview */}
             <div className="col-span-4 bg-neutral-50 rounded-xl border border-neutral-200/80 p-4 shadow-sm flex gap-4 items-center">
-              <div className="w-20 aspect-[3/4] overflow-hidden rounded-lg bg-neutral-200 shrink-0 border border-neutral-200">
-                <img
-                  src="/images/model-look-5.jpg"
-                  alt="Minimalist Sets"
-                  className="w-full h-full object-cover object-top"
-                />
-              </div>
-              <div className="space-y-1">
+              {(setsSpotlight?.featuredImage?.url || setsCollectionImage) ? (
+                <div className="w-20 aspect-[3/4] overflow-hidden rounded-lg bg-neutral-200 shrink-0 border border-neutral-200">
+                  <img
+                    src={setsSpotlight?.featuredImage?.url || setsCollectionImage || ''}
+                    alt={setsSpotlight?.title || 'Sets & Co-ords'}
+                    className="w-full h-full object-cover object-top"
+                  />
+                </div>
+              ) : (
+                <div className="w-20 aspect-[3/4] rounded-lg bg-[#1C1917] text-[#FAF8F5] shrink-0 flex items-center justify-center font-display text-[9px] uppercase tracking-widest text-center p-2">
+                  Sets Capsule
+                </div>
+              )}
+              <div className="space-y-1 min-w-0">
                 <span className="font-display text-[9px] font-bold tracking-widest uppercase text-neutral-500 block">
-                  Category Capsule
+                  {setsSpotlight ? 'Live In Store' : 'Category Capsule'}
                 </span>
-                <h4 className="font-serif text-sm font-semibold text-neutral-900 m-0">
-                  Minimalist Co-ords
+                <h4 className="font-serif text-sm font-semibold text-neutral-900 m-0 truncate">
+                  {setsSpotlight?.title || 'Sets & Co-ords'}
                 </h4>
                 <p className="font-body text-xs text-neutral-500 m-0">
-                  SS 2026 Collection
+                  {setsSpotlight?.priceRange?.minVariantPrice ? (
+                    <Money data={setsSpotlight.priceRange.minVariantPrice} />
+                  ) : (
+                    'New Drop Launching'
+                  )}
                 </p>
                 <Link
-                  to="/collections/sets"
+                  to={
+                    setsSpotlight
+                      ? `/products/${setsSpotlight.handle}`
+                      : '/collections/sets'
+                  }
+                  onClick={() => setActiveMegaMenu(null)}
                   className="inline-block font-display text-[10px] font-bold tracking-widest uppercase text-neutral-900 underline underline-offset-4 pt-1"
                 >
-                  View Category →
+                  {setsSpotlight ? 'View Piece →' : 'View Category →'}
                 </Link>
               </div>
             </div>
@@ -499,65 +543,48 @@ export function Header({
                 <li>
                   <Link
                     to="/collections/all"
+                    onClick={() => setActiveMegaMenu(null)}
                     className="text-neutral-900 hover:text-black font-semibold flex items-center justify-between no-underline transition-transform hover:translate-x-1"
                   >
-                    <span>All Collections (Full Catalog)</span>
+                    <span>All Collections ({liveProducts.length})</span>
                     <span className="text-[10px] text-neutral-400">→</span>
                   </Link>
                 </li>
-                <li>
-                  <Link
-                    to="/collections/dresses"
-                    className="text-neutral-700 hover:text-black font-medium flex items-center justify-between no-underline transition-transform hover:translate-x-1"
-                  >
-                    <span>Dresses & Gowns</span>
-                    <span className="text-[9px] bg-neutral-100 text-neutral-600 px-1.5 py-0.5 rounded font-mono">Live</span>
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/collections/sets"
-                    className="text-neutral-700 hover:text-black font-medium flex items-center justify-between no-underline transition-transform hover:translate-x-1"
-                  >
-                    <span>Sets & Co-ords</span>
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/collections/tops"
-                    className="text-neutral-700 hover:text-black font-medium flex items-center justify-between no-underline transition-transform hover:translate-x-1"
-                  >
-                    <span>Tops & Shirting</span>
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/collections/bottoms"
-                    className="text-neutral-700 hover:text-black font-medium flex items-center justify-between no-underline transition-transform hover:translate-x-1"
-                  >
-                    <span>Denim & Bottoms</span>
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/collections/outerwear"
-                    className="text-neutral-700 hover:text-black font-medium flex items-center justify-between no-underline transition-transform hover:translate-x-1"
-                  >
-                    <span>Tailored Outerwear</span>
-                  </Link>
-                </li>
+                {[
+                  {label: 'Dresses & Gowns', url: '/collections/dresses', count: liveCategoryCounts.dresses},
+                  {label: 'Sets & Co-ords', url: '/collections/sets', count: liveCategoryCounts.sets},
+                  {label: 'Tops & Shirting', url: '/collections/tops', count: liveCategoryCounts.tops},
+                  {label: 'Denim & Bottoms', url: '/collections/bottoms', count: liveCategoryCounts.bottoms},
+                  {label: 'Tailored Outerwear', url: '/collections/outerwear', count: liveCategoryCounts.outerwear},
+                ].map((cat) => (
+                  <li key={cat.url}>
+                    <Link
+                      to={cat.url}
+                      onClick={() => setActiveMegaMenu(null)}
+                      className="text-neutral-700 hover:text-black font-medium flex items-center justify-between no-underline transition-transform hover:translate-x-1"
+                    >
+                      <span>{cat.label}</span>
+                      {cat.count > 0 && (
+                        <span className="text-[9px] bg-neutral-100 text-neutral-700 px-1.5 py-0.5 rounded font-mono">
+                          {cat.count}
+                        </span>
+                      )}
+                    </Link>
+                  </li>
+                ))}
               </ul>
             </div>
 
             {/* Column 2: Curated Edits */}
             <div className="col-span-4 space-y-3 border-l border-neutral-100 pl-8">
               <span className="font-display text-[10px] font-bold tracking-[0.25em] uppercase text-neutral-400 block">
-                Atelier Notes & Silhouettes
+                Atelier Services
               </span>
               <ul className="space-y-2.5 font-display text-xs uppercase tracking-wider list-none p-0 m-0">
                 <li>
                   <Link
-                    to="/products/frill-tie-shoulder-mini-dress?openSizeAdvisor=true"
+                    to={fitAdvisorHref}
+                    onClick={() => setActiveMegaMenu(null)}
                     className="text-neutral-900 hover:text-black font-medium flex items-center justify-between no-underline transition-transform hover:translate-x-1"
                   >
                     <span>Interactive Size Advisor</span>
@@ -566,47 +593,63 @@ export function Header({
                 </li>
                 <li>
                   <Link
-                    to="/products/frill-tie-shoulder-mini-dress#atelier-specifications"
+                    to="/collections"
+                    onClick={() => setActiveMegaMenu(null)}
                     className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 block"
                   >
-                    100% Pure Natural Weave Cotton
+                    Category Directory · Live Catalog
                   </Link>
                 </li>
                 <li>
                   <Link
-                    to="/collections"
+                    to="/policies/shipping-policy"
+                    onClick={() => setActiveMegaMenu(null)}
                     className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 block"
                   >
-                    Atelier Directory · SS 2026
+                    Complimentary Delivery $150+
                   </Link>
                 </li>
               </ul>
             </div>
 
-            {/* Column 3: Featured Atelier Spotlight Card */}
+            {/* Column 3: Live Atelier Spotlight Card */}
             <div className="col-span-5 bg-neutral-50 rounded-xl border border-neutral-200/80 p-4 shadow-sm flex gap-4 items-center">
-              <div className="w-24 aspect-[3/4] overflow-hidden rounded-lg bg-neutral-200 shrink-0 border border-neutral-200">
-                <img
-                  src="https://cdn.shopify.com/s/files/1/0844/4359/4861/files/4a5c9b52-89bf-4835-9201-11dd8247d95a-Max-Origin.webp?v=1793609651"
-                  alt="Frill Tie Mini Dress"
-                  className="w-full h-full object-cover object-top"
-                />
-              </div>
-              <div className="space-y-1.5">
+              {flagshipProduct?.featuredImage?.url ? (
+                <div className="w-24 aspect-[3/4] overflow-hidden rounded-lg bg-neutral-200 shrink-0 border border-neutral-200">
+                  <img
+                    src={flagshipProduct.featuredImage.url}
+                    alt={flagshipProduct.featuredImage.altText || flagshipProduct.title}
+                    className="w-full h-full object-cover object-top"
+                  />
+                </div>
+              ) : null}
+              <div className="space-y-1.5 min-w-0">
                 <span className="font-display text-[9px] font-bold tracking-widest uppercase text-neutral-500 block">
-                  Featured Piece
+                  Featured Live Piece
                 </span>
-                <h4 className="font-serif text-base text-neutral-900 m-0">
-                  Frill Tie Shoulder Mini Dress
+                <h4 className="font-serif text-base text-neutral-900 m-0 truncate">
+                  {flagshipProduct?.title || 'CRUSH Atelier Catalog'}
                 </h4>
-                <p className="font-body text-xs text-neutral-600 m-0 line-clamp-2">
-                  100% natural cotton weave with romantic self-tie bows. Available in Khaki, Brown & Black.
+                <p className="font-body text-xs text-neutral-600 m-0">
+                  {flagshipProduct?.productType || 'Contemporary Women’s Wear'}
                 </p>
                 <Link
-                  to="/products/frill-tie-shoulder-mini-dress?openSizeAdvisor=true"
-                  className="inline-block font-display text-[10px] font-bold tracking-widest uppercase text-neutral-900 underline underline-offset-4 pt-1"
+                  to={
+                    flagshipProduct
+                      ? `/products/${flagshipProduct.handle}`
+                      : '/collections/all'
+                  }
+                  onClick={() => setActiveMegaMenu(null)}
+                  className="inline-flex items-center gap-1.5 font-display text-[10px] font-bold tracking-widest uppercase text-neutral-900 underline underline-offset-4 pt-1"
                 >
-                  Discover Piece • $31.99 →
+                  <span>Discover Piece</span>
+                  {flagshipProduct?.priceRange?.minVariantPrice && (
+                    <>
+                      <span>•</span>
+                      <Money data={flagshipProduct.priceRange.minVariantPrice} />
+                    </>
+                  )}
+                  <span>→</span>
                 </Link>
               </div>
             </div>
@@ -629,12 +672,13 @@ export function Header({
                 Contemporary Women&apos;s Luxury Founded On Artisanal Craftsmanship
               </h3>
               <p className="font-body text-xs sm:text-sm text-neutral-600 leading-relaxed m-0">
-                We design timeless pieces sculpted from natural cotton weaves and French tailored seams. Each garment is crafted to balance effortless comfort with sculptural elegance.
+                We design timeless pieces sculpted with refined textiles and tailored seams. Each garment balances effortless comfort with architectural elegance.
               </p>
             </div>
             <div className="col-span-5 space-y-2 border-l border-neutral-100 pl-8 font-display text-xs uppercase tracking-wider">
               <Link
-                to="/products/frill-tie-shoulder-mini-dress#atelier-specifications"
+                to={fitAdvisorHref}
+                onClick={() => setActiveMegaMenu(null)}
                 className="block p-3.5 bg-neutral-50 rounded-lg border border-neutral-200 hover:border-black no-underline text-neutral-900 transition-colors shadow-xs"
               >
                 <span className="font-bold block">Interactive Size Advisor</span>
@@ -642,6 +686,7 @@ export function Header({
               </Link>
               <Link
                 to="/policies/shipping-policy"
+                onClick={() => setActiveMegaMenu(null)}
                 className="block p-3.5 bg-neutral-50 rounded-lg border border-neutral-200 hover:border-black no-underline text-neutral-900 transition-colors shadow-xs"
               >
                 <span className="font-bold block">Complimentary Delivery</span>
@@ -665,6 +710,7 @@ export function HeaderMenu({
   isLoggedIn,
   customerName,
   localization,
+  featuredProducts,
 }: {
   menu: HeaderProps['header']['menu'];
   primaryDomainUrl: string;
@@ -675,6 +721,7 @@ export function HeaderMenu({
   isLoggedIn?: Promise<boolean>;
   customerName?: string | null;
   localization?: HeaderProps['header']['localization'];
+  featuredProducts?: HeaderProps['header']['featuredProducts'];
 }) {
   const {close, open} = useAside();
   const location = useLocation();
@@ -684,6 +731,10 @@ export function HeaderMenu({
     localization?.availableCountries,
     activeCountry?.isoCode,
   );
+  const flagshipProduct = featuredProducts?.nodes?.[0] || null;
+  const mobileFitAdvisorHref = flagshipProduct
+    ? `/products/${flagshipProduct.handle}?openSizeAdvisor=true`
+    : '/collections/all';
 
   if (viewport === 'desktop') {
     return (
@@ -753,15 +804,15 @@ export function HeaderMenu({
         </span>
       </button>
 
-      {/* Editorial Promo Card with High-Res Thumbnail */}
+      {/* Editorial Promo Card with Live Featured Product */}
       <Link
-        to="/collections/all"
+        to={flagshipProduct ? `/products/${flagshipProduct.handle}` : '/collections/all'}
         onClick={close}
         className="block relative rounded-2xl overflow-hidden bg-neutral-950 text-white p-3.5 no-underline shadow-md group border border-neutral-800 hover:border-neutral-700 transition-all"
       >
         <div className="flex items-center justify-between mb-2">
           <span className="text-[9px] font-display uppercase tracking-[0.25em] text-emerald-400 font-bold bg-emerald-950/80 px-2.5 py-0.5 rounded-full border border-emerald-800/60">
-            SS26 Capsule Live
+            Live Atelier Drop
           </span>
           <span className="text-xs text-neutral-400 group-hover:text-white transition-colors">
             Explore →
@@ -770,19 +821,25 @@ export function HeaderMenu({
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h4 className="font-serif text-base font-normal text-white m-0 tracking-wide truncate">
-              The Architecture of Presence
+              {flagshipProduct?.title || 'CRUSH Atelier Catalog'}
             </h4>
             <p className="font-body text-[11px] text-neutral-400 m-0 mt-0.5 line-clamp-1">
-              Sculptural silhouettes in 100% pure cotton.
+              {flagshipProduct?.priceRange?.minVariantPrice ? (
+                <Money data={flagshipProduct.priceRange.minVariantPrice} />
+              ) : (
+                'Explore all live silhouettes.'
+              )}
             </p>
           </div>
-          <div className="w-12 h-14 rounded-lg overflow-hidden shrink-0 border border-neutral-800 bg-neutral-900 shadow-xs">
-            <img
-              src="https://cdn.shopify.com/s/files/1/0844/4359/4861/files/4a5c9b52-89bf-4835-9201-11dd8247d95a-Max-Origin.webp?v=1793609651"
-              alt="SS26 Preview"
-              className="w-full h-full object-cover object-top"
-            />
-          </div>
+          {flagshipProduct?.featuredImage?.url && (
+            <div className="w-12 h-14 rounded-lg overflow-hidden shrink-0 border border-neutral-800 bg-neutral-900 shadow-xs">
+              <img
+                src={flagshipProduct.featuredImage.url}
+                alt={flagshipProduct.featuredImage.altText || flagshipProduct.title}
+                className="w-full h-full object-cover object-top"
+              />
+            </div>
+          )}
         </div>
       </Link>
 
@@ -822,7 +879,7 @@ export function HeaderMenu({
 
       {/* Smart Size Advisor Card */}
       <Link
-        to="/products/frill-tie-shoulder-mini-dress?openSizeAdvisor=true"
+        to={mobileFitAdvisorHref}
         onClick={close}
         className="block p-3.5 rounded-2xl bg-gradient-to-r from-emerald-50 via-emerald-50/50 to-white border border-emerald-200/80 no-underline shadow-xs hover:border-emerald-300 transition-all"
       >

@@ -11,14 +11,18 @@ import {AddToCartButton} from '~/components/AddToCartButton';
 import {useAside} from '~/components/Aside';
 import {ProductItem} from '~/components/ProductItem';
 import {SizeAdvisorModal} from '~/components/SizeAdvisorModal';
+import {matchesCategory, resolveColorHex, resolveProductCategory} from '~/lib/catalog';
 
 export const meta: Route.MetaFunction = ({data}) => {
   const title = data?.product?.title ?? 'Product';
+  const desc =
+    (data?.product?.seo?.description || data?.product?.description || '').slice(0, 155) ||
+    `${title} — Contemporary women's apparel by CRUSH CLOTHING.`;
   return [
     {title: `CRUSH CLOTHING | ${title}`},
     {
       name: 'description',
-      content: `${title} — Contemporary women's luxury apparel by CRUSH CLOTHING. Atelier craftsmanship, natural cotton weave, and modern silhouette.`,
+      content: desc,
     },
     {
       rel: 'canonical',
@@ -68,15 +72,27 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
     }
   }
 
-  // Related pieces query
+  // Related pieces query (prioritize same category first)
   let related: any[] = [];
   try {
+    const resolvedCat = resolveProductCategory(shopifyProduct);
     const relRes = await storefront.query(RELATED_PRODUCTS_QUERY, {
-      variables: {first: 6},
+      variables: {first: 20},
     });
-    related = (relRes?.products?.nodes || [])
-      .filter((p: any) => p.handle !== handle)
-      .slice(0, 4);
+    const candidates = (relRes?.products?.nodes || []).filter(
+      (p: any) => p.handle !== handle,
+    );
+    if (resolvedCat) {
+      const sameCategory = candidates.filter((p: any) =>
+        matchesCategory(p, resolvedCat.id),
+      );
+      const others = candidates.filter(
+        (p: any) => !matchesCategory(p, resolvedCat.id),
+      );
+      related = [...sameCategory, ...others].slice(0, 4);
+    } else {
+      related = candidates.slice(0, 4);
+    }
   } catch {
     related = [];
   }
@@ -91,45 +107,14 @@ function loadDeferredData({context: _context}: Route.LoaderArgs) {
   return {};
 }
 
-// Smart color hex resolver for luxury garment swatches
-function resolveColorHex(colorName: string): string {
-  const n = (colorName || '').toLowerCase().trim();
-  const palette: Record<string, string> = {
-    'khaki color': '#C3B091',
-    khaki: '#C3B091',
-    brown: '#5C4033',
-    'dark brown': '#3B2F2F',
-    black: '#111111',
-    white: '#FFFFFF',
-    ivory: '#F9F9F8',
-    'chalk ivory': '#F9F9F8',
-    cream: '#FDFBF7',
-    beige: '#E8DCCA',
-    taupe: '#B38B6D',
-    sand: '#D2B48C',
-    camel: '#C19A6B',
-    stone: '#D8D5CE',
-    'soft stone': '#D8D5CE',
-    charcoal: '#36454F',
-    grey: '#808080',
-    gray: '#808080',
-    navy: '#0A192F',
-    blue: '#1E3A8A',
-    olive: '#556B2F',
-    sage: '#9DC183',
-    green: '#1B4D3E',
-    emerald: '#097969',
-    burgundy: '#800020',
-    wine: '#722F37',
-    red: '#A31D1D',
-    rust: '#B7410E',
-    rose: '#E8C5C8',
-    pink: '#F4C2C2',
-    terracotta: '#D97443',
-    tan: '#D2B48C',
-  };
-
-  return palette[n] || '#A09D94';
+function getSummaryExcerpt(description?: string | null): string {
+  if (!description) return '';
+  const cleaned = description
+    .replace(/Details\s*&\s*care[\s\S]*/i, '')
+    .replace(/Product Measurements[\s\S]*/i, '')
+    .trim();
+  const text = cleaned || description.trim();
+  return text.length > 180 ? `${text.slice(0, 177).trim()}...` : text;
 }
 
 export default function ProductPage() {
@@ -197,11 +182,21 @@ export default function ProductPage() {
   const [isZoomModalOpen, setIsZoomModalOpen] = useState(false);
   const mainCtaRef = useRef<HTMLDivElement>(null);
 
-  // Sync image to variant image when active variant changes
+  // Sync image to variant image when active variant changes & reset gallery on product switch
   useEffect(() => {
-    if (activeVariant?.image?.url) {
+    setActiveImageIndex(0);
+    setQuantity(1);
+    setAddedToast(false);
+    setIsZoomModalOpen(false);
+    setSizeGuideOpen(false);
+  }, [product?.id]);
+
+  useEffect(() => {
+    if (activeVariant?.image?.url || activeVariant?.image?.id) {
       const idx = images.findIndex(
-        (img: any) => img.url === activeVariant.image.url,
+        (img: any) =>
+          (activeVariant.image.id && img.id === activeVariant.image.id) ||
+          img.url === activeVariant.image.url,
       );
       if (idx !== -1) {
         setActiveImageIndex(idx);
@@ -240,9 +235,11 @@ export default function ProductPage() {
         (so: any) => potentialSelected[so.name] === so.value,
       ),
     );
-    if (potentialVariant?.image?.url) {
+    if (potentialVariant?.image?.url || potentialVariant?.image?.id) {
       const idx = images.findIndex(
-        (img: any) => img.url === potentialVariant.image.url,
+        (img: any) =>
+          (potentialVariant.image.id && img.id === potentialVariant.image.id) ||
+          img.url === potentialVariant.image.url,
       );
       if (idx !== -1) {
         setActiveImageIndex(idx);
@@ -287,9 +284,15 @@ export default function ProductPage() {
 
   const price = activeVariant?.price ||
     product?.priceRange?.minVariantPrice || {
-      amount: '31.99',
+      amount: '0.00',
       currencyCode: 'USD',
     };
+  const installmentPrice = {
+    amount: (parseFloat(price.amount || '0') / 4).toFixed(2),
+    currencyCode: price.currencyCode || 'USD',
+  };
+  const resolvedCategory = resolveProductCategory(product);
+  const summaryExcerpt = getSummaryExcerpt(product?.description);
   const compareAtPrice = activeVariant?.compareAtPrice;
   const isAvailable = Boolean(activeVariant?.availableForSale);
 
@@ -349,15 +352,11 @@ export default function ProductPage() {
           </Link>
           <span className="text-neutral-300">/</span>
           <Link
-            to="/collections/all"
+            to={resolvedCategory ? `/collections/${resolvedCategory.id}` : '/collections/all'}
             className="hover:text-black no-underline transition-colors"
           >
-            Spring 2026 Collection
+            {resolvedCategory?.title || product.productType || 'All Collections'}
           </Link>
-          <span className="text-neutral-300">/</span>
-          <span className="text-neutral-600">
-            {product.productType || 'Dresses'}
-          </span>
           <span className="text-neutral-300">/</span>
           <span className="text-neutral-900 font-semibold truncate max-w-xs sm:max-w-md">
             {product.title}
@@ -399,7 +398,7 @@ export default function ProductPage() {
               {/* Top Left: Atelier Eyebrow Pill */}
               <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-neutral-200/60 shadow-xs pointer-events-none">
                 <span className="font-display text-[9px] sm:text-[10px] font-semibold tracking-[0.22em] uppercase text-neutral-900">
-                  {product.productType || 'CRUSH ATELIER · US'}
+                  {product.productType || resolvedCategory?.shortTitle || 'CRUSH ATELIER'}
                 </span>
               </div>
 
@@ -519,7 +518,7 @@ export default function ProductPage() {
               </div>
             )}
 
-            {/* Curated 2-Up Detail Shots Duo (Eliminates empty space on desktop left column!) */}
+            {/* Curated 2-Up Detail Shots Duo */}
             {images.length >= 3 && (
               <div className="grid grid-cols-2 gap-3.5 pt-2">
                 <button
@@ -529,17 +528,17 @@ export default function ProductPage() {
                     setActiveImageIndex(1);
                     setIsZoomModalOpen(true);
                   }}
-                  aria-label="View Bodice & Self-Ties Detail"
+                  aria-label="View Detail Perspective"
                 >
                   <img
                     src={images[1].url}
-                    alt="Atelier Silhouette Close-Up"
+                    alt={`${product.title} detail view`}
                     className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                     loading="lazy"
                   />
                   <div className="absolute bottom-3 left-3 right-3 bg-white/90 backdrop-blur-md py-1.5 px-3 rounded-full border border-neutral-200/60 text-center shadow-xs">
                     <span className="font-display text-[9px] uppercase tracking-wider text-neutral-900 font-bold">
-                      Bodice & Self-Ties Detail
+                      Detail Perspective
                     </span>
                   </div>
                 </button>
@@ -551,17 +550,17 @@ export default function ProductPage() {
                     setActiveImageIndex(2);
                     setIsZoomModalOpen(true);
                   }}
-                  aria-label="View A-Line Silhouette Drape"
+                  aria-label="View Silhouette & Fit Angle"
                 >
                   <img
                     src={images[2].url}
-                    alt="Atelier Silhouette Movement"
+                    alt={`${product.title} silhouette view`}
                     className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                     loading="lazy"
                   />
                   <div className="absolute bottom-3 left-3 right-3 bg-white/90 backdrop-blur-md py-1.5 px-3 rounded-full border border-neutral-200/60 text-center shadow-xs">
                     <span className="font-display text-[9px] uppercase tracking-wider text-neutral-900 font-bold">
-                      A-Line Silhouette Drape
+                      Silhouette &amp; Fit
                     </span>
                   </div>
                 </button>
@@ -572,26 +571,26 @@ export default function ProductPage() {
             <div className="grid grid-cols-3 gap-2 sm:gap-3.5 pt-1">
               <div className="p-2.5 sm:p-3.5 bg-[#FAF8F5] rounded-2xl border border-[#E7E0D6] text-center">
                 <span className="font-display text-[9px] sm:text-[10px] font-bold tracking-[0.1em] sm:tracking-[0.16em] uppercase text-[#1C1917] block">
-                  100% Cotton
+                  {resolvedCategory?.shortTitle || 'Atelier Edit'}
                 </span>
                 <span className="font-body text-[10px] text-[#78716C] mt-0.5 block">
-                  Crisp breathable weave
+                  Curated silhouette
                 </span>
               </div>
               <div className="p-2.5 sm:p-3.5 bg-[#FAF8F5] rounded-2xl border border-[#E7E0D6] text-center">
                 <span className="font-display text-[9px] sm:text-[10px] font-bold tracking-[0.1em] sm:tracking-[0.16em] uppercase text-[#1C1917] block">
-                  Adjustable Ties
+                  {variants.length} Variant{variants.length === 1 ? '' : 's'}
                 </span>
                 <span className="font-body text-[10px] text-[#78716C] mt-0.5 block">
-                  Custom shoulder drop
+                  Live store availability
                 </span>
               </div>
               <div className="p-2.5 sm:p-3.5 bg-[#FAF8F5] rounded-2xl border border-[#E7E0D6] text-center">
                 <span className="font-display text-[9px] sm:text-[10px] font-bold tracking-[0.1em] sm:tracking-[0.16em] uppercase text-[#1C1917] block">
-                  A-Line Cut
+                  7-Day Returns
                 </span>
                 <span className="font-body text-[10px] text-[#78716C] mt-0.5 block">
-                  Fluid mini length
+                  Effortless exchanges
                 </span>
               </div>
             </div>
@@ -650,12 +649,16 @@ export default function ProductPage() {
                   </span>
                 </div>
 
-                <p className="font-body text-xs text-neutral-500 mt-2 m-0 flex items-center gap-1.5">
-                  <span>or 4 interest-free installments of $7.99 with</span>
-                  <span className="font-display font-bold uppercase tracking-wider text-neutral-900 underline underline-offset-2">
-                    Klarna
+                <p className="font-body text-xs text-neutral-500 mt-2 m-0 flex flex-wrap items-center gap-1.5">
+                  <span>or 4 interest-free payments of</span>
+                  <span className="font-semibold text-neutral-800">
+                    <Money data={installmentPrice} />
                   </span>
-                  <span>or</span>
+                  <span>with</span>
+                  <span className="font-display font-bold uppercase tracking-wider text-neutral-900 underline underline-offset-2">
+                    Shop Pay
+                  </span>
+                  <span>/</span>
                   <span className="font-display font-bold uppercase tracking-wider text-neutral-900 underline underline-offset-2">
                     Afterpay
                   </span>
@@ -958,20 +961,21 @@ export default function ProductPage() {
               </div>
             </div>
 
-            {/* Concise Atelier Overview & Direct Anchor */}
-            <div className="p-4 bg-neutral-50 rounded-2xl border border-neutral-100 space-y-2">
-              <p className="font-serif italic text-sm text-neutral-800 leading-snug m-0">
-                &ldquo;Cut from crisp breathable 100% cotton with romantic self-tie shoulder bows and an airy A-line drape.&rdquo;
+            {/* Concise Live Product Overview & Direct Specs Anchor */}
+            <div className="p-4 bg-[#FAF8F5] rounded-2xl border border-[#E7E0D6] space-y-2">
+              <p className="font-body text-sm text-neutral-800 leading-relaxed m-0">
+                {summaryExcerpt ||
+                  `Designed with modern architectural lines and effortless comfort. View full garment details and dimensions below.`}
               </p>
-              <div className="flex items-center justify-between pt-2 border-t border-neutral-200/50 text-xs">
+              <div className="flex items-center justify-between pt-2 border-t border-[#E7E0D6] text-xs">
                 <span className="font-display uppercase text-[10px] text-neutral-500">
-                  Model: 5&apos;9&quot; • Wears Size S
+                  {resolvedCategory?.title || product.productType || 'Crush Atelier'}
                 </span>
                 <a
                   href="#atelier-specifications"
                   className="font-display uppercase text-[10px] font-bold tracking-wider text-neutral-900 hover:underline underline-offset-4"
                 >
-                  Full Sizing & Specs ↓
+                  Full Details &amp; Measurements ↓
                 </a>
               </div>
             </div>
@@ -1009,193 +1013,204 @@ export default function ProductPage() {
                     : 'text-neutral-600 hover:text-neutral-900'
                 }`}
               >
-                Silhouette & Cut
+                Details &amp; Specs
               </button>
               <button
                 type="button"
                 onClick={() => setActiveSpecsTab('fabric')}
-                className={`px-4 py-1.5 rounded-full text-xs font-display uppercase tracking-wider cursor-pointer transition-all ${
+                className={`px-4 py-1.5 rounded-full text-xs font-display uppercase tracking-wider cursor-pointer transition-all shrink-0 ${
                   activeSpecsTab === 'fabric'
                     ? 'bg-neutral-900 text-white font-bold shadow-xs'
                     : 'text-neutral-600 hover:text-neutral-900'
                 }`}
               >
-                Fabric & Care
+                Shipping &amp; Care
               </button>
               <button
                 type="button"
                 onClick={() => setActiveSpecsTab('measurements')}
-                className={`px-4 py-1.5 rounded-full text-xs font-display uppercase tracking-wider cursor-pointer transition-all ${
+                className={`px-4 py-1.5 rounded-full text-xs font-display uppercase tracking-wider cursor-pointer transition-all shrink-0 ${
                   activeSpecsTab === 'measurements'
                     ? 'bg-neutral-900 text-white font-bold shadow-xs'
                     : 'text-neutral-600 hover:text-neutral-900'
                 }`}
               >
-                Size Chart
+                Sizes &amp; Variants
               </button>
             </div>
           </div>
 
-          {/* TAB 1: SILHOUETTE & DESIGN SPECIFICATIONS */}
+          {/* TAB 1: LIVE PRODUCT DETAILS & SHOPIFY DESCRIPTION */}
           {activeSpecsTab === 'details' && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="p-6 bg-neutral-50 rounded-2xl border border-neutral-100 space-y-3 shadow-xs">
-                <span className="font-display text-[11px] font-bold tracking-widest uppercase text-amber-700 block">
-                  01 • The Neckline & Bodice
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div className="lg:col-span-8 p-6 sm:p-8 bg-[#FAF8F5] rounded-2xl border border-[#E7E0D6] shadow-xs">
+                <span className="font-display text-[10px] font-bold tracking-[0.22em] uppercase text-[#78716C] block mb-3">
+                  Garment Details &amp; Product Notes
                 </span>
-                <h3 className="font-serif text-2xl text-neutral-900 m-0">
-                  Straight Square Cut
-                </h3>
-                <p className="font-body text-xs sm:text-sm text-neutral-600 leading-relaxed m-0">
-                  Tailored with a clean straight horizontal square neckline, framing the collarbones with timeless French refinement and clean seam binding.
-                </p>
+                {product.descriptionHtml ? (
+                  <div
+                    className="crush-product-content"
+                    dangerouslySetInnerHTML={{__html: product.descriptionHtml}}
+                  />
+                ) : (
+                  <p className="font-body text-sm text-neutral-700 leading-relaxed m-0">
+                    {product.description ||
+                      `${product.title} — Contemporary women's piece curated for the CRUSH CLOTHING Atelier collection.`}
+                  </p>
+                )}
               </div>
 
-              <div className="p-6 bg-neutral-50 rounded-2xl border border-neutral-100 space-y-3 shadow-xs">
-                <span className="font-display text-[11px] font-bold tracking-widest uppercase text-amber-700 block">
-                  02 • Adjustable Straps
+              <div className="lg:col-span-4 p-6 bg-[#FAF8F5] rounded-2xl border border-[#E7E0D6] space-y-4 shadow-xs">
+                <span className="font-display text-[10px] font-bold tracking-[0.22em] uppercase text-[#78716C] block">
+                  Piece Summary
                 </span>
-                <h3 className="font-serif text-2xl text-neutral-900 m-0">
-                  Self-Tie Shoulder Bows
-                </h3>
-                <p className="font-body text-xs sm:text-sm text-neutral-600 leading-relaxed m-0">
-                  Delicate frill-edged ties allow full customization over vertical torso drop, bust elevation, and neckline depth for your unique body proportions.
-                </p>
-              </div>
-
-              <div className="p-6 bg-neutral-50 rounded-2xl border border-neutral-100 space-y-3 shadow-xs">
-                <span className="font-display text-[11px] font-bold tracking-widest uppercase text-amber-700 block">
-                  03 • Silhouette & Hem
-                </span>
-                <h3 className="font-serif text-2xl text-neutral-900 m-0">
-                  Airy A-Line Swing
-                </h3>
-                <p className="font-body text-xs sm:text-sm text-neutral-600 leading-relaxed m-0">
-                  Flows gently away from the natural waist into an effortless above-knee mini hemline, providing fluid motion and flattering ease through the hips.
-                </p>
+                <dl className="space-y-3 text-xs m-0">
+                  <div className="flex justify-between gap-4 border-b border-[#E7E0D6] pb-2">
+                    <dt className="font-display uppercase tracking-wider text-neutral-500">Category</dt>
+                    <dd className="font-body font-semibold text-neutral-900 m-0">
+                      {resolvedCategory?.title || product.productType || 'Atelier'}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-4 border-b border-[#E7E0D6] pb-2">
+                    <dt className="font-display uppercase tracking-wider text-neutral-500">Selected</dt>
+                    <dd className="font-body font-semibold text-neutral-900 m-0">
+                      {Object.values(selectedOptions).join(' / ') || 'Standard'}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-4 border-b border-[#E7E0D6] pb-2">
+                    <dt className="font-display uppercase tracking-wider text-neutral-500">Status</dt>
+                    <dd className="font-body font-semibold text-emerald-700 m-0">
+                      {isAvailable ? 'In Stock' : 'Sold Out'}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <dt className="font-display uppercase tracking-wider text-neutral-500">Returns</dt>
+                    <dd className="font-body font-semibold text-neutral-900 m-0">
+                      7-Day Window
+                    </dd>
+                  </div>
+                </dl>
               </div>
             </div>
           )}
 
-          {/* TAB 2: FABRICATION, WEAVE & CARE GUIDELINES */}
+          {/* TAB 2: FABRIC, SHIPPING & CARE STANDARDS */}
           {activeSpecsTab === 'fabric' && (
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div className="p-5 bg-neutral-50 rounded-2xl border border-neutral-100 space-y-1.5 shadow-xs">
+              <div className="p-5 bg-[#FAF8F5] rounded-2xl border border-[#E7E0D6] space-y-1.5 shadow-xs">
                 <span className="font-display text-[10px] uppercase tracking-widest text-neutral-400 block">
-                  Composition
+                  Material &amp; Specs
                 </span>
                 <strong className="font-display text-sm uppercase text-neutral-900 block">
-                  100% Breathable Cotton
+                  See Description
                 </strong>
                 <p className="font-body text-xs text-neutral-600 m-0 pt-1">
-                  Pure natural cotton fibers woven for structural crispness and lightweight breathability.
+                  Exact fabric composition and garment care guidelines for {product.title} are detailed in the Details tab.
                 </p>
               </div>
 
-              <div className="p-5 bg-neutral-50 rounded-2xl border border-neutral-100 space-y-1.5 shadow-xs">
+              <div className="p-5 bg-[#FAF8F5] rounded-2xl border border-[#E7E0D6] space-y-1.5 shadow-xs">
                 <span className="font-display text-[10px] uppercase tracking-widest text-neutral-400 block">
-                  Elasticity & Structure
+                  Dispatch Window
                 </span>
                 <strong className="font-display text-sm uppercase text-neutral-900 block">
-                  Non-Stretch Woven
+                  24H Atelier Processing
                 </strong>
                 <p className="font-body text-xs text-neutral-600 m-0 pt-1">
-                  Holds tailored A-line geometry gracefully without clinging. Unlined for airy summer wear.
+                  Orders are inspected and dispatched with tracking. Complimentary US delivery over $150.
                 </p>
               </div>
 
-              <div className="p-5 bg-neutral-50 rounded-2xl border border-neutral-100 space-y-1.5 shadow-xs">
+              <div className="p-5 bg-[#FAF8F5] rounded-2xl border border-[#E7E0D6] space-y-1.5 shadow-xs">
                 <span className="font-display text-[10px] uppercase tracking-widest text-neutral-400 block">
-                  Washing Method
+                  Return Policy
                 </span>
                 <strong className="font-display text-sm uppercase text-neutral-900 block">
-                  Cold Delicate Wash
+                  7-Day Returns
                 </strong>
                 <p className="font-body text-xs text-neutral-600 m-0 pt-1">
-                  Machine wash cold with like colors on gentle cycle. Use mild detergent to protect color.
+                  Easy 7-day returns and size exchanges on unworn items in original condition with tags intact.
                 </p>
               </div>
 
-              <div className="p-5 bg-neutral-50 rounded-2xl border border-neutral-100 space-y-1.5 shadow-xs">
+              <div className="p-5 bg-[#FAF8F5] rounded-2xl border border-[#E7E0D6] space-y-1.5 shadow-xs">
                 <span className="font-display text-[10px] uppercase tracking-widest text-neutral-400 block">
-                  Drying & Pressing
+                  Client Concierge
                 </span>
                 <strong className="font-display text-sm uppercase text-neutral-900 block">
-                  Line Dry or Low Heat
+                  Personal Fit Support
                 </strong>
                 <p className="font-body text-xs text-neutral-600 m-0 pt-1">
-                  Hang dry in shade or tumble dry low. Warm iron if desired to restore crisp woven finish.
+                  Questions on sizing or styling? Email hello@crushclothing.co before ordering.
                 </p>
               </div>
             </div>
           )}
 
-          {/* TAB 3: PRECISION GARMENT MEASUREMENTS TABLE */}
+          {/* TAB 3: DYNAMIC SIZE & VARIANT MATRIX */}
           {activeSpecsTab === 'measurements' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               <div className="lg:col-span-8 overflow-x-auto rounded-2xl border border-neutral-200 bg-white shadow-xs">
                 <table className="w-full text-left font-body text-xs sm:text-sm">
                   <thead>
-                    <tr className="bg-neutral-900 text-white font-display uppercase tracking-wider text-xs whitespace-nowrap">
-                      <th className="py-3.5 px-4">Size</th>
-                      <th className="py-3.5 px-4">Garment Length</th>
-                      <th className="py-3.5 px-4">Bust Circumference</th>
-                      <th className="py-3.5 px-4">Waist Circumference</th>
+                    <tr className="bg-[#1C1917] text-white font-display uppercase tracking-wider text-xs whitespace-nowrap">
+                      <th className="py-3.5 px-4">Variant</th>
+                      <th className="py-3.5 px-4">Price</th>
+                      <th className="py-3.5 px-4">Availability</th>
                       <th className="py-3.5 px-4 text-right">Quick Select</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-100">
-                    <tr className="hover:bg-neutral-50 transition-colors">
-                      <td className="py-4 px-4 font-bold font-display text-sm text-neutral-900">S (US 4 - 6)</td>
-                      <td className="py-4 px-4 text-neutral-700">31.5&quot; (80 cm)</td>
-                      <td className="py-4 px-4 text-neutral-700">33.9&quot; (86 cm)</td>
-                      <td className="py-4 px-4 text-neutral-700">33.5&quot; (85 cm)</td>
-                      <td className="py-4 px-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => handleSelectOption('Size', 'S')}
-                          className="px-3.5 py-1.5 rounded-full text-xs font-display uppercase font-bold border border-neutral-300 hover:border-black hover:bg-neutral-900 hover:text-white cursor-pointer transition-colors"
+                    {variants.slice(0, 12).map((variant: any) => {
+                      const isCurr = variant.id === activeVariant?.id;
+                      return (
+                        <tr
+                          key={variant.id}
+                          className={`transition-colors ${
+                            isCurr ? 'bg-[#FAF8F5]' : 'hover:bg-neutral-50'
+                          }`}
                         >
-                          Choose S
-                        </button>
-                      </td>
-                    </tr>
-                    <tr className="hover:bg-neutral-50 transition-colors bg-neutral-50/50">
-                      <td className="py-4 px-4 font-bold font-display text-sm text-neutral-900">M (US 8)</td>
-                      <td className="py-4 px-4 text-neutral-700">31.9&quot; (81 cm)</td>
-                      <td className="py-4 px-4 text-neutral-700">35.4&quot; (90 cm)</td>
-                      <td className="py-4 px-4 text-neutral-700">35.0&quot; (89 cm)</td>
-                      <td className="py-4 px-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => handleSelectOption('Size', 'M')}
-                          className="px-3.5 py-1.5 rounded-full text-xs font-display uppercase font-bold border border-neutral-300 hover:border-black hover:bg-neutral-900 hover:text-white cursor-pointer transition-colors"
-                        >
-                          Choose M
-                        </button>
-                      </td>
-                    </tr>
-                    <tr className="hover:bg-neutral-50 transition-colors">
-                      <td className="py-4 px-4 font-bold font-display text-sm text-neutral-900">L (US 10)</td>
-                      <td className="py-4 px-4 text-neutral-700">32.3&quot; (82 cm)</td>
-                      <td className="py-4 px-4 text-neutral-700">37.0&quot; (94 cm)</td>
-                      <td className="py-4 px-4 text-neutral-700">36.6&quot; (93 cm)</td>
-                      <td className="py-4 px-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => handleSelectOption('Size', 'L')}
-                          className="px-3.5 py-1.5 rounded-full text-xs font-display uppercase font-bold border border-neutral-300 hover:border-black hover:bg-neutral-900 hover:text-white cursor-pointer transition-colors"
-                        >
-                          Choose L
-                        </button>
-                      </td>
-                    </tr>
+                          <td className="py-3.5 px-4 font-bold font-display text-xs sm:text-sm text-neutral-900">
+                            {variant.title}
+                          </td>
+                          <td className="py-3.5 px-4 text-neutral-700 font-medium">
+                            <Money data={variant.price} />
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <span
+                              className={`text-[11px] font-display uppercase font-semibold ${
+                                variant.availableForSale ? 'text-emerald-700' : 'text-neutral-400'
+                              }`}
+                            >
+                              {variant.availableForSale ? 'In Stock' : 'Sold Out'}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 text-right">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                variant.selectedOptions?.forEach((so: any) =>
+                                  handleSelectOption(so.name, so.value),
+                                );
+                              }}
+                              className={`px-3.5 py-1.5 rounded-full text-xs font-display uppercase font-bold border transition-colors cursor-pointer ${
+                                isCurr
+                                  ? 'bg-[#1C1917] text-white border-[#1C1917]'
+                                  : 'border-neutral-300 bg-white text-neutral-900 hover:border-[#1C1917] hover:bg-[#1C1917] hover:text-white'
+                              }`}
+                            >
+                              {isCurr ? 'Selected' : 'Select'}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
 
               {/* Sizing Advisor Promo Card */}
-              <div className="lg:col-span-4 p-6 bg-neutral-50 rounded-2xl border border-neutral-100 space-y-3.5 shadow-xs">
+              <div className="lg:col-span-4 p-6 bg-[#FAF8F5] rounded-2xl border border-[#E7E0D6] space-y-3.5 shadow-xs">
                 <span className="font-display text-[10px] font-bold tracking-widest uppercase text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
                   Smart Sizing Assistant
                 </span>
@@ -1208,7 +1223,7 @@ export default function ProductPage() {
                 <button
                   type="button"
                   onClick={() => setSizeGuideOpen(true)}
-                  className="w-full py-3.5 rounded-full bg-neutral-900 hover:bg-neutral-800 hover:shadow-md active:scale-[0.98] text-white text-xs font-bold tracking-widest uppercase cursor-pointer shadow-sm transition-all duration-200 group flex items-center justify-center gap-2"
+                  className="crush-btn crush-btn-primary w-full"
                 >
                   ✦ Open Size Advisor Modal →
                 </button>
@@ -1218,156 +1233,45 @@ export default function ProductPage() {
         </section>
 
         {/* ========================================================
-            EDITORIAL MID-PAGE SPOTLIGHT: THE ATELIER STORY
+            EDITORIAL MID-PAGE SPOTLIGHT: LIVE PIECE OVERVIEW
            ======================================================== */}
-        <section className="mt-16 sm:mt-24 py-12 sm:py-16 border-t border-b border-neutral-100 bg-neutral-50/70 rounded-3xl my-8">
+        <section className="mt-16 sm:mt-24 py-12 sm:py-16 border-t border-b border-[#E7E0D6] bg-[#FAF8F5] rounded-3xl my-8">
           <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 items-center px-6">
-            <div className="md:col-span-5 aspect-[3/4] overflow-hidden rounded-2xl border border-neutral-200 shadow-md">
-              {images[1] ? (
+            <div className="md:col-span-5 aspect-[3/4] overflow-hidden rounded-2xl border border-[#E7E0D6] shadow-md bg-white">
+              {(images[1] || images[0]) ? (
                 <img
-                  src={images[1].url}
-                  alt="Atelier Tailoring Detail"
+                  src={(images[1] || images[0]).url}
+                  alt={product.title}
                   className="w-full h-full object-cover object-top"
                   loading="lazy"
                 />
               ) : (
-                <div className="w-full h-full bg-neutral-200 flex items-center justify-center font-display text-xs uppercase tracking-widest text-black/40">
+                <div className="w-full h-full bg-[#F5F1EB] flex items-center justify-center font-display text-xs uppercase tracking-widest text-black/40">
                   Atelier Silhouette
                 </div>
               )}
             </div>
             <div className="md:col-span-7 space-y-4 md:pl-6">
-              <span className="font-display text-[10px] font-bold tracking-[0.3em] uppercase text-neutral-400 block">
-                The Atelier Design Philosophy
+              <span className="font-display text-[10px] font-bold tracking-[0.3em] uppercase text-[#78716C] block">
+                {resolvedCategory?.title || 'The Atelier Collection'}
               </span>
-              <h2 className="font-serif font-normal text-3xl sm:text-4xl text-neutral-900 leading-tight m-0">
-                Crafted for Effortless Femininity & Timeless Elegance
+              <h2 className="font-serif font-normal text-3xl sm:text-4xl text-[#1C1917] leading-tight m-0">
+                {product.title}
               </h2>
               <p className="font-body text-sm sm:text-base text-neutral-600 leading-relaxed m-0">
-                Every line of the {product.title} is calibrated to balance structural cotton tailoring with romantic ease. The self-tie shoulder bows give you total command over your fit, allowing you to raise or lower the neckline to suit your personal style.
+                {summaryExcerpt ||
+                  'Curated by CRUSH CLOTHING for modern versatility, clean tailoring, and effortless day-to-evening dressing.'}
               </p>
               <div className="pt-2 flex flex-wrap gap-4 text-xs font-display uppercase tracking-wider text-neutral-800">
                 <span className="flex items-center gap-1.5">
-                  <span className="text-amber-600">✦</span> French Finished Seams
+                  <span className="text-amber-700">✦</span> Quality Checked
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="text-amber-600">✦</span> Breathable 100% Cotton
+                  <span className="text-amber-700">✦</span> 7-Day Returns
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="text-amber-600">✦</span> Made For Day-To-Evening
+                  <span className="text-amber-700">✦</span> Free Shipping $150+
                 </span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ========================================================
-            HOW TO STYLE IT (ATELIER WARDROBE NOTES)
-           ======================================================== */}
-        <section className="mt-16 sm:mt-24">
-          <div className="text-center max-w-xl mx-auto mb-10">
-            <span className="font-display text-[10px] font-bold tracking-[0.25em] uppercase text-neutral-400 block mb-1">
-              Atelier Wardrobe Notes
-            </span>
-            <h2 className="font-serif font-normal text-3xl sm:text-4xl text-neutral-900 m-0">
-              How To Style The Mini Dress
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
-            <div className="p-6 bg-neutral-50 rounded-2xl border border-neutral-100 space-y-2 shadow-xs">
-              <span className="font-display text-[11px] font-bold tracking-widest uppercase text-amber-700 block">
-                Look 01 • Sunlit Daytime Ease
-              </span>
-              <h3 className="font-serif text-xl text-neutral-900 m-0">
-                Effortless Coastal Stroll
-              </h3>
-              <p className="font-body text-xs sm:text-sm text-neutral-600 leading-relaxed m-0">
-                Style with minimalist flat woven leather slides, an oversized raffia market tote, and tortoiseshell sunglasses for sun-drenched afternoons.
-              </p>
-            </div>
-
-            <div className="p-6 bg-neutral-50 rounded-2xl border border-neutral-100 space-y-2 shadow-xs">
-              <span className="font-display text-[11px] font-bold tracking-widest uppercase text-amber-700 block">
-                Look 02 • Twilight Soirée
-              </span>
-              <h3 className="font-serif text-xl text-neutral-900 m-0">
-                Elevated Evening Cocktail
-              </h3>
-              <p className="font-body text-xs sm:text-sm text-neutral-600 leading-relaxed m-0">
-                Tie the shoulder bows into crisp structural knots, step into strappy kitten heels, and accent with bold sculptural gold earrings and a satin clutch.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* ========================================================
-            VERIFIED ATELIER CLIENT REVIEWS
-           ======================================================== */}
-        <section className="mt-16 sm:mt-24 pt-12 border-t border-neutral-100">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 max-w-5xl mx-auto">
-            <div>
-              <span className="font-display text-[10px] font-bold tracking-[0.25em] uppercase text-neutral-400 block mb-1">
-                Verified Feedback
-              </span>
-              <h2 className="font-serif font-normal text-3xl sm:text-4xl text-neutral-900 m-0">
-                Atelier Client Impressions
-              </h2>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-amber-500 text-sm">★★★★★</span>
-              <span className="font-display text-xs font-bold uppercase tracking-wider text-neutral-900">
-                4.9 Overall Fit Rating (42 Reviews)
-              </span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
-            <div className="p-6 bg-neutral-50 rounded-2xl border border-neutral-100 space-y-2.5 shadow-xs">
-              <div className="flex justify-between items-center text-xs">
-                <span className="text-amber-500">★★★★★</span>
-                <span className="font-display text-[10px] uppercase tracking-widest text-emerald-800 font-semibold">
-                  ✓ Verified Buyer
-                </span>
-              </div>
-              <p className="font-body text-xs text-neutral-700 leading-relaxed italic m-0">
-                &ldquo;The fabric has the most gorgeous crisp cotton structure. The adjustable shoulder ties are a dream — they let me fit the bust exactly as I like!&rdquo;
-              </p>
-              <div className="pt-2 border-t border-neutral-200/50 flex justify-between items-center text-[11px] font-display uppercase tracking-wider text-neutral-500">
-                <span>Elena M.</span>
-                <span>Size S • Khaki</span>
-              </div>
-            </div>
-
-            <div className="p-6 bg-neutral-50 rounded-2xl border border-neutral-100 space-y-2.5 shadow-xs">
-              <div className="flex justify-between items-center text-xs">
-                <span className="text-amber-500">★★★★★</span>
-                <span className="font-display text-[10px] uppercase tracking-widest text-emerald-800 font-semibold">
-                  ✓ Verified Buyer
-                </span>
-              </div>
-              <p className="font-body text-xs text-neutral-700 leading-relaxed italic m-0">
-                &ldquo;Used the Size Advisor before ordering and it recommended size M. Fits like a bespoke piece. Truly classic luxury feel without the insane price tag.&rdquo;
-              </p>
-              <div className="pt-2 border-t border-neutral-200/50 flex justify-between items-center text-[11px] font-display uppercase tracking-wider text-neutral-500">
-                <span>Sophie R.</span>
-                <span>Size M • Brown</span>
-              </div>
-            </div>
-
-            <div className="p-6 bg-neutral-50 rounded-2xl border border-neutral-100 space-y-2.5 shadow-xs">
-              <div className="flex justify-between items-center text-xs">
-                <span className="text-amber-500">★★★★★</span>
-                <span className="font-display text-[10px] uppercase tracking-widest text-emerald-800 font-semibold">
-                  ✓ Verified Buyer
-                </span>
-              </div>
-              <p className="font-body text-xs text-neutral-700 leading-relaxed italic m-0">
-                &ldquo;Pure perfection in Black. It has an effortlessly chic French silhouette. Have worn it to lunch and dressed it up for dinner.&rdquo;
-              </p>
-              <div className="pt-2 border-t border-neutral-200/50 flex justify-between items-center text-[11px] font-display uppercase tracking-wider text-neutral-500">
-                <span>Camille V.</span>
-                <span>Size L • Black</span>
               </div>
             </div>
           </div>
@@ -1418,8 +1322,17 @@ export default function ProductPage() {
             'L',
           ]
         }
-        currentSize={selectedOptions['Size'] || 'S'}
-        onSelectSize={(size: string) => handleSelectOption('Size', size)}
+        currentSize={
+          selectedOptions[
+            meaningfulOptions.find((o: any) => isSizeOption(o.name))?.name || 'Size'
+          ] || 'S'
+        }
+        onSelectSize={(size: string) =>
+          handleSelectOption(
+            meaningfulOptions.find((o: any) => isSizeOption(o.name))?.name || 'Size',
+            size,
+          )
+        }
         onAddToCart={(size: string) => {
           const sizeOptName =
             meaningfulOptions.find((o: any) => isSizeOption(o.name))?.name || 'Size';
@@ -1711,6 +1624,13 @@ const PRODUCT_FRAGMENT = `#graphql
         ...ProductVariant
       }
     }
+    collections(first: 5) {
+      nodes {
+        id
+        handle
+        title
+      }
+    }
     seo {
       description
       title
@@ -1744,6 +1664,15 @@ const RELATED_PRODUCTS_QUERY = `#graphql
         id
         title
         handle
+        productType
+        tags
+        collections(first: 5) {
+          nodes {
+            id
+            handle
+            title
+          }
+        }
         featuredImage {
           id
           url
