@@ -228,13 +228,13 @@ export default function Homepage() {
     HOTSPOTS.find((h) => h.id === activeHotspot) || HOTSPOTS[0];
 
   return (
-    <div className="crush-homepage bg-white text-neutral-900 overflow-x-hidden selection:bg-neutral-900 selection:text-white">
+    <div className="crush-homepage bg-white text-[#1C1917] overflow-x-hidden selection:bg-[#1C1917] selection:text-white">
       {/* ========================================================
           1. HAUTE EDITORIAL HERO SECTION (CINEMATIC LUXURY)
          ======================================================== */}
       <section
         ref={heroRef}
-        className="crush-hero relative bg-[#FBFBFA] border-b border-neutral-200/80 pt-6 sm:pt-12 pb-16 sm:pb-24 overflow-hidden"
+        className="crush-hero relative bg-[#FAF8F5] border-b border-[#E7E0D6] pt-6 sm:pt-12 pb-16 sm:pb-24 overflow-hidden"
         aria-label="Atelier Campaign Hero"
       >
         {/* Subtle Ambient Vignette & Texture */}
@@ -272,15 +272,15 @@ export default function Homepage() {
                   </span>
                 </div>
 
-                <h1 className="crush-hero-title font-serif font-normal text-4xl sm:text-6xl lg:text-7xl tracking-tight text-neutral-900 m-0 leading-[1.04]">
+                <h1 className="crush-hero-title font-editorial font-semibold text-[2.25rem] sm:text-5xl lg:text-6xl xl:text-[4.25rem] tracking-[-0.03em] text-[#1C1917] m-0 leading-[1.06]">
                   Silhouettes Of
-                  <span className="block italic text-neutral-600 font-serif font-light mt-1">
+                  <span className="block text-[#78716C] font-medium mt-1.5">
                     Sculptural Grace.
                   </span>
                 </h1>
               </div>
 
-              <p className="crush-hero-sub font-body text-base sm:text-lg text-neutral-600 max-w-xl leading-relaxed m-0">
+              <p className="crush-hero-sub font-body text-[15px] sm:text-[17px] text-[#57534E] max-w-xl leading-[1.68] m-0">
                 Contemporary women’s luxury apparel engineered with French bound seams, self-tie shoulder bows, and effortless architectural presence. Designed in New York for the woman who owns every room.
               </p>
 
@@ -315,7 +315,7 @@ export default function Homepage() {
 
                 <Link
                   to={`/products/frill-tie-shoulder-mini-dress?Color=${selectedColor.handleParam}`}
-                  className="crush-btn crush-btn-primary w-full sm:w-auto text-center shrink-0 !py-2.5 !px-5 !text-[11px]"
+                  className="crush-btn crush-btn-champagne w-full sm:w-auto text-center shrink-0 !py-2.5 !px-5 !text-[11px]"
                 >
                   <span>Acquire Dress</span>
                   <span className="group-hover-arrow">→</span>
@@ -441,7 +441,7 @@ export default function Homepage() {
               <span className="font-display text-[10px] font-bold tracking-[0.28em] text-neutral-400 uppercase block">
                 Interactive Color Studio · 3 Colorways
               </span>
-              <h2 className="font-serif text-3xl sm:text-5xl text-neutral-900 m-0 font-normal tracking-tight">
+              <h2 className="font-editorial text-[1.85rem] sm:text-4xl lg:text-[2.75rem] text-[#1C1917] m-0 font-semibold tracking-tight leading-[1.12]">
                 The Signature Silhouette Edit
               </h2>
             </div>
@@ -601,7 +601,7 @@ export default function Homepage() {
               <span className="font-display text-[10px] font-bold tracking-[0.28em] text-neutral-400 uppercase block">
                 Atelier Taxonomy · 5 Core Disciplines
               </span>
-              <h2 className="font-serif text-3xl sm:text-5xl text-neutral-900 m-0 font-normal tracking-tight">
+              <h2 className="font-editorial text-[1.85rem] sm:text-4xl lg:text-[2.75rem] text-[#1C1917] m-0 font-semibold tracking-tight leading-[1.12]">
                 Curated Collections
               </h2>
             </div>
@@ -746,7 +746,7 @@ export default function Homepage() {
             <span className="font-display text-[10px] font-bold tracking-[0.28em] text-neutral-400 uppercase block">
               Architectural Breakdown
             </span>
-            <h2 className="font-serif text-3xl sm:text-5xl text-neutral-900 m-0 font-normal tracking-tight">
+            <h2 className="font-editorial text-[1.85rem] sm:text-4xl lg:text-[2.75rem] text-[#1C1917] m-0 font-semibold tracking-tight leading-[1.12]">
               Anatomy Of An Heirloom
             </h2>
             <p className="font-body text-sm sm:text-base text-neutral-500 m-0 leading-relaxed">
@@ -866,7 +866,7 @@ export default function Homepage() {
       <section
         id="editorial"
         ref={editorialRef}
-        className="py-24 sm:py-32 bg-[#0E0F12] text-white overflow-hidden relative"
+        className="py-24 sm:py-32 bg-[#141210] text-[#FAF8F5] overflow-hidden relative"
         aria-label="Editorial Manifesto"
       >
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_20%,rgba(255,255,255,0.06),transparent_70%)] pointer-events-none" />
@@ -875,10 +875,10 @@ export default function Homepage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
             {/* Left Column: Quiet Luxury Manifesto */}
             <div className="lg:col-span-7 space-y-6 sm:space-y-8">
-              <span className="font-display text-[10px] font-bold tracking-[0.3em] uppercase text-neutral-400 block">
+              <span className="font-display text-[10px] font-bold tracking-[0.3em] uppercase text-[#B8AFA3] block">
                 The Atelier Manifesto
               </span>
-              <h2 className="font-serif font-normal text-3xl sm:text-5xl lg:text-6xl tracking-tight text-white leading-[1.1] m-0">
+              <h2 className="font-editorial font-semibold text-[1.85rem] sm:text-4xl lg:text-[3.1rem] tracking-tight text-white leading-[1.12] m-0">
                 &ldquo;We design for the woman who enters a room and alters its gravity.&rdquo;
               </h2>
               <p className="font-body text-base sm:text-lg leading-relaxed text-neutral-300 max-w-xl m-0">
@@ -967,7 +967,7 @@ export default function Homepage() {
               <span className="font-display text-[10px] font-bold tracking-[0.28em] text-neutral-400 uppercase block">
                 Verified Atelier Voices
               </span>
-              <h2 className="font-serif text-3xl sm:text-5xl text-neutral-900 m-0 font-normal tracking-tight">
+              <h2 className="font-editorial text-[1.85rem] sm:text-4xl lg:text-[2.75rem] text-[#1C1917] m-0 font-semibold tracking-tight leading-[1.12]">
                 Patron Impressions
               </h2>
             </div>
@@ -1030,7 +1030,7 @@ export default function Homepage() {
           <span className="font-display text-[10px] font-bold tracking-[0.3em] uppercase text-neutral-400 block">
             Private Access
           </span>
-          <h2 className="font-serif text-3xl sm:text-5xl text-neutral-900 m-0 font-normal">
+          <h2 className="font-editorial text-[1.85rem] sm:text-4xl lg:text-[2.75rem] text-[#1C1917] m-0 font-semibold tracking-tight leading-[1.12]">
             Join The Atelier Circle
           </h2>
           <p className="font-body text-base text-neutral-600 max-w-xl mx-auto m-0 leading-relaxed">

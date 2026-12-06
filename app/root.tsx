@@ -87,7 +87,7 @@ export function links() {
     },
     {
       rel: 'stylesheet',
-      href: 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,300..700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Space+Grotesk:wght@400;500;600;700&display=swap',
+      href: 'https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Syne:wght@500;600;700;800&display=swap',
     },
     {rel: 'icon', type: 'image/svg+xml', href: favicon},
     {rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png'},
@@ -226,16 +226,16 @@ export function Layout({children}: {children?: React.ReactNode}) {
               }
               html {
                 background-color: #ffffff;
-                color: #111827;
+                color: #1C1917;
                 margin: 0;
                 padding: 0;
-                font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
                 -webkit-font-smoothing: antialiased;
                 -webkit-text-size-adjust: 100%;
               }
               body {
                 background-color: #ffffff;
-                color: #111827;
+                color: #1C1917;
                 margin: 0;
                 padding: 0;
                 overflow-x: hidden;
@@ -248,13 +248,11 @@ export function Layout({children}: {children?: React.ReactNode}) {
                 pointer-events: auto !important;
               }
               a {
-                text-decoration: none !important;
-                cursor: pointer !important;
+                text-decoration: none;
+                cursor: pointer;
               }
               ul, ol, menu {
-                list-style: none !important;
-                margin: 0 !important;
-                padding: 0 !important;
+                list-style: none;
               }
               /* Strictly hide all unexpanded drawers on frame 1 */
               [hidden] {

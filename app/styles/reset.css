@@ -1,145 +1,80 @@
-body {
-  font-family:
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    Roboto,
-    Oxygen,
-    Ubuntu,
-    Cantarell,
-    'Open Sans',
-    'Helvetica Neue',
-    sans-serif;
-  margin: 0;
-  padding: 0;
-}
-
-h1,
-h2,
-p {
-  margin: 0;
-  padding: 0;
-}
-
-h1 {
-  font-size: 1.6rem;
-  font-weight: 700;
-  line-height: 1.4;
-  margin-bottom: 2rem;
-  margin-top: 2rem;
-}
-
-h2 {
-  font-size: 1.2rem;
-  font-weight: 700;
-  line-height: 1.4;
-  margin-bottom: 1rem;
-}
-
-h4 {
-  margin-top: 0.5rem;
-  margin-bottom: 0.5rem;
-}
-
-h5 {
-  margin-bottom: 1rem;
-  margin-top: 0.5rem;
-}
-
-p {
-  font-size: 1rem;
-  line-height: 1.4;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-a:hover {
-  text-decoration: none;
-  cursor: pointer;
-}
-
-hr {
-  border-bottom: none;
-  border-top: 1px solid var(--color-stone, #E5E7EB);
-  margin: 0;
-}
-
-pre {
-  white-space: pre-wrap;
-}
-
-body {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-}
-
-body > main {
-  margin: 0;
-  flex: 1;
-}
-
-button {
-  font-family: inherit;
-  cursor: pointer;
-}
-
-section {
-  padding: 1rem 0;
-  @media (min-width: 768px) {
-    padding: 2rem 0;
+@layer base {
+  body {
+    font-family: var(--font-body, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
   }
-}
 
-fieldset {
-  display: flex;
-  flex-direction: column;
-  margin-bottom: 0.5rem;
-  padding: 1rem;
-}
-
-form {
-  max-width: 100%;
-  @media (min-width: 768px) {
-    max-width: 400px;
+  body > main {
+    margin: 0;
+    flex: 1;
   }
-}
 
-input {
-  border-radius: 4px;
-  border: 1px solid #000;
-  font-size: 1rem;
-  margin-bottom: 0.5rem;
-  margin-top: 0.25rem;
-  padding: 0.5rem;
-}
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  p {
+    margin: 0;
+    padding: 0;
+  }
 
-legend {
-  font-weight: 600;
-  margin-bottom: 0.5rem;
-}
+  a {
+    text-decoration: none;
+  }
 
-ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
+  a:hover {
+    text-decoration: none;
+    cursor: pointer;
+  }
 
-li {
-  margin-bottom: 0.5rem;
-}
+  hr {
+    border-bottom: none;
+    border-top: 1px solid var(--color-stone, #E7E0D6);
+    margin: 0;
+  }
 
-dl {
-  margin: 0.5rem 0;
-}
+  pre {
+    white-space: pre-wrap;
+  }
 
-code {
-  background: #ddd;
-  border-radius: 4px;
-  font-family: monospace;
-  padding: 0.25rem;
+  button {
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  fieldset {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 0.5rem;
+    padding: 1rem;
+  }
+
+  legend {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+  }
+
+  ul,
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  dl {
+    margin: 0.5rem 0;
+  }
+
+  code {
+    background: #f3efe8;
+    border-radius: 4px;
+    font-family: monospace;
+    padding: 0.15rem 0.35rem;
+  }
 }

@@ -109,7 +109,7 @@ function CartEmpty({
         to="/collections/all"
         onClick={close}
         prefetch="viewport"
-        className="inline-flex items-center justify-center px-6 py-3 bg-[var(--color-ink)] text-[var(--color-ivory)] font-display text-xs font-semibold tracking-widest uppercase hover:bg-[var(--color-ink)]/90 transition-colors no-underline"
+        className="crush-btn crush-btn-primary"
       >
         Shop New Arrivals →
       </Link>

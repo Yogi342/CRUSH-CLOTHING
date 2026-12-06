@@ -1,16 +1,17 @@
 :root {
-  --color-ink: #111827;
-  --color-ivory: #FFFFFF;
-  --color-stone: #E5E7EB;
-  --color-stone-light: #F9FAFB;
-  --color-stone-dark: #9CA3AF;
-  --color-dark: #111827;
+  --color-ink: #1C1917;
+  --color-ivory: #FAF8F5;
+  --color-stone: #E7E0D6;
+  --color-stone-light: #F5F1EB;
+  --color-stone-dark: #78716C;
+  --color-accent: #8C6D46;
+  --color-dark: #141210;
   --color-light: #FFFFFF;
 
-  --font-display: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-serif: 'Playfair Display', Georgia, serif;
-  --font-editorial: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
-  --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Outfit', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Outfit', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-editorial: 'Syne', 'Outfit', sans-serif;
+  --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
   --aside-width: 440px;
   --cart-aside-summary-height-with-discount: 300px;
@@ -21,26 +22,39 @@
   --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-body {
-  background-color: var(--color-ivory);
-  color: var(--color-ink);
-  font-family: var(--font-body);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  visibility: visible !important;
-  opacity: 1 !important;
+@layer base {
+  body {
+    background-color: #ffffff;
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+
+  h1, h2 {
+    font-family: var(--font-editorial);
+    letter-spacing: -0.025em;
+  }
+
+  h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+
+  img {
+    border-radius: 4px;
+  }
 }
 
-h1, h2, h3, h4, h5, h6, .font-display {
+.font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.02em;
 }
-
-img { border-radius: 4px; }
 
 /* ========================================================
- * CRUSH CLOTHING — SILKY SMOOTH LUXURY BUTTON SYSTEM
- * Hardware-accelerated feedback, zero jitter, zero layout displacement
+ * CRUSH CLOTHING — ATELIER LUXURY BUTTON SYSTEM
+ * Distinct Primary / Secondary / Champagne / Light surfaces
  * ======================================================== */
 button, input[type="submit"], a.btn, [role="button"], .crush-btn {
   transition: background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -53,7 +67,7 @@ button, input[type="submit"], a.btn, [role="button"], .crush-btn {
 }
 
 button:active:not(:disabled), input[type="submit"]:active:not(:disabled), .crush-btn:active {
-  transform: scale(0.975);
+  transform: scale(0.98);
   transition: transform 90ms ease-out;
 }
 
@@ -63,14 +77,14 @@ button:active:not(:disabled), input[type="submit"]:active:not(:disabled), .crush
               box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .crush-hover-lift:hover {
-  box-shadow: 0 8px 24px rgba(17, 17, 17, 0.16);
+  box-shadow: 0 8px 24px rgba(28, 25, 23, 0.16);
 }
 
-/* Ensure all primary dark buttons transition cleanly to rich charcoal + soft shadow */
+/* Ensure dark Tailwind CTA buttons keep crisp contrast on hover */
 button.bg-neutral-900:not(:disabled):hover,
 a.bg-neutral-900:not(:disabled):hover {
-  background-color: #262626 !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18) !important;
+  background-color: #292524 !important;
+  box-shadow: 0 8px 22px rgba(28, 25, 23, 0.18) !important;
 }
 
 /* Luxury Atelier Button Base */
@@ -79,9 +93,9 @@ a.bg-neutral-900:not(:disabled):hover {
   align-items: center;
   justify-content: center;
   font-family: var(--font-display);
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   font-weight: 600;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   text-decoration: none !important;
   cursor: pointer;
@@ -94,86 +108,105 @@ a.bg-neutral-900:not(:disabled):hover {
   transition: all 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Primary Ink Black Button */
+/* Primary Espresso-Ink CTA Button */
 .crush-btn-primary {
-  background-color: #111827 !important;
-  color: #ffffff !important;
-  border: 1.5px solid #111827 !important;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  background-color: #1C1917 !important;
+  color: #FFFFFF !important;
+  border: 1.5px solid #1C1917 !important;
+  box-shadow: 0 4px 16px rgba(28, 25, 23, 0.14);
 }
 .crush-btn-primary,
 .crush-btn-primary * {
-  color: #ffffff !important;
+  color: #FFFFFF !important;
 }
 .crush-btn-primary:hover,
 .crush-btn-primary:focus-visible {
-  background-color: #262626 !important;
-  color: #ffffff !important;
-  border-color: #262626 !important;
-  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.22) !important;
+  background-color: #322C28 !important;
+  color: #FFFFFF !important;
+  border-color: #322C28 !important;
+  box-shadow: 0 10px 26px rgba(28, 25, 23, 0.22) !important;
 }
 
-/* Secondary Outline Button (Inverts smoothly on hover) */
+/* Secondary Warm Ivory Outline Button (Crisp editorial contrast, inverts smoothly on hover) */
 .crush-btn-secondary {
-  background-color: transparent !important;
-  color: #111827 !important;
-  border: 1.5px solid #111827 !important;
+  background-color: #FAF8F5 !important;
+  color: #1C1917 !important;
+  border: 1.5px solid #C8BFB3 !important;
+  box-shadow: 0 2px 8px rgba(28, 25, 23, 0.04);
 }
 .crush-btn-secondary,
 .crush-btn-secondary * {
-  color: #111827 !important;
+  color: #1C1917 !important;
   transition: color 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .crush-btn-secondary:hover,
 .crush-btn-secondary:focus-visible {
-  background-color: #111827 !important;
-  border-color: #111827 !important;
-  box-shadow: 0 6px 20px rgba(17, 17, 17, 0.16) !important;
+  background-color: #1C1917 !important;
+  border-color: #1C1917 !important;
+  box-shadow: 0 6px 20px rgba(28, 25, 23, 0.16) !important;
 }
 .crush-btn-secondary:hover,
 .crush-btn-secondary:hover * {
-  color: #ffffff !important;
+  color: #FFFFFF !important;
+}
+
+/* Warm Champagne Atelier Accent Button */
+.crush-btn-champagne {
+  background-color: #EFE7DB !important;
+  color: #1C1917 !important;
+  border: 1.5px solid #D9CBB7 !important;
+  box-shadow: 0 2px 10px rgba(140, 109, 70, 0.08);
+}
+.crush-btn-champagne,
+.crush-btn-champagne * {
+  color: #1C1917 !important;
+}
+.crush-btn-champagne:hover,
+.crush-btn-champagne:focus-visible {
+  background-color: #E4D7C4 !important;
+  border-color: #B7A287 !important;
+  box-shadow: 0 6px 18px rgba(140, 109, 70, 0.16) !important;
 }
 
 /* Primary Light Ivory Button (For dark editorial surfaces) */
 .crush-btn-light-primary {
-  background-color: #ffffff !important;
-  color: #111827 !important;
-  border: 1.5px solid #ffffff !important;
+  background-color: #FAF8F5 !important;
+  color: #1C1917 !important;
+  border: 1.5px solid #FAF8F5 !important;
   box-shadow: 0 4px 14px rgba(255, 255, 255, 0.12);
 }
 .crush-btn-light-primary,
 .crush-btn-light-primary * {
-  color: #111827 !important;
+  color: #1C1917 !important;
 }
 .crush-btn-light-primary:hover,
 .crush-btn-light-primary:focus-visible {
-  background-color: #f3f4f6 !important;
-  color: #000000 !important;
-  border-color: #f3f4f6 !important;
+  background-color: #FFFFFF !important;
+  color: #141210 !important;
+  border-color: #FFFFFF !important;
   box-shadow: 0 8px 28px rgba(255, 255, 255, 0.25) !important;
 }
 
 /* Secondary Light Outline Button */
 .crush-btn-light-secondary {
-  background-color: transparent !important;
-  color: #ffffff !important;
-  border: 1.5px solid rgba(255, 255, 255, 0.75) !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  color: #FAF8F5 !important;
+  border: 1.5px solid rgba(250, 248, 245, 0.7) !important;
 }
 .crush-btn-light-secondary,
 .crush-btn-light-secondary * {
-  color: #ffffff !important;
+  color: #FAF8F5 !important;
   transition: color 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .crush-btn-light-secondary:hover,
 .crush-btn-light-secondary:focus-visible {
-  background-color: #ffffff !important;
-  border-color: #ffffff !important;
+  background-color: #FAF8F5 !important;
+  border-color: #FAF8F5 !important;
   box-shadow: 0 6px 20px rgba(255, 255, 255, 0.2) !important;
 }
 .crush-btn-light-secondary:hover,
 .crush-btn-light-secondary:hover * {
-  color: #111827 !important;
+  color: #1C1917 !important;
 }
 
 /* Silky Group Hover Micro-Arrow Animation */
@@ -359,16 +392,18 @@ aside main {
   margin: 0;
 }
 
-aside p {
-  margin: 0 0 0.25rem;
-}
+@layer base {
+  aside p {
+    margin: 0 0 0.25rem;
+  }
 
-aside p:last-child {
-  margin: 0;
-}
+  aside p:last-child {
+    margin: 0;
+  }
 
-aside li {
-  margin-bottom: 0.125rem;
+  aside li {
+    margin-bottom: 0.125rem;
+  }
 }
 
 .sr-only {
@@ -978,13 +1013,19 @@ button.reset:hover:not(:has(> *)) {
 }
 
 
-/* High Fashion Editorial Typography */
+/* Contemporary Architectural Typography matching CRUSH Logo */
 .font-serif {
-  font-family: var(--font-serif), 'Playfair Display', Georgia, serif;
+  font-family: var(--font-serif);
+}
+
+h1.font-serif,
+h2.font-serif {
+  font-family: var(--font-editorial);
+  letter-spacing: -0.025em;
 }
 
 .font-editorial {
-  font-family: var(--font-editorial), 'Cormorant Garamond', Georgia, serif;
+  font-family: var(--font-editorial);
 }
 
 

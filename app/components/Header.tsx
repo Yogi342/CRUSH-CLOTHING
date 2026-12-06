@@ -125,21 +125,20 @@ export function Header({
         <div
           role="region"
           aria-label="Atelier Promotion"
-          className="bg-black text-white py-2 px-4 text-center text-[10px] sm:text-[11px] font-medium tracking-[0.24em] uppercase relative flex items-center justify-between z-50 border-b border-neutral-900"
-          style={{backgroundColor: '#000000', color: '#ffffff'}}
+          className="bg-[#141210] text-[#FAF8F5] py-2 px-3 sm:px-4 text-center text-[9px] sm:text-[11px] font-medium tracking-[0.12em] sm:tracking-[0.22em] uppercase relative flex items-center justify-between z-50 border-b border-white/10"
         >
           {/* Subtle Accent Tag */}
-          <div className="hidden md:flex items-center gap-2 shrink-0 opacity-80 pl-2">
+          <div className="hidden md:flex items-center gap-2 shrink-0 opacity-85 pl-2">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            <span className="text-[9px] font-display tracking-widest uppercase text-neutral-300">
+            <span className="text-[10px] font-display tracking-widest uppercase text-[#D6CEC2]">
               SS 2026
             </span>
           </div>
 
           {/* Centered Calm Luxury Banner */}
-          <div className="flex-1 text-center font-display text-[10px] sm:text-[11px] tracking-[0.22em] uppercase text-neutral-200">
-            <span>COMPLIMENTARY SHIPPING ON ORDERS OVER $150</span>
-            <span className="mx-3 text-neutral-500">·</span>
+          <div className="flex-1 text-center font-display text-[9px] sm:text-[11px] tracking-[0.12em] sm:tracking-[0.2em] uppercase text-[#EFEAE2] leading-snug">
+            <span>COMPLIMENTARY SHIPPING OVER $150</span>
+            <span className="mx-2 sm:mx-3 text-neutral-500">·</span>
             <span>30-DAY ATELIER RETURNS</span>
           </div>
 
@@ -148,7 +147,7 @@ export function Header({
             type="button"
             onClick={() => setAnnouncementDismissed(true)}
             aria-label="Dismiss announcement"
-            className="text-neutral-400 hover:text-white transition-opacity text-xs pr-1 cursor-pointer shrink-0"
+            className="text-[#B8AFA3] hover:text-white transition-opacity text-xs pl-2 pr-1 cursor-pointer shrink-0 bg-transparent border-0"
           >
             ✕
           </button>
@@ -160,17 +159,17 @@ export function Header({
          ======================================================== */}
       <header
         className={`crush-header max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between transition-all duration-300 ${
-          isScrolled ? 'h-16' : 'h-20'
+          isScrolled ? 'h-14 sm:h-16' : 'h-16 sm:h-20'
         }`}
       >
         {/* Left: Mobile Toggle (on < md) + Bespoke Fit link (on >= md) */}
         <div className="flex items-center gap-3 sm:gap-4 flex-1 justify-start">
           <HeaderMenuMobileToggle />
-          <div className="hidden md:flex items-center gap-2 text-neutral-500 font-display text-[11px] font-medium tracking-[0.2em] uppercase">
+          <div className="hidden md:flex items-center gap-2 text-neutral-600 font-display text-[11px] font-medium tracking-[0.18em] uppercase">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
             <Link
               to="/products/frill-tie-shoulder-mini-dress?openSizeAdvisor=true"
-              className="hover:text-black transition-colors no-underline text-neutral-600 hover:underline underline-offset-4"
+              className="hover:text-[#1C1917] transition-colors no-underline text-neutral-600 hover:underline underline-offset-4"
             >
               Atelier Fit Advisor
             </Link>
@@ -183,7 +182,7 @@ export function Header({
             prefetch="intent"
             to="/"
             end
-            className="group inline-flex items-center justify-center no-underline text-neutral-900 focus-visible:outline-2 focus-visible:outline-neutral-900 transition-transform active:scale-95"
+            className="group inline-flex items-center justify-center no-underline text-[#1C1917] focus-visible:outline-2 focus-visible:outline-[#1C1917] transition-transform active:scale-95"
             aria-label="CRUSH CLOTHING — Atelier Home"
           >
             <img
@@ -191,8 +190,8 @@ export function Header({
               alt="CRUSH CLOTHING"
               className={`w-auto object-contain transition-all duration-300 ${
                 isScrolled
-                  ? 'h-7 sm:h-8'
-                  : 'h-8 sm:h-11'
+                  ? 'h-6 sm:h-8'
+                  : 'h-7 sm:h-10'
               }`}
               loading="eager"
             />
@@ -246,10 +245,9 @@ export function Header({
       </header>
 
       {/* ========================================================
-          TIER 2: DEDICATED PROMINENT LUXURY CATEGORY NAVBAR
-          Always visible across all viewports (touch-swipeable on mobile, centered on desktop)
+          TIER 2: DEDICATED PROMINENT LUXURY CATEGORY NAVBAR (Desktop only; mobile uses Hamburger drawer)
          ======================================================== */}
-      <div className="border-t border-neutral-100 bg-white/95 backdrop-blur-md">
+      <div className="hidden md:block border-t border-[#EAE4DB] bg-white/95 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <nav
             className="flex items-center justify-start md:justify-center gap-5 sm:gap-7 lg:gap-9 xl:gap-11 py-2.5 overflow-x-auto no-scrollbar scroll-smooth whitespace-nowrap"
@@ -349,7 +347,7 @@ export function Header({
               <div className="pt-2">
                 <Link
                   to="/products/frill-tie-shoulder-mini-dress?openSizeAdvisor=true"
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-neutral-900 text-white font-display text-[11px] font-semibold tracking-wider uppercase no-underline hover:bg-neutral-800 transition-colors shadow-xs"
+                  className="crush-btn crush-btn-primary !py-2.5 !px-5 !text-[11px]"
                 >
                   <span>Interactive Size Advisor →</span>
                 </Link>
@@ -447,7 +445,7 @@ export function Header({
               <div className="pt-2">
                 <Link
                   to="/collections/sets"
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-neutral-900 text-white font-display text-[11px] font-semibold tracking-wider uppercase no-underline hover:bg-neutral-800 transition-colors shadow-xs"
+                  className="crush-btn crush-btn-primary !py-2.5 !px-5 !text-[11px]"
                 >
                   <span>Explore Co-ords Capsule →</span>
                 </Link>
@@ -954,7 +952,7 @@ function CartBadge({count}: {count: number}) {
   return (
     <button
       type="button"
-      className="inline-flex items-center gap-1.5 sm:gap-2.5 px-3 py-1.5 sm:px-4 sm:py-2 bg-neutral-900 hover:bg-neutral-800 hover:shadow-md text-white rounded-full cursor-pointer shadow-xs transition-all duration-200 active:scale-95 group"
+      className="inline-flex items-center gap-1.5 sm:gap-2.5 px-3 py-1.5 sm:px-4 sm:py-2 bg-[#1C1917] hover:bg-[#322C28] hover:shadow-md text-white rounded-full cursor-pointer shadow-xs transition-all duration-200 active:scale-95 group border border-[#1C1917]"
       onClick={(e) => {
         e.preventDefault();
         open('cart');

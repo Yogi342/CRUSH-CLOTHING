@@ -83,12 +83,12 @@ export function Footer({
 
   return (
     <footer
-      className="crush-footer bg-[var(--color-ink)] text-[var(--color-ivory)] border-t border-[var(--color-ink)] mt-24 relative overflow-hidden"
+      className="crush-footer bg-[#141210] text-[#FAF8F5] border-t border-[#141210] mt-20 sm:mt-24 relative overflow-hidden"
       role="contentinfo"
       aria-label="Site Footer"
     >
       {/* 1. Atelier Top Status Bar with Live Clock & Back-to-Top */}
-      <div className="border-b border-[var(--color-ivory)]/15 py-4 bg-[var(--color-ink)]">
+      <div className="border-b border-[#FAF8F5]/15 py-4 bg-[#141210]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
@@ -236,7 +236,7 @@ export function Footer({
               Receive private drop notifications, seasonal lookbooks, and invitation-only previews directly to your inbox.
             </p>
 
-            <form onSubmit={handleSubscribe} className="space-y-4 pt-2" noValidate>
+            <form onSubmit={handleSubscribe} className="space-y-4 pt-2 max-w-md w-full" noValidate>
               <div className="flex items-center border border-[var(--color-ivory)]/30 focus-within:border-[var(--color-ivory)] transition-colors p-1 bg-[var(--color-ivory)]/5">
                 <label htmlFor="newsletter-email" className="sr-only">
                   Email address
