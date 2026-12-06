@@ -156,7 +156,7 @@ export default function CollectionAll() {
       </div>
 
       {/* Multi-Facet Filter and Sort Toolbar */}
-      <div className="border-b border-[var(--color-stone)] bg-[var(--color-stone-light)]/40 sticky top-18 z-30 backdrop-blur-xs">
+      <div className="border-b border-[var(--color-stone)] bg-white/95 sticky top-14 md:top-[104px] z-20 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 space-y-3">
           {/* Row 1: Category Filter Pills */}
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -173,7 +173,7 @@ export default function CollectionAll() {
                   key={cat.id}
                   type="button"
                   onClick={() => updateParam('category', cat.id)}
-                  className={`px-4 py-1.5 rounded-full font-display text-xs tracking-wider uppercase border transition-all cursor-pointer ${
+                  className={`shrink-0 min-h-[38px] px-4 py-1.5 rounded-full font-display text-xs tracking-wider uppercase border transition-all cursor-pointer ${
                     categoryFilter === cat.id
                       ? 'bg-[var(--color-ink)] text-[var(--color-ivory)] border-[var(--color-ink)] font-semibold shadow-xs'
                       : 'bg-transparent text-[var(--color-ink)] border-[var(--color-stone)] hover:border-black hover:bg-neutral-900 hover:text-white hover:shadow-xs active:scale-95'
@@ -222,7 +222,7 @@ export default function CollectionAll() {
                   key={tier.id}
                   type="button"
                   onClick={() => updateParam('price', tier.id)}
-                  className={`px-3 py-1 rounded-full font-display text-[11px] tracking-wider uppercase border transition-all cursor-pointer ${
+                  className={`shrink-0 min-h-[34px] px-3 py-1 rounded-full font-display text-[11px] tracking-wider uppercase border transition-all cursor-pointer ${
                     priceFilter === tier.id
                       ? 'bg-[var(--color-ink)] text-[var(--color-ivory)] border-[var(--color-ink)] font-semibold'
                       : 'bg-white/30 text-[var(--color-ink)]/80 border-[var(--color-stone)] hover:border-black hover:bg-neutral-900 hover:text-white hover:shadow-xs active:scale-95'

@@ -89,7 +89,7 @@ export function Footer({
 
   return (
     <footer
-      className="crush-footer bg-[#141210] text-[#FAF8F5] border-t border-[#141210] mt-20 sm:mt-24 relative overflow-hidden"
+      className="crush-footer bg-[#141210] text-[#FAF8F5] border-t border-[#141210] mt-20 sm:mt-24 pb-20 md:pb-0 relative overflow-hidden"
       role="contentinfo"
       aria-label="Site Footer"
     >

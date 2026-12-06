@@ -452,6 +452,28 @@ export default function ProductPage() {
               </button>
             </div>
 
+            {/* Mobile Swipe Dot Indicators */}
+            {images.length > 1 && (
+              <div
+                className="flex lg:hidden items-center justify-center gap-2 pt-1"
+                aria-label="Gallery slide indicators"
+              >
+                {images.map((_: unknown, idx: number) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setActiveImageIndex(idx)}
+                    aria-label={`View slide ${idx + 1}`}
+                    className={`h-2 rounded-full transition-all border-0 p-0 cursor-pointer ${
+                      activeImageIndex === idx
+                        ? 'w-6 bg-[#1C1917]'
+                        : 'w-2 bg-neutral-300 hover:bg-neutral-500'
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
+
             {/* Editorial Thumbnail Strip */}
             {images.length > 1 && (
               <div className="space-y-1.5">
@@ -547,28 +569,28 @@ export default function ProductPage() {
             )}
 
             {/* Atelier Key Highlights Strip */}
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5 pt-1">
-              <div className="p-3.5 bg-neutral-50 rounded-2xl border border-neutral-100 text-center">
-                <span className="font-display text-[10px] font-bold tracking-[0.16em] uppercase text-neutral-900 block">
+            <div className="grid grid-cols-3 gap-2 sm:gap-3.5 pt-1">
+              <div className="p-2.5 sm:p-3.5 bg-[#FAF8F5] rounded-2xl border border-[#E7E0D6] text-center">
+                <span className="font-display text-[9px] sm:text-[10px] font-bold tracking-[0.1em] sm:tracking-[0.16em] uppercase text-[#1C1917] block">
                   100% Cotton
                 </span>
-                <span className="font-body text-[10px] text-neutral-500 mt-0.5 block">
+                <span className="font-body text-[10px] text-[#78716C] mt-0.5 block">
                   Crisp breathable weave
                 </span>
               </div>
-              <div className="p-3.5 bg-neutral-50 rounded-2xl border border-neutral-100 text-center">
-                <span className="font-display text-[10px] font-bold tracking-[0.16em] uppercase text-neutral-900 block">
+              <div className="p-2.5 sm:p-3.5 bg-[#FAF8F5] rounded-2xl border border-[#E7E0D6] text-center">
+                <span className="font-display text-[9px] sm:text-[10px] font-bold tracking-[0.1em] sm:tracking-[0.16em] uppercase text-[#1C1917] block">
                   Adjustable Ties
                 </span>
-                <span className="font-body text-[10px] text-neutral-500 mt-0.5 block">
+                <span className="font-body text-[10px] text-[#78716C] mt-0.5 block">
                   Custom shoulder drop
                 </span>
               </div>
-              <div className="p-3.5 bg-neutral-50 rounded-2xl border border-neutral-100 text-center">
-                <span className="font-display text-[10px] font-bold tracking-[0.16em] uppercase text-neutral-900 block">
+              <div className="p-2.5 sm:p-3.5 bg-[#FAF8F5] rounded-2xl border border-[#E7E0D6] text-center">
+                <span className="font-display text-[9px] sm:text-[10px] font-bold tracking-[0.1em] sm:tracking-[0.16em] uppercase text-[#1C1917] block">
                   A-Line Cut
                 </span>
-                <span className="font-body text-[10px] text-neutral-500 mt-0.5 block">
+                <span className="font-body text-[10px] text-[#78716C] mt-0.5 block">
                   Fluid mini length
                 </span>
               </div>
@@ -1447,7 +1469,7 @@ export default function ProductPage() {
           STICKY QUICK-ADD FLOATING BAR
          ======================================================== */}
       <div
-        className={`fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xl border-t border-neutral-200/80 py-2.5 sm:py-3 px-3 sm:px-8 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        className={`fixed bottom-0 inset-x-0 z-50 bg-white/95 backdrop-blur-xl border-t border-[#E7E0D6] py-2.5 sm:py-3 px-3 sm:px-8 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           isStickyVisible
             ? 'translate-y-0 opacity-100'
             : 'translate-y-full opacity-0 pointer-events-none'

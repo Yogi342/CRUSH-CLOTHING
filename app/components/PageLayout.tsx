@@ -9,6 +9,7 @@ import {Aside} from '~/components/Aside';
 import {Footer} from '~/components/Footer';
 import {Header, HeaderMenu} from '~/components/Header';
 import {CartMain} from '~/components/CartMain';
+import {MobileBottomNav} from '~/components/MobileBottomNav';
 import {
   SEARCH_ENDPOINT,
   SearchFormPredictive,
@@ -58,6 +59,11 @@ export function PageLayout({
         footer={footer}
         header={header}
         publicStoreDomain={publicStoreDomain}
+      />
+      <MobileBottomNav
+        cart={cart}
+        isLoggedIn={isLoggedIn}
+        customerName={customerName}
       />
     </Aside.Provider>
   );

@@ -117,7 +117,7 @@ function CartLineQuantity({line}: {line: CartLine}) {
             disabled={quantity <= 1 || !!isOptimistic}
             name="decrease-quantity"
             value={prevQuantity}
-            className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold text-neutral-700 hover:bg-neutral-900 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-neutral-700 cursor-pointer disabled:cursor-not-allowed transition-colors"
+            className="w-9 h-9 sm:w-7 sm:h-7 rounded-full flex items-center justify-center text-sm sm:text-xs font-semibold text-neutral-700 hover:bg-[#1C1917] hover:text-white disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-neutral-700 cursor-pointer disabled:cursor-not-allowed transition-colors"
           >
             <span>&#8722;</span>
           </button>
@@ -131,7 +131,7 @@ function CartLineQuantity({line}: {line: CartLine}) {
             name="increase-quantity"
             value={nextQuantity}
             disabled={!!isOptimistic}
-            className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold text-neutral-700 hover:bg-neutral-900 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-neutral-700 cursor-pointer disabled:cursor-not-allowed transition-colors"
+            className="w-9 h-9 sm:w-7 sm:h-7 rounded-full flex items-center justify-center text-sm sm:text-xs font-semibold text-neutral-700 hover:bg-[#1C1917] hover:text-white disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-neutral-700 cursor-pointer disabled:cursor-not-allowed transition-colors"
           >
             <span>&#43;</span>
           </button>
@@ -164,7 +164,7 @@ function CartLineRemoveButton({
       <button
         disabled={disabled}
         type="submit"
-        className="font-display text-[10px] tracking-wider uppercase text-neutral-400 hover:text-rose-600 cursor-pointer disabled:opacity-40 transition-colors bg-transparent border-0 p-0"
+        className="font-display text-[11px] tracking-wider uppercase text-neutral-500 hover:text-rose-600 cursor-pointer disabled:opacity-40 transition-colors bg-transparent border-0 py-2 px-2.5 min-h-[36px]"
       >
         Remove
       </button>

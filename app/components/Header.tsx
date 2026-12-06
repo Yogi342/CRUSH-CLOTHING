@@ -674,7 +674,29 @@ export function HeaderMenu({
   isLoggedIn?: Promise<boolean>;
   customerName?: string | null;
 }) {
-  const {close} = useAside();
+  const {close, open} = useAside();
+  const [mobileCurrency, setMobileCurrency] = useState('USD');
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('crush_currency');
+      if (saved) setMobileCurrency(saved);
+    } catch {}
+    const onCurrencyChange = (e: Event) => {
+      const detail = (e as CustomEvent<string>).detail;
+      if (detail) setMobileCurrency(detail);
+    };
+    window.addEventListener('crush:currency', onCurrencyChange);
+    return () => window.removeEventListener('crush:currency', onCurrencyChange);
+  }, []);
+
+  const handleSelectMobileCurrency = (code: string) => {
+    setMobileCurrency(code);
+    try {
+      localStorage.setItem('crush_currency', code);
+    } catch {}
+    window.dispatchEvent(new CustomEvent('crush:currency', {detail: code}));
+  };
 
   if (viewport === 'desktop') {
     return (
@@ -712,10 +734,38 @@ export function HeaderMenu({
   // Mobile Drawer Navigation
   return (
     <nav
-      className="crush-mobile-nav flex flex-col space-y-5 p-3.5 sm:p-5"
+      className="crush-mobile-nav flex flex-col space-y-5 p-3.5 sm:p-5 pb-8"
       role="navigation"
       aria-label="Mobile Navigation"
     >
+      {/* Quick Search Button inside Mobile Menu */}
+      <button
+        type="button"
+        onClick={() => open('search')}
+        className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-[#FAF8F5] border border-[#E7E0D6] text-left text-[#78716C] hover:border-[#1C1917] hover:text-[#1C1917] transition-colors cursor-pointer min-h-[46px]"
+        aria-label="Search store catalog"
+      >
+        <span className="flex items-center gap-2.5 text-xs font-body">
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            className="w-4 h-4 shrink-0"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <line x1="16" y1="16" x2="21" y2="21" />
+          </svg>
+          <span>Search dresses, sets, tops...</span>
+        </span>
+        <span className="font-display text-[10px] font-semibold uppercase tracking-widest text-[#1C1917]">
+          Find
+        </span>
+      </button>
+
       {/* Editorial Promo Card with High-Res Thumbnail */}
       <Link
         to="/collections/all"
@@ -879,17 +929,24 @@ export function HeaderMenu({
           Currency Preference
         </span>
         <div className="flex items-center gap-1.5 flex-wrap">
-          {['USD ($)', 'EUR (€)', 'GBP (£)', 'CAD ($)'].map((curr, idx) => (
-            <span
-              key={curr}
-              className={`px-2.5 py-1 rounded-full font-display text-[10px] uppercase font-semibold tracking-wider transition-colors ${
-                idx === 0
-                  ? 'bg-neutral-900 text-white'
-                  : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
+          {[
+            {code: 'USD', label: 'USD ($)'},
+            {code: 'EUR', label: 'EUR (€)'},
+            {code: 'GBP', label: 'GBP (£)'},
+            {code: 'CAD', label: 'CAD ($)'},
+          ].map((curr) => (
+            <button
+              key={curr.code}
+              type="button"
+              onClick={() => handleSelectMobileCurrency(curr.code)}
+              className={`px-3 py-1.5 min-h-[36px] rounded-full font-display text-[10px] uppercase font-semibold tracking-wider transition-colors cursor-pointer border ${
+                mobileCurrency === curr.code
+                  ? 'bg-[#1C1917] text-white border-[#1C1917]'
+                  : 'bg-[#FAF8F5] text-neutral-700 border-[#E7E0D6] hover:border-[#1C1917]'
               }`}
             >
-              {curr}
-            </span>
+              {curr.label}
+            </button>
           ))}
         </div>
       </div>
@@ -1009,6 +1066,28 @@ function CurrencySelector() {
   const [currency, setCurrency] = useState('USD');
   const [isOpen, setIsOpen] = useState(false);
 
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('crush_currency');
+      if (saved) setCurrency(saved);
+    } catch {}
+    const onCurrencyChange = (e: Event) => {
+      const detail = (e as CustomEvent<string>).detail;
+      if (detail) setCurrency(detail);
+    };
+    window.addEventListener('crush:currency', onCurrencyChange);
+    return () => window.removeEventListener('crush:currency', onCurrencyChange);
+  }, []);
+
+  const handleSelectCurrency = (code: string) => {
+    setCurrency(code);
+    setIsOpen(false);
+    try {
+      localStorage.setItem('crush_currency', code);
+    } catch {}
+    window.dispatchEvent(new CustomEvent('crush:currency', {detail: code}));
+  };
+
   const currencies = [
     {code: 'USD', symbol: '$', label: 'US Dollar'},
     {code: 'EUR', symbol: '€', label: 'Euro'},
@@ -1037,10 +1116,7 @@ function CurrencySelector() {
             <button
               key={c.code}
               type="button"
-              onClick={() => {
-                setCurrency(c.code);
-                setIsOpen(false);
-              }}
+              onClick={() => handleSelectCurrency(c.code)}
               className={`w-full text-left px-3.5 py-2 font-display text-xs flex items-center justify-between transition-colors cursor-pointer ${
                 currency === c.code
                   ? 'bg-neutral-900 text-white font-bold'

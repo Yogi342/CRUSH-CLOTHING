@@ -177,10 +177,10 @@ export default function CollectionHandle() {
       </div>
 
       {/* Filter and Sort Toolbar */}
-      <div className="border-b border-[var(--color-stone)] bg-[var(--color-stone-light)]/40 sticky top-18 z-30 backdrop-blur-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div className="border-b border-[var(--color-stone)] bg-white/95 sticky top-14 md:top-[104px] z-20 backdrop-blur-md">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
           {/* Category Filter Pills */}
-          <div className="flex items-center gap-2 overflow-x-auto py-1">
+          <div className="flex items-center gap-2 overflow-x-auto py-1 scrollbar-none max-w-full">
             {[
               {handle: 'all', label: 'All'},
               {handle: 'dresses', label: 'Dresses'},
@@ -191,10 +191,10 @@ export default function CollectionHandle() {
               <Link
                 key={cat.handle}
                 to={`/collections/${cat.handle}`}
-                className={`px-3.5 py-1 font-display text-xs tracking-wider uppercase no-underline transition-colors ${
+                className={`shrink-0 min-h-[36px] inline-flex items-center px-3.5 py-1.5 rounded-full font-display text-xs tracking-wider uppercase no-underline transition-colors border ${
                   handle === cat.handle
-                    ? 'bg-[var(--color-ink)] text-[var(--color-ivory)] font-semibold'
-                    : 'bg-transparent text-[var(--color-ink)] hover:bg-[var(--color-stone)]/50'
+                    ? 'bg-[#1C1917] text-white border-[#1C1917] font-semibold'
+                    : 'bg-[#FAF8F5] text-[#1C1917] border-[#E7E0D6] hover:border-[#1C1917]'
                 }`}
               >
                 {cat.label}

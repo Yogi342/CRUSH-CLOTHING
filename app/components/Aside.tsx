@@ -3,6 +3,7 @@ import {
   type ReactNode,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from 'react';
 import {useId} from 'react';
@@ -36,10 +37,16 @@ export function Aside({
   const {type: activeType, close} = useAside();
   const expanded = type === activeType;
   const id = useId();
+  const touchStartX = useRef<number | null>(null);
+  const touchEndX = useRef<number | null>(null);
+
   useEffect(() => {
     const abortController = new AbortController();
 
     if (expanded) {
+      const prevOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+
       document.addEventListener(
         'keydown',
         function handler(event: KeyboardEvent) {
@@ -49,9 +56,35 @@ export function Aside({
         },
         {signal: abortController.signal},
       );
+
+      return () => {
+        abortController.abort();
+        document.body.style.overflow = prevOverflow;
+      };
     }
     return () => abortController.abort();
   }, [close, expanded]);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX;
+    touchEndX.current = null;
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    touchEndX.current = e.touches[0].clientX;
+  };
+
+  const handleTouchEnd = () => {
+    if (touchStartX.current !== null && touchEndX.current !== null) {
+      const deltaX = touchEndX.current - touchStartX.current;
+      // Right-swipe gesture on slide-over drawer closes it smoothly on mobile
+      if (deltaX > 65) {
+        close();
+      }
+    }
+    touchStartX.current = null;
+    touchEndX.current = null;
+  };
 
   return (
     <div
@@ -62,7 +95,12 @@ export function Aside({
       aria-labelledby={id}
     >
       <button type="button" className="close-outside" onClick={close} aria-label="Close modal dialog" />
-      <aside>
+      <aside
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        className="pb-[env(safe-area-inset-bottom)]"
+      >
         <header className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-neutral-100 bg-white shrink-0">
           {type === 'mobile' ? (
             <div className="flex items-center">
