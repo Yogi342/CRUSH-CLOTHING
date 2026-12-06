@@ -1,5 +1,5 @@
 import {useState, useEffect, type FormEvent} from 'react';
-import {NavLink} from 'react-router';
+import {NavLink, useFetcher} from 'react-router';
 import type {FooterQuery, HeaderQuery} from 'storefrontapi.generated';
 
 interface FooterProps {
@@ -18,6 +18,7 @@ export function Footer({
   const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
   const [studioTime, setStudioTime] = useState('');
+  const newsletterFetcher = useFetcher<{success?: string; error?: string}>();
 
   // Live Atelier Time Indicator (US Eastern Time)
   useEffect(() => {
@@ -41,6 +42,18 @@ export function Footer({
     return () => clearInterval(interval);
   }, []);
 
+  useEffect(() => {
+    if (newsletterFetcher.state !== 'idle' || !newsletterFetcher.data) return;
+    if (newsletterFetcher.data.error) {
+      setStatus('error');
+      setErrorMessage(newsletterFetcher.data.error);
+    } else if (newsletterFetcher.data.success) {
+      setStatus('success');
+      setErrorMessage('');
+      setEmail('');
+    }
+  }, [newsletterFetcher.state, newsletterFetcher.data]);
+
   const handleSubscribe = (e: FormEvent) => {
     e.preventDefault();
     if (!email || !email.includes('@')) {
@@ -54,9 +67,12 @@ export function Footer({
       return;
     }
 
-    setStatus('success');
+    setStatus('idle');
     setErrorMessage('');
-    setEmail('');
+    newsletterFetcher.submit(
+      {intent: 'newsletter_subscribe', email},
+      {method: 'POST', action: '/account'},
+    );
   };
 
   const scrollToTop = () => {
@@ -236,9 +252,10 @@ export function Footer({
                 />
                 <button
                   type="submit"
-                  className="crush-btn crush-btn-light-primary px-5 py-2.5 shrink-0"
+                  disabled={newsletterFetcher.state !== 'idle'}
+                  className="crush-btn crush-btn-light-primary px-5 py-2.5 shrink-0 disabled:opacity-60"
                 >
-                  Join
+                  {newsletterFetcher.state !== 'idle' ? 'Joining...' : 'Join'}
                 </button>
               </div>
 

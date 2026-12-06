@@ -12,6 +12,7 @@ declare global {
     RESEND_API_KEY?: string;
     RESEND_FROM_EMAIL?: string;
     KLAVIYO_PRIVATE_KEY?: string;
+    KLAVIYO_LIST_ID?: string;
     SENDGRID_API_KEY?: string;
     SENDGRID_FROM_EMAIL?: string;
     BREVO_API_KEY?: string;

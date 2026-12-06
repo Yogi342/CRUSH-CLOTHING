@@ -7,7 +7,7 @@
 export interface PendingOtpData {
   email: string;
   code: string;
-  purpose: 'login' | 'signup';
+  purpose: 'login' | 'signup' | 'reset';
   firstName?: string;
   lastName?: string;
   password?: string;
@@ -26,9 +26,20 @@ export interface EmailDispatchResult {
 
 const OTP_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes
 const MAX_ATTEMPTS = 5;
-export const DEFAULT_KLAVIYO_KEY =
-  (typeof process !== 'undefined' ? process.env?.KLAVIYO_PRIVATE_KEY?.replace(/^["'\s]+|["'\s]+$/g, '') : null) ||
-  'pk_WuS8Ez_10054f8379777d875af5ee500891a23f90';
+const DEFAULT_KLAVIYO_LIST_ID = 'TyMJz9'; // Crush — Email Subscribers
+
+/**
+ * Resolve sanitized Klaviyo Private API key from Oxygen/Node environment
+ */
+export function getKlaviyoPrivateKey(env?: any): string {
+  const raw =
+    env?.KLAVIYO_PRIVATE_KEY ||
+    (typeof process !== 'undefined' ? process.env?.KLAVIYO_PRIVATE_KEY : null) ||
+    '';
+  return typeof raw === 'string'
+    ? raw.replace(/^["'\s]+|["'\s]+$/g, '').trim()
+    : '';
+}
 
 /**
  * Generate a cryptographically secure 6-digit numeric OTP (100000 - 999999)
@@ -47,7 +58,7 @@ export function generateOtpCode(): string {
  * Create a new PendingOtpData session object
  */
 export function createPendingOtp(
-  purpose: 'login' | 'signup',
+  purpose: 'login' | 'signup' | 'reset',
   email: string,
   extraData?: {
     firstName?: string;
@@ -116,11 +127,13 @@ export function verifyOtpCode(
 /**
  * Generate luxury branded HTML email body
  */
-function generateLuxuryOtpEmailHtml(code: string, purpose: 'login' | 'signup', firstName?: string): string {
+function generateLuxuryOtpEmailHtml(code: string, purpose: 'login' | 'signup' | 'reset', firstName?: string): string {
   const greeting = firstName ? `Hello ${firstName},` : 'Valued Client,';
   const actionText =
     purpose === 'signup'
       ? 'complete your CRUSH Atelier registration'
+      : purpose === 'reset'
+      ? 'verify your identity and reset your CRUSH password'
       : 'sign in to your CRUSH Client Portal';
 
   return `
@@ -232,27 +245,28 @@ export async function sendOtpEmailNotification(
   }
 
   // 2. KLAVIYO EVENTS API (https://a.klaviyo.com)
-  const rawKlaviyoKey =
-    env?.KLAVIYO_PRIVATE_KEY ||
-    (typeof process !== 'undefined' ? process.env?.KLAVIYO_PRIVATE_KEY : null) ||
-    DEFAULT_KLAVIYO_KEY;
-  const klaviyoKey =
-    typeof rawKlaviyoKey === 'string'
-      ? rawKlaviyoKey.replace(/^["'\s]+|["'\s]+$/g, '').trim()
-      : '';
+  const klaviyoKey = getKlaviyoPrivateKey(env);
   if (klaviyoKey) {
     try {
+      const uniqueEventId =
+        typeof crypto !== 'undefined' && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
       const res = await fetch('https://a.klaviyo.com/api/events/', {
         method: 'POST',
         headers: {
           'Authorization': `Klaviyo-API-Key ${klaviyoKey}`,
           'Content-Type': 'application/json',
+          'Accept': 'application/json',
           'revision': '2024-02-15',
         },
         body: JSON.stringify({
           data: {
             type: 'event',
             attributes: {
+              unique_id: uniqueEventId,
+              time: new Date().toISOString(),
               metric: {
                 data: {
                   type: 'metric',
@@ -264,7 +278,7 @@ export async function sendOtpEmailNotification(
               properties: {
                 otp_code: code,
                 purpose,
-                first_name: firstName || undefined,
+                first_name: firstName || 'Valued Client',
                 timestamp: new Date().toISOString(),
               },
               profile: {
@@ -272,7 +286,7 @@ export async function sendOtpEmailNotification(
                   type: 'profile',
                   attributes: {
                     email,
-                    first_name: firstName || undefined,
+                    ...(firstName ? {first_name: firstName} : {}),
                   },
                 },
               },
@@ -393,4 +407,178 @@ export async function sendOtpEmailNotification(
     message:
       'No email provider API key (RESEND_API_KEY or KLAVIYO_PRIVATE_KEY) found in .env. Live email could not be dispatched to inbox.',
   };
+}
+
+/**
+ * Sync customer profile to Klaviyo and optionally subscribe to the Email Subscribers list
+ */
+export async function syncKlaviyoProfile(
+  options: {
+    email: string;
+    firstName?: string;
+    lastName?: string;
+    subscribe?: boolean;
+    source?: string;
+  },
+  env?: any,
+): Promise<{synced: boolean; subscribed: boolean; error?: string}> {
+  const klaviyoKey = getKlaviyoPrivateKey(env);
+  if (!klaviyoKey) {
+    return {synced: false, subscribed: false, error: 'KLAVIYO_PRIVATE_KEY not configured'};
+  }
+
+  const email = options.email.toLowerCase().trim();
+  const listId =
+    env?.KLAVIYO_LIST_ID ||
+    (typeof process !== 'undefined' ? process.env?.KLAVIYO_LIST_ID : null) ||
+    DEFAULT_KLAVIYO_LIST_ID;
+
+  let synced = false;
+  let subscribed = false;
+
+  try {
+    const profileRes = await fetch('https://a.klaviyo.com/api/profile-import/', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Klaviyo-API-Key ${klaviyoKey}`,
+        'Content-Type': 'application/vnd.api+json',
+        'Accept': 'application/vnd.api+json',
+        'revision': '2024-02-15',
+      },
+      body: JSON.stringify({
+        data: {
+          type: 'profile',
+          attributes: {
+            email,
+            ...(options.firstName ? {first_name: options.firstName} : {}),
+            ...(options.lastName ? {last_name: options.lastName} : {}),
+          },
+        },
+      }),
+    });
+    synced = profileRes.ok;
+  } catch (err: any) {
+    console.warn('Klaviyo profile sync notice:', err?.message || err);
+  }
+
+  if (options.subscribe && listId) {
+    try {
+      const subRes = await fetch(
+        'https://a.klaviyo.com/api/profile-subscription-bulk-create-jobs/',
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Klaviyo-API-Key ${klaviyoKey}`,
+            'Content-Type': 'application/vnd.api+json',
+            'Accept': 'application/vnd.api+json',
+            'revision': '2024-02-15',
+          },
+          body: JSON.stringify({
+            data: {
+              type: 'profile-subscription-bulk-create-job',
+              attributes: {
+                custom_source: options.source || 'CRUSH Hydrogen Storefront',
+                profiles: {
+                  data: [
+                    {
+                      type: 'profile',
+                      attributes: {
+                        email,
+                        subscriptions: {
+                          email: {
+                            marketing: {
+                              consent: 'SUBSCRIBED',
+                            },
+                          },
+                        },
+                      },
+                    },
+                  ],
+                },
+              },
+              relationships: {
+                list: {
+                  data: {
+                    type: 'list',
+                    id: listId,
+                  },
+                },
+              },
+            },
+          }),
+        },
+      );
+      subscribed = subRes.ok;
+      if (!subRes.ok) {
+        const errText = await subRes.text().catch(() => '');
+        console.warn(`Klaviyo list subscribe status ${subRes.status}:`, errText);
+      }
+    } catch (err: any) {
+      console.warn('Klaviyo list subscribe notice:', err?.message || err);
+    }
+  }
+
+  return {synced, subscribed};
+}
+
+/**
+ * Look up existing customer first/last name from Klaviyo by email
+ */
+export async function lookupKlaviyoProfileByEmail(
+  email: string,
+  env?: any,
+): Promise<{firstName?: string; lastName?: string} | null> {
+  const klaviyoKey = getKlaviyoPrivateKey(env);
+  if (!klaviyoKey) return null;
+
+  const cleanEmail = email.toLowerCase().trim();
+  try {
+    const filter = encodeURIComponent(`equals(email,"${cleanEmail}")`);
+    const res = await fetch(`https://a.klaviyo.com/api/profiles/?filter=${filter}`, {
+      headers: {
+        'Authorization': `Klaviyo-API-Key ${klaviyoKey}`,
+        'Accept': 'application/vnd.api+json',
+        'revision': '2024-02-15',
+      },
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as any;
+    const attrs = json?.data?.[0]?.attributes;
+    if (!attrs) return null;
+    return {
+      firstName: attrs.first_name || undefined,
+      lastName: attrs.last_name || undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Hash a password with a per-user random salt using Web Crypto SHA-256
+ */
+export async function hashPassword(password: string, existingSalt?: string): Promise<string> {
+  const salt =
+    existingSalt ||
+    (typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID().replace(/-/g, '').slice(0, 16)
+      : Math.random().toString(36).slice(2, 18));
+
+  const data = new TextEncoder().encode(`${salt}:${password}`);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  const hex = Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+
+  return `${salt}$${hex}`;
+}
+
+/**
+ * Verify a candidate password against a salted SHA-256 hash
+ */
+export async function verifyPassword(password: string, storedHash: string): Promise<boolean> {
+  if (!storedHash || !storedHash.includes('$')) return false;
+  const [salt] = storedHash.split('$');
+  const candidate = await hashPassword(password, salt);
+  return candidate === storedHash;
 }

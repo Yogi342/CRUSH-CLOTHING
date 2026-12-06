@@ -5,7 +5,7 @@ const OTP_SLOTS = ['slot-0', 'slot-1', 'slot-2', 'slot-3', 'slot-4', 'slot-5'] a
 
 interface OtpVerificationCardProps {
   email: string;
-  purpose: 'signup' | 'login';
+  purpose: 'signup' | 'login' | 'reset';
   firstName?: string;
   isSubmitting: boolean;
   errorMessage?: string | null;
@@ -157,7 +157,7 @@ export function OtpVerificationCard({
           Check Your Email
         </h2>
         <p className="font-body text-xs sm:text-sm text-neutral-600 max-w-sm mx-auto leading-relaxed m-0">
-          We have sent a 6-digit security code to{' '}
+          {purpose === 'reset' ? 'Enter the 6-digit reset code sent to ' : 'We have sent a 6-digit security code to '}
           <strong className="text-neutral-900 font-semibold">{maskedEmail}</strong>.
           Please inspect your inbox or spam folder and enter the code below.
         </p>
@@ -230,7 +230,13 @@ export function OtpVerificationCard({
         <input
           type="hidden"
           name="intent"
-          value={purpose === 'signup' ? 'verify_signup_otp' : 'verify_login_otp'}
+          value={
+            purpose === 'signup'
+              ? 'verify_signup_otp'
+              : purpose === 'reset'
+              ? 'verify_reset_otp'
+              : 'verify_login_otp'
+          }
         />
         <input type="hidden" name="otpCode" value={fullCode} />
 
@@ -276,7 +282,13 @@ export function OtpVerificationCard({
               Verifying Code...
             </span>
           ) : (
-            <span>Verify & Authenticate →</span>
+            <span>
+              {purpose === 'reset'
+                ? 'Verify Code & Reset Password →'
+                : purpose === 'signup'
+                ? 'Verify & Create Account →'
+                : 'Verify & Sign In →'}
+            </span>
           )}
         </button>
       </Form>

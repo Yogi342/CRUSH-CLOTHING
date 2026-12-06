@@ -8,13 +8,9 @@ export async function loader() {
 export async function action({context}: Route.ActionArgs) {
   context.session.unset('isDemoClient');
   context.session.unset('customUser');
+  context.session.unset('pendingOtp');
+  context.session.unset('verifiedReset');
   const cookie = await context.session.commit();
-
-  try {
-    await context.customerAccount.logout();
-  } catch {
-    // Ignore error
-  }
 
   return redirect('/account?tab=login', {
     headers: {
