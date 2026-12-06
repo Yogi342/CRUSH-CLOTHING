@@ -105,7 +105,7 @@ export function Footer({
 
           <div className="flex items-center gap-6">
             <span className="font-display text-[10px] tracking-[0.2em] uppercase text-[var(--color-stone-dark)]">
-              Currency: USD ($)
+              Currency: {header?.localization?.country?.currency?.isoCode || 'USD'} ({header?.localization?.country?.currency?.symbol || '$'})
             </span>
             <button
               type="button"

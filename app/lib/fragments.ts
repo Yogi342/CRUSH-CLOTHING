@@ -217,6 +217,15 @@ export const HEADER_QUERY = `#graphql
       supportedDigitalWallets
     }
   }
+  fragment LocalizationCountry on Country {
+    isoCode
+    name
+    currency {
+      isoCode
+      name
+      symbol
+    }
+  }
   query Header(
     $country: CountryCode
     $headerMenuHandle: String!
@@ -224,6 +233,14 @@ export const HEADER_QUERY = `#graphql
   ) @inContext(language: $language, country: $country) {
     shop {
       ...Shop
+    }
+    localization {
+      country {
+        ...LocalizationCountry
+      }
+      availableCountries {
+        ...LocalizationCountry
+      }
     }
     menu(handle: $headerMenuHandle) {
       ...Menu

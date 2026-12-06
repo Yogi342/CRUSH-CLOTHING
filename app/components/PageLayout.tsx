@@ -190,6 +190,7 @@ function MobileMenuAside({
         publicStoreDomain={publicStoreDomain}
         isLoggedIn={isLoggedIn}
         customerName={customerName}
+        localization={header?.localization}
       />
     </Aside>
   );

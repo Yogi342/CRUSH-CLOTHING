@@ -1,5 +1,5 @@
 import {Suspense, useState, useEffect, useRef} from 'react';
-import {Await, NavLink, useAsyncValue, Link} from 'react-router';
+import {Await, NavLink, useAsyncValue, Link, Form, useLocation} from 'react-router';
 import {
   type CartViewPayload,
   useAnalytics,
@@ -80,7 +80,7 @@ export function Header({
   cart,
   publicStoreDomain,
 }: HeaderProps) {
-  const {shop, menu} = header;
+  const {shop, menu, localization} = header;
   const [announcementDismissed, setAnnouncementDismissed] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeMegaMenu, setActiveMegaMenu] = useState<string | null>(null);
@@ -200,7 +200,7 @@ export function Header({
 
         {/* Right: Actions */}
         <div className="flex items-center gap-2 sm:gap-3.5 lg:gap-4 flex-1 justify-end">
-          <CurrencySelector />
+          <CurrencySelector localization={localization} />
           <SearchToggle />
 
           <NavLink
@@ -664,6 +664,7 @@ export function HeaderMenu({
   activeMega,
   isLoggedIn,
   customerName,
+  localization,
 }: {
   menu: HeaderProps['header']['menu'];
   primaryDomainUrl: string;
@@ -673,30 +674,16 @@ export function HeaderMenu({
   activeMega?: string | null;
   isLoggedIn?: Promise<boolean>;
   customerName?: string | null;
+  localization?: HeaderProps['header']['localization'];
 }) {
   const {close, open} = useAside();
-  const [mobileCurrency, setMobileCurrency] = useState('USD');
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('crush_currency');
-      if (saved) setMobileCurrency(saved);
-    } catch {}
-    const onCurrencyChange = (e: Event) => {
-      const detail = (e as CustomEvent<string>).detail;
-      if (detail) setMobileCurrency(detail);
-    };
-    window.addEventListener('crush:currency', onCurrencyChange);
-    return () => window.removeEventListener('crush:currency', onCurrencyChange);
-  }, []);
-
-  const handleSelectMobileCurrency = (code: string) => {
-    setMobileCurrency(code);
-    try {
-      localStorage.setItem('crush_currency', code);
-    } catch {}
-    window.dispatchEvent(new CustomEvent('crush:currency', {detail: code}));
-  };
+  const location = useLocation();
+  const redirectTo = `${location.pathname}${location.search}`;
+  const activeCountry = localization?.country;
+  const availableCountries = getSortedCountries(
+    localization?.availableCountries,
+    activeCountry?.isoCode,
+  );
 
   if (viewport === 'desktop') {
     return (
@@ -926,28 +913,34 @@ export function HeaderMenu({
       {/* Region & Currency */}
       <div className="pt-2 border-t border-neutral-100">
         <span className="font-display text-[9px] font-bold tracking-[0.3em] uppercase text-neutral-400 block mb-2 px-1">
-          Currency Preference
+          Region & Currency
         </span>
         <div className="flex items-center gap-1.5 flex-wrap">
-          {[
-            {code: 'USD', label: 'USD ($)'},
-            {code: 'EUR', label: 'EUR (€)'},
-            {code: 'GBP', label: 'GBP (£)'},
-            {code: 'CAD', label: 'CAD ($)'},
-          ].map((curr) => (
-            <button
-              key={curr.code}
-              type="button"
-              onClick={() => handleSelectMobileCurrency(curr.code)}
-              className={`px-3 py-1.5 min-h-[36px] rounded-full font-display text-[10px] uppercase font-semibold tracking-wider transition-colors cursor-pointer border ${
-                mobileCurrency === curr.code
-                  ? 'bg-[#1C1917] text-white border-[#1C1917]'
-                  : 'bg-[#FAF8F5] text-neutral-700 border-[#E7E0D6] hover:border-[#1C1917]'
-              }`}
-            >
-              {curr.label}
-            </button>
-          ))}
+          {availableCountries.map((countryOption) => {
+            const isActive =
+              (activeCountry?.isoCode || 'US') === countryOption.isoCode;
+            return (
+              <Form
+                key={countryOption.isoCode}
+                method="post"
+                action="/locale"
+                onSubmit={close}
+              >
+                <input type="hidden" name="country" value={countryOption.isoCode} />
+                <input type="hidden" name="redirectTo" value={redirectTo} />
+                <button
+                  type="submit"
+                  className={`px-3 py-1.5 min-h-[36px] rounded-full font-display text-[10px] uppercase font-semibold tracking-wider transition-colors cursor-pointer border ${
+                    isActive
+                      ? 'bg-[#1C1917] text-white border-[#1C1917]'
+                      : 'bg-[#FAF8F5] text-neutral-700 border-[#E7E0D6] hover:border-[#1C1917]'
+                  }`}
+                >
+                  {countryOption.isoCode} · {countryOption.currency.isoCode} ({countryOption.currency.symbol})
+                </button>
+              </Form>
+            );
+          })}
         </div>
       </div>
     </nav>
@@ -1062,71 +1055,131 @@ function CartBanner() {
   return <CartBadge count={cart?.totalQuantity ?? 0} />;
 }
 
-function CurrencySelector() {
-  const [currency, setCurrency] = useState('USD');
+type LocalizationCountryOption = NonNullable<
+  HeaderProps['header']['localization']
+>['availableCountries'][number];
+
+function getSortedCountries(
+  availableCountries?: LocalizationCountryOption[] | null,
+  activeIsoCode?: string,
+): LocalizationCountryOption[] {
+  const list =
+    availableCountries && availableCountries.length > 0
+      ? [...availableCountries]
+      : [
+          {
+            isoCode: 'US' as const,
+            name: 'United States',
+            currency: {isoCode: 'USD' as const, name: 'US Dollar', symbol: '$'},
+          },
+        ];
+
+  return list.sort((a, b) => {
+    if (a.isoCode === activeIsoCode) return -1;
+    if (b.isoCode === activeIsoCode) return 1;
+    if (a.isoCode === 'US') return -1;
+    if (b.isoCode === 'US') return 1;
+    return a.name.localeCompare(b.name);
+  });
+}
+
+function CurrencySelector({
+  localization,
+}: {
+  localization?: HeaderProps['header']['localization'];
+}) {
   const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const location = useLocation();
+  const redirectTo = `${location.pathname}${location.search}`;
+
+  const activeCountry = localization?.country;
+  const activeCurrencyCode = activeCountry?.currency?.isoCode || 'USD';
+  const activeSymbol = activeCountry?.currency?.symbol || '$';
+  const countries = getSortedCountries(
+    localization?.availableCountries,
+    activeCountry?.isoCode,
+  );
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem('crush_currency');
-      if (saved) setCurrency(saved);
-    } catch {}
-    const onCurrencyChange = (e: Event) => {
-      const detail = (e as CustomEvent<string>).detail;
-      if (detail) setCurrency(detail);
+    if (!isOpen) return;
+
+    const handleOutside = (event: MouseEvent | TouchEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setIsOpen(false);
+      }
     };
-    window.addEventListener('crush:currency', onCurrencyChange);
-    return () => window.removeEventListener('crush:currency', onCurrencyChange);
-  }, []);
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+      }
+    };
 
-  const handleSelectCurrency = (code: string) => {
-    setCurrency(code);
-    setIsOpen(false);
-    try {
-      localStorage.setItem('crush_currency', code);
-    } catch {}
-    window.dispatchEvent(new CustomEvent('crush:currency', {detail: code}));
-  };
-
-  const currencies = [
-    {code: 'USD', symbol: '$', label: 'US Dollar'},
-    {code: 'EUR', symbol: '€', label: 'Euro'},
-    {code: 'GBP', symbol: '£', label: 'British Pound'},
-    {code: 'CAD', symbol: '$', label: 'Canadian Dollar'},
-  ];
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('touchstart', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [isOpen]);
 
   return (
-    <div className="relative hidden md:block">
+    <div ref={containerRef} className="relative hidden md:block">
       <button
         type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="font-display text-[10px] font-semibold tracking-widest uppercase text-neutral-700 hover:text-black hover:border-black hover:bg-neutral-50 hover:shadow-xs transition-all flex items-center gap-1 cursor-pointer py-1.5 px-2.5 rounded-full border border-neutral-200"
-        aria-label="Change currency"
+        onClick={() => setIsOpen((prev) => !prev)}
+        aria-expanded={isOpen}
+        className="font-display text-[10px] font-semibold tracking-widest uppercase text-neutral-700 hover:text-black hover:border-black hover:bg-neutral-50 hover:shadow-xs transition-all flex items-center gap-1.5 cursor-pointer py-1.5 px-3 rounded-full border border-neutral-200 bg-white"
+        aria-label="Select region and currency"
       >
-        <span>{currency} ({currencies.find(c => c.code === currency)?.symbol})</span>
+        <span>
+          {activeCountry?.isoCode ? `${activeCountry.isoCode} · ` : ''}
+          {activeCurrencyCode} ({activeSymbol})
+        </span>
         <span className="text-[8px] text-neutral-400">▾</span>
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-44 bg-white rounded-xl border border-neutral-200 shadow-xl z-50 py-1.5 animate-fadeIn">
+        <div className="absolute right-0 top-full mt-2 w-60 max-h-80 overflow-y-auto bg-white rounded-xl border border-neutral-200 shadow-xl z-50 py-1.5 animate-fadeIn">
           <div className="px-3.5 py-1.5 border-b border-neutral-100 text-[9px] font-display uppercase tracking-widest text-neutral-400">
-            Select Currency
+            Select Country / Currency
           </div>
-          {currencies.map((c) => (
-            <button
-              key={c.code}
-              type="button"
-              onClick={() => handleSelectCurrency(c.code)}
-              className={`w-full text-left px-3.5 py-2 font-display text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                currency === c.code
-                  ? 'bg-neutral-900 text-white font-bold'
-                  : 'text-neutral-700 hover:bg-neutral-50'
-              }`}
-            >
-              <span>{c.code} ({c.symbol})</span>
-              <span className="text-[10px] opacity-60">{c.label}</span>
-            </button>
-          ))}
+          {countries.map((c) => {
+            const isSelected = (activeCountry?.isoCode || 'US') === c.isoCode;
+            return (
+              <Form
+                key={c.isoCode}
+                method="post"
+                action="/locale"
+                onSubmit={() => setIsOpen(false)}
+              >
+                <input type="hidden" name="country" value={c.isoCode} />
+                <input type="hidden" name="redirectTo" value={redirectTo} />
+                <button
+                  type="submit"
+                  className={`w-full text-left px-3.5 py-2.5 font-display text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer border-0 ${
+                    isSelected
+                      ? 'bg-[#1C1917] text-white font-semibold'
+                      : 'bg-white text-neutral-800 hover:bg-[#FAF8F5]'
+                  }`}
+                >
+                  <span className="truncate">{c.name}</span>
+                  <span
+                    className={`text-[10px] shrink-0 ${
+                      isSelected ? 'text-white/85' : 'text-neutral-500'
+                    }`}
+                  >
+                    {c.currency.isoCode} ({c.currency.symbol})
+                  </span>
+                </button>
+              </Form>
+            );
+          })}
         </div>
       )}
     </div>

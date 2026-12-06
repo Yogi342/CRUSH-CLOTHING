@@ -1,7 +1,20 @@
 import {createHydrogenContext} from '@shopify/hydrogen';
+import type {CountryCode} from '@shopify/hydrogen/storefront-api-types';
 import {AppSession} from '~/lib/session';
 import {CART_QUERY_FRAGMENT} from '~/lib/fragments';
 import type {CartApiQueryFragment} from 'storefrontapi.generated';
+
+function resolveCountryFromRequest(request: Request, sessionCountry?: string): CountryCode {
+  if (sessionCountry && /^[A-Z]{2}$/.test(sessionCountry)) {
+    return sessionCountry as CountryCode;
+  }
+  const cookieHeader = request.headers.get('Cookie') || '';
+  const match = /(?:^|;\s*)crush_country=([A-Z]{2})(?:;|$)/.exec(cookieHeader);
+  if (match && match[1]) {
+    return match[1] as CountryCode;
+  }
+  return 'US';
+}
 
 // Define the additional context object
 const additionalContext = {
@@ -45,6 +58,11 @@ export async function createHydrogenRouterContext(
     AppSession.init(request, [env.SESSION_SECRET]),
   ]);
 
+  const activeCountry = resolveCountryFromRequest(
+    request,
+    session.get('country') as string | undefined,
+  );
+
   const hydrogenContext = createHydrogenContext(
     {
       env,
@@ -52,8 +70,7 @@ export async function createHydrogenRouterContext(
       cache,
       waitUntil,
       session,
-      // Or detect from URL path based on locale subpath, cookies, or any other strategy
-      i18n: {language: 'EN', country: 'US'},
+      i18n: {language: 'EN', country: activeCountry},
       cart: {
         queryFragment: CART_QUERY_FRAGMENT,
       },
