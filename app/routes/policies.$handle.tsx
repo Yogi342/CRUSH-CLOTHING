@@ -224,6 +224,12 @@ export default function Policy() {
               >
                 hello@crushclothing.co
               </a>
+              <Link
+                to="/contact"
+                className="inline-flex items-center justify-center w-full py-2.5 rounded-full bg-[#FAF8F5] text-[#141210] font-display text-[10px] font-bold tracking-[0.16em] uppercase no-underline hover:bg-[#E7E0D6] transition-colors"
+              >
+                Contact Us Form →
+              </Link>
             </div>
           </div>
 

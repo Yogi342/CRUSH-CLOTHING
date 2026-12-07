@@ -1205,7 +1205,14 @@ export default function ProductPage() {
                   Personal Fit Support
                 </strong>
                 <p className="font-body text-xs text-neutral-600 m-0 pt-1">
-                  Questions on sizing or styling? Email hello@crushclothing.co before ordering.
+                  Questions on sizing or styling? Reach our team at{' '}
+                  <Link
+                    to="/contact"
+                    className="font-semibold text-neutral-900 underline underline-offset-2"
+                  >
+                    Contact Us
+                  </Link>{' '}
+                  before ordering.
                 </p>
               </div>
             </div>

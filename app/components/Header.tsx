@@ -707,6 +707,14 @@ export function Header({
                 <span className="font-bold block">$5 Flat-Rate Shipping</span>
                 <span className="text-[10px] text-neutral-500 normal-case font-body">All orders · 24h atelier dispatch</span>
               </Link>
+              <Link
+                to="/contact"
+                onClick={() => setActiveMegaMenu(null)}
+                className="block p-3.5 bg-neutral-900 rounded-lg border border-neutral-900 hover:bg-black no-underline text-white transition-colors shadow-xs"
+              >
+                <span className="font-bold block">Contact Us · Concierge</span>
+                <span className="text-[10px] text-neutral-300 normal-case font-body">Orders, sizing &amp; 7-day returns</span>
+              </Link>
             </div>
           </div>
         </div>
@@ -978,6 +986,17 @@ export function HeaderMenu({
           >
             <span className="font-semibold block">7-Day Returns</span>
             <span className="text-[9px] font-body normal-case text-neutral-400">5–7 day refund window</span>
+          </Link>
+          <Link
+            to="/contact"
+            onClick={close}
+            className="col-span-2 p-2.5 rounded-lg bg-neutral-900 hover:bg-black text-white no-underline transition-colors flex items-center justify-between"
+          >
+            <span>
+              <span className="font-semibold block">Contact Us</span>
+              <span className="text-[9px] font-body normal-case text-neutral-300">Client Care &amp; Order Support</span>
+            </span>
+            <span>→</span>
           </Link>
         </div>
       </div>

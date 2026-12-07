@@ -194,9 +194,9 @@ export function Footer({
             </h3>
             <ul className="list-none p-0 m-0 space-y-3">
               {[
+                {label: 'Contact Us & Concierge', url: '/contact'},
                 {label: '$5 Flat-Rate Shipping', url: '/policies/shipping-policy'},
                 {label: '7-Day Return & Refund Policy', url: '/policies/refund-policy'},
-                {label: 'Atelier Sizing Consultation', url: '/collections/all'},
                 {label: 'Terms & Conditions', url: '/policies/terms-of-service'},
                 {label: 'Privacy Policy', url: '/policies/privacy-policy'},
               ].map((item) => (
@@ -231,10 +231,16 @@ export function Footer({
               </span>
               <a
                 href="mailto:hello@crushclothing.co"
-                className="font-body text-xs text-[var(--color-ivory)] hover:text-[var(--color-stone)] underline underline-offset-4 transition-colors"
+                className="font-body text-xs text-[var(--color-ivory)] hover:text-[var(--color-stone)] underline underline-offset-4 transition-colors block"
               >
                 hello@crushclothing.co
               </a>
+              <NavLink
+                to="/contact"
+                className="font-display text-[10px] tracking-[0.18em] uppercase text-[var(--color-stone)] hover:text-white no-underline inline-block pt-1"
+              >
+                Open Contact Form →
+              </NavLink>
             </div>
           </div>
 
@@ -333,7 +339,13 @@ export function Footer({
           <p className="font-body text-xs text-[var(--color-ivory)]/50 m-0">
             © {new Date().getFullYear()} CRUSH CLOTHING LLC. All rights reserved. Registered US Trademark.
           </p>
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center justify-center gap-6">
+            <NavLink
+              to="/contact"
+              className="font-body text-xs text-[var(--color-ivory)]/50 hover:text-[var(--color-ivory)] transition-colors no-underline"
+            >
+              Contact Us
+            </NavLink>
             <NavLink
               to="/policies/privacy-policy"
               className="font-body text-xs text-[var(--color-ivory)]/50 hover:text-[var(--color-ivory)] transition-colors no-underline"

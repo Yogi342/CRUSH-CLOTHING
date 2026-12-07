@@ -176,12 +176,12 @@ export default function Policies() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <a
-              href="mailto:hello@crushclothing.co"
+            <Link
+              to="/contact"
               className="inline-flex items-center justify-center px-6 py-3 rounded-full bg-[#FAF8F5] text-[#141210] font-display text-[11px] font-bold tracking-[0.18em] uppercase no-underline hover:bg-[#E7E0D6] transition-colors"
             >
-              hello@crushclothing.co
-            </a>
+              Contact Us Form →
+            </Link>
             <Link
               to="/account/orders"
               className="inline-flex items-center justify-center px-6 py-3 rounded-full border border-[#FAF8F5]/30 text-[#FAF8F5] font-display text-[11px] font-bold tracking-[0.18em] uppercase no-underline hover:border-[#FAF8F5] transition-colors"

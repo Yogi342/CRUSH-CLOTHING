@@ -1,14 +1,17 @@
 import {Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/pages.$handle';
+import {ContactAtelierView} from '~/components/ContactAtelierView';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
 
 export const meta: Route.MetaFunction = ({data}) => {
   return [
-    {title: `CRUSH CLOTHING | ${data?.page.title ?? 'Atelier'}`},
+    {title: `CRUSH CLOTHING | ${data?.page?.title ?? 'Atelier'}`},
     {
       name: 'description',
       content:
-        'The House of CRUSH CLOTHING. Sculptural silhouettes, modern tailoring, and unapologetic presence designed for the contemporary woman.',
+        data?.isContactPage
+          ? 'Connect with the CRUSH CLOTHING Client Care desk for order tracking, sizing consultations, 7-day returns, and concierge assistance.'
+          : 'The House of CRUSH CLOTHING. Sculptural silhouettes, modern tailoring, and unapologetic presence designed for the contemporary woman.',
     },
   ];
 };
@@ -22,6 +25,17 @@ export async function loader(args: Route.LoaderArgs) {
 async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
   if (!params.handle) {
     throw new Error('Missing page handle');
+  }
+
+  const normalizedHandle = params.handle.toLowerCase();
+  if (normalizedHandle === 'contact' || normalizedHandle === 'contact-us') {
+    return {
+      isContactPage: true,
+      page: {
+        title: 'Contact Us',
+        body: '',
+      },
+    };
   }
 
   let page = null;
@@ -83,7 +97,7 @@ async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
     });
   }
 
-  return {page};
+  return {isContactPage: false, page};
 }
 
 function loadDeferredData({context: _context}: Route.LoaderArgs) {
@@ -91,7 +105,11 @@ function loadDeferredData({context: _context}: Route.LoaderArgs) {
 }
 
 export default function Page() {
-  const {page} = useLoaderData<typeof loader>();
+  const {isContactPage, page} = useLoaderData<typeof loader>();
+
+  if (isContactPage) {
+    return <ContactAtelierView />;
+  }
 
   return (
     <div className="crush-page bg-[var(--color-ivory)] text-[var(--color-ink)] min-h-[75vh] py-16 sm:py-24">
@@ -128,12 +146,12 @@ export default function Page() {
               Our New York atelier concierge is available Monday through Friday.
             </p>
           </div>
-          <a
-            href="mailto:hello@crushclothing.co"
-            className="crush-btn crush-btn-primary shrink-0"
+          <Link
+            to="/contact"
+            className="crush-btn crush-btn-primary shrink-0 no-underline"
           >
             Contact Atelier →
-          </a>
+          </Link>
         </div>
       </div>
     </div>
