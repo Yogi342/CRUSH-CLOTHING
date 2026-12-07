@@ -3,6 +3,7 @@ import {Money} from '@shopify/hydrogen';
 import type {CollectionProductFragment} from 'storefrontapi.generated';
 import type {StorefrontCatalogProduct} from '~/lib/catalog.server';
 import {useVariantUrl} from '~/lib/variants';
+import {resolveProductCategory} from '~/lib/catalog';
 
 export function ProductItem({
   product,
@@ -12,9 +13,9 @@ export function ProductItem({
   loading?: 'eager' | 'lazy';
 }) {
   const variantUrl = useVariantUrl(product.handle);
-  const image = product.featuredImage;
   const galleryNodes: Array<{url?: string | null; altText?: string | null}> =
     product?.images?.nodes || [];
+  const image = product.featuredImage || galleryNodes[0] || null;
   const hoverImage = galleryNodes.find(
     (img) => Boolean(img?.url) && img.url !== image?.url,
   );
@@ -25,7 +26,9 @@ export function ProductItem({
     compareAtPrice &&
     price &&
     parseFloat(compareAtPrice.amount || '0') > parseFloat(price.amount || '0');
-  const categoryLabel = product?.productType || 'Crush Atelier';
+  const resolvedCategory = resolveProductCategory(product);
+  const categoryLabel =
+    resolvedCategory?.shortTitle || product?.productType || 'Crush Atelier';
 
   return (
     <Link

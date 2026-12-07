@@ -4,7 +4,11 @@ import type {Route} from './+types/collections.$handle';
 import {Analytics} from '@shopify/hydrogen';
 import {ProductItem} from '~/components/ProductItem';
 import {PaginationBar} from '~/components/PaginationBar';
-import {ATELIER_CATEGORIES, matchesCategory} from '~/lib/catalog';
+import {
+  ATELIER_CATEGORIES,
+  matchesCategory,
+  normalizeCategoryHandle,
+} from '~/lib/catalog';
 import {fetchAllCatalogProducts} from '~/lib/catalog.server';
 
 const ITEMS_PER_PAGE = 24;
@@ -48,14 +52,15 @@ export async function loader({context, params}: Route.LoaderArgs) {
     shopifyProducts = allProducts.filter((p) => matchesCategory(p, handle));
   }
 
+  const normalizedId = normalizeCategoryHandle(handle);
   if (!collection) {
     const knownCat = ATELIER_CATEGORIES.find(
-      (c) => c.id === handle.toLowerCase(),
+      (c) => c.id === (normalizedId || handle.toLowerCase()),
     );
     const formattedTitle = knownCat?.title || formatHandle(handle);
     collection = {
-      id: `gid://shopify/Collection/${handle}`,
-      handle,
+      id: `gid://shopify/Collection/${normalizedId || handle}`,
+      handle: normalizedId || handle,
       title: formattedTitle,
       description:
         knownCat?.tagline ||
@@ -66,7 +71,7 @@ export async function loader({context, params}: Route.LoaderArgs) {
 
   return {
     collection,
-    handle,
+    handle: normalizedId || handle,
     shopifyProducts,
   };
 }

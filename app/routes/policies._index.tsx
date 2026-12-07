@@ -1,142 +1,196 @@
-import {useLoaderData, Link} from 'react-router';
+import {Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/policies._index';
-import type {PoliciesQuery, PolicyItemFragment} from 'storefrontapi.generated';
+import {
+  ATELIER_POLICIES,
+  POLICY_CANONICAL_ORDER,
+  type AtelierPolicyDocument,
+} from '~/lib/policies';
 
-const FALLBACK_POLICIES: Array<{id: string; title: string; handle: string; description: string}> = [
-  {
-    id: 'policy-shipping',
-    title: 'Shipping Policy',
-    handle: 'shipping-policy',
-    description: 'Complimentary US ground shipping on all orders over $150. Expedited and worldwide atelier options available.',
-  },
-  {
-    id: 'policy-refund',
-    title: 'Refund & Return Policy',
-    handle: 'refund-policy',
-    description: 'Complimentary 7-day domestic returns on all unworn, unaltered pieces in original condition with security tags intact.',
-  },
-  {
-    id: 'policy-terms',
-    title: 'Terms of Service',
-    handle: 'terms-of-service',
-    description: 'Legal terms governing orders, atelier access, intellectual property, and customer interactions with CRUSH CLOTHING.',
-  },
-  {
-    id: 'policy-privacy',
-    title: 'Privacy Policy',
-    handle: 'privacy-policy',
-    description: 'Our commitment to data sovereignty, cookie consent management, and protecting client privacy and payment information.',
-  },
-];
+export const meta: Route.MetaFunction = () => {
+  return [
+    {title: 'CRUSH CLOTHING | Store Policies & Legal'},
+    {
+      name: 'description',
+      content:
+        'Official CRUSH CLOTHING Refund & Return Policy, Shipping Policy, Terms & Conditions, and Privacy Policy.',
+    },
+  ];
+};
 
-export async function loader({context}: Route.LoaderArgs) {
-  try {
-    const data: PoliciesQuery = await context.storefront.query(POLICIES_QUERY);
-    const shopPolicies = data.shop;
-    const policies: PolicyItemFragment[] = [
-      shopPolicies?.privacyPolicy,
-      shopPolicies?.shippingPolicy,
-      shopPolicies?.termsOfService,
-      shopPolicies?.refundPolicy,
-      shopPolicies?.subscriptionPolicy,
-    ].filter((policy): policy is PolicyItemFragment => policy != null);
-
-    if (policies.length > 0) {
-      return {
-        policies: policies.map((p) => ({
-          id: p.id,
-          title: p.title,
-          handle: p.handle,
-          description: `Official store policy for ${p.title}.`,
-        })),
-      };
-    }
-  } catch (e) {
-    console.error('Failed to query Shopify policies:', e);
-  }
-
-  return {policies: FALLBACK_POLICIES};
+export async function loader() {
+  const documents: AtelierPolicyDocument[] = POLICY_CANONICAL_ORDER.map(
+    (slug) => ATELIER_POLICIES[slug],
+  );
+  return {documents};
 }
 
 export default function Policies() {
-  const {policies} = useLoaderData<typeof loader>();
+  const {documents} = useLoaderData<typeof loader>();
 
   return (
-    <div className="crush-policies-page bg-[var(--color-ivory)] text-[var(--color-ink)] min-h-[75vh] py-16 sm:py-24 border-b border-[var(--color-stone)]">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="border-b border-[var(--color-stone)] pb-6 mb-12">
-          <Link
-            to="/"
-            className="font-display text-xs tracking-widest uppercase text-[var(--color-ink)]/50 hover:text-[var(--color-ink)] no-underline mb-4 inline-block"
-          >
-            ← Return to Atelier
-          </Link>
-          <span className="font-display text-[10px] font-semibold tracking-[0.25em] text-[var(--color-ink)]/50 uppercase block mb-1">
-            CRUSH CLOTHING
-          </span>
-          <h1 className="font-display font-bold text-3xl sm:text-5xl tracking-[0.06em] uppercase text-[var(--color-ink)] m-0">
-            Store Policies & Legal
-          </h1>
-          <p className="font-body text-sm sm:text-base text-[var(--color-ink)]/70 mt-3 max-w-2xl">
-            Clear, transparent policies for the modern client. For custom atelier inquiries or concierge assistance, reach out directly.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {policies.map((policy) => (
+    <div className="crush-policies-page bg-[#FAF8F5] text-[#1C1917] min-h-[80vh] py-12 sm:py-20 border-b border-[#E7E0D6]">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        {/* Top Hero Header */}
+        <header className="border-b border-[#E7E0D6] pb-8 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <Link
-              key={policy.id}
-              to={`/policies/${policy.handle}`}
-              className="group block p-6 sm:p-8 bg-white border border-[var(--color-stone)] hover:border-[var(--color-ink)] transition-all duration-300 no-underline shadow-xs hover:shadow-md active:scale-95"
+              to="/"
+              className="font-display text-[11px] font-semibold tracking-[0.2em] uppercase text-[#78716C] hover:text-[#1C1917] no-underline transition-colors inline-flex items-center gap-2"
             >
-              <div className="flex items-center justify-between mb-4">
-                <span className="font-display text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--color-ink)]/50">
-                  Legal Document
+              <span>←</span>
+              <span>Return to Atelier</span>
+            </Link>
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#E7E0D6] font-display text-[10px] font-semibold tracking-[0.18em] uppercase text-[#78716C]">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+              Effective December 2026
+            </span>
+          </div>
+
+          <div className="pt-2 space-y-3">
+            <span className="font-display text-[10px] font-bold tracking-[0.28em] text-[#78716C] uppercase block">
+              CRUSH CLOTHING · Client Care & Legal Standards
+            </span>
+            <h1 className="font-serif text-3xl sm:text-5xl font-normal tracking-tight text-[#1C1917] m-0">
+              Store Policies &amp; Legal
+            </h1>
+            <p className="font-body text-sm sm:text-base text-[#57534E] max-w-2xl leading-relaxed m-0">
+              Clear, transparent guidelines covering delivery timelines, our 7-day return window, final sale exclusions, client privacy, and purchase terms.
+            </p>
+          </div>
+        </header>
+
+        {/* Key Policy Commitments Bar */}
+        <section
+          aria-label="Key store policy metrics"
+          className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
+        >
+          {[
+            {
+              label: 'Return Request Window',
+              value: '7 Days',
+              sub: 'From delivery timestamp',
+            },
+            {
+              label: 'Refund Processing',
+              value: '5–7 Business Days',
+              sub: 'To original payment method',
+            },
+            {
+              label: 'Flat-Rate Shipping',
+              value: '$5.00 All Orders',
+              sub: '4–14 business days transit',
+            },
+            {
+              label: 'Order Cancellations',
+              value: 'Within 24 Hours',
+              sub: 'Before fulfillment begins',
+            },
+          ].map((metric) => (
+            <div
+              key={metric.label}
+              className="p-4 sm:p-5 bg-white rounded-2xl border border-[#E7E0D6] shadow-xs"
+            >
+              <span className="font-display text-[10px] font-semibold tracking-[0.16em] uppercase text-[#78716C] block">
+                {metric.label}
+              </span>
+              <strong className="font-serif text-xl sm:text-2xl font-normal text-[#1C1917] block mt-1">
+                {metric.value}
+              </strong>
+              <span className="font-body text-xs text-[#78716C] block mt-0.5">
+                {metric.sub}
+              </span>
+            </div>
+          ))}
+        </section>
+
+        {/* 2x2 Editorial Policy Cards */}
+        <section
+          aria-label="Store policy documents"
+          className="grid grid-cols-1 md:grid-cols-2 gap-6"
+        >
+          {documents.map((policy, idx) => (
+            <Link
+              key={policy.slug}
+              to={`/policies/${policy.slug}`}
+              className="group flex flex-col justify-between p-6 sm:p-8 bg-white rounded-2xl border border-[#E7E0D6] hover:border-[#1C1917] transition-all duration-300 no-underline shadow-xs hover:shadow-md"
+            >
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-display text-[10px] font-bold tracking-[0.2em] uppercase text-[#78716C]">
+                    0{idx + 1} · {policy.badge}
+                  </span>
+                  <span className="font-display text-[10px] font-semibold tracking-wider uppercase text-[#78716C] bg-[#FAF8F5] px-2.5 py-1 rounded-full border border-[#E7E0D6]">
+                    {policy.effectiveDate}
+                  </span>
+                </div>
+
+                <div>
+                  <h2 className="font-serif text-2xl font-normal text-[#1C1917] m-0 group-hover:underline underline-offset-4">
+                    {policy.title}
+                  </h2>
+                  <p className="font-body text-sm text-[#57534E] leading-relaxed m-0 mt-2">
+                    {policy.cardSummary}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5 pt-2">
+                  {policy.highlights.slice(0, 2).map((h) => (
+                    <div
+                      key={h.label}
+                      className="p-3 rounded-xl bg-[#FAF8F5] border border-[#EFE9DF]"
+                    >
+                      <span className="font-display text-[9px] font-semibold uppercase tracking-widest text-[#78716C] block">
+                        {h.label}
+                      </span>
+                      <span className="font-body text-xs font-bold text-[#1C1917] block mt-0.5">
+                        {h.value}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-6 pt-4 border-t border-[#EFE9DF] flex items-center justify-between">
+                <span className="font-display text-[11px] font-bold tracking-[0.18em] uppercase text-[#1C1917]">
+                  Read Full Document
                 </span>
-                <span className="font-display text-xs font-semibold uppercase text-[var(--color-ink)] group-hover:translate-x-1 transition-transform duration-200">
-                  Read Policy →
+                <span className="font-display text-sm text-[#1C1917] group-hover:translate-x-1 transition-transform duration-200">
+                  →
                 </span>
               </div>
-              <h2 className="font-display text-lg sm:text-xl font-bold tracking-wider uppercase text-[var(--color-ink)] m-0 mb-3">
-                {policy.title}
-              </h2>
-              <p className="font-body text-xs sm:text-sm text-[var(--color-ink)]/70 leading-relaxed m-0">
-                {policy.description}
-              </p>
             </Link>
           ))}
-        </div>
+        </section>
+
+        {/* Bottom Concierge Callout Banner */}
+        <section className="p-6 sm:p-10 rounded-2xl bg-[#141210] text-[#FAF8F5] flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2 max-w-xl">
+            <span className="font-display text-[10px] font-semibold tracking-[0.25em] uppercase text-[#A8A29E] block">
+              Direct Atelier Concierge
+            </span>
+            <h2 className="font-serif text-2xl sm:text-3xl font-normal text-white m-0">
+              Need help with a return, sizing, or delivery?
+            </h2>
+            <p className="font-body text-sm text-[#D6D3D1] m-0 leading-relaxed">
+              Submit returns within 7 days via your order history, or write our client care desk with your order number and photos for damaged or incorrect pieces.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <a
+              href="mailto:hello@crushclothing.co"
+              className="inline-flex items-center justify-center px-6 py-3 rounded-full bg-[#FAF8F5] text-[#141210] font-display text-[11px] font-bold tracking-[0.18em] uppercase no-underline hover:bg-[#E7E0D6] transition-colors"
+            >
+              hello@crushclothing.co
+            </a>
+            <Link
+              to="/account/orders"
+              className="inline-flex items-center justify-center px-6 py-3 rounded-full border border-[#FAF8F5]/30 text-[#FAF8F5] font-display text-[11px] font-bold tracking-[0.18em] uppercase no-underline hover:border-[#FAF8F5] transition-colors"
+            >
+              View Orders →
+            </Link>
+          </div>
+        </section>
       </div>
     </div>
   );
 }
-
-const POLICIES_QUERY = `#graphql
-  fragment PolicyItem on ShopPolicy {
-    id
-    title
-    handle
-  }
-  query Policies ($country: CountryCode, $language: LanguageCode)
-    @inContext(country: $country, language: $language) {
-    shop {
-      privacyPolicy {
-        ...PolicyItem
-      }
-      shippingPolicy {
-        ...PolicyItem
-      }
-      termsOfService {
-        ...PolicyItem
-      }
-      refundPolicy {
-        ...PolicyItem
-      }
-      subscriptionPolicy {
-        id
-        title
-        handle
-      }
-    }
-  }
-` as const;

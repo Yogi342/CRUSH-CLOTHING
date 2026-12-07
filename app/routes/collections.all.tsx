@@ -14,7 +14,7 @@ export const meta: Route.MetaFunction = () => {
     {
       name: 'description',
       content:
-        'Explore the complete CRUSH CLOTHING catalog across Dresses, Sets & Co-ords, Tops, Denim & Bottoms, Beachwear, and Outerwear.',
+        'Explore the complete CRUSH CLOTHING catalog across Dresses, Sets & Co-ords, Tops, Denim & Bottoms, Beachwear, and Party Wear.',
     },
   ];
 };
@@ -143,7 +143,7 @@ export default function CollectionAll() {
                 All Collections
               </h1>
               <p className="font-body text-sm sm:text-base text-[var(--color-ink)]/75 max-w-2xl leading-relaxed m-0 pt-1">
-                Explore {shopifyProducts.length} live pieces curated across Dresses, Sets &amp; Co-ords, Tops, Denim &amp; Bottoms, Beachwear, and Outerwear.
+                Explore {shopifyProducts.length} live pieces curated across Dresses, Sets &amp; Co-ords, Tops, Denim &amp; Bottoms, Beachwear, and Party Wear.
               </p>
             </div>
 

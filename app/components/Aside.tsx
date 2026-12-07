@@ -1,8 +1,11 @@
 import {
   createContext,
+  type Context,
   type ReactNode,
+  useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -96,10 +99,10 @@ export function Aside({
     >
       <button type="button" className="close-outside" onClick={close} aria-label="Close modal dialog" />
       <aside
+        data-aside-type={type}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        className="pb-[env(safe-area-inset-bottom)]"
       >
         <header className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-neutral-100 bg-white shrink-0">
           {type === 'mobile' ? (
@@ -130,28 +133,42 @@ export function Aside({
   );
 }
 
-const AsideContext = createContext<AsideContextValue | null>(null);
+const DEFAULT_ASIDE_CONTEXT: AsideContextValue = {
+  type: 'closed',
+  open: () => {},
+  close: () => {},
+};
+
+const ASIDE_CONTEXT_KEY = Symbol.for('crush.aside.context');
+
+function getAsideContext(): Context<AsideContextValue> {
+  const globalStore = globalThis as Record<
+    symbol,
+    Context<AsideContextValue> | undefined
+  >;
+  if (!globalStore[ASIDE_CONTEXT_KEY]) {
+    globalStore[ASIDE_CONTEXT_KEY] = createContext<AsideContextValue>(
+      DEFAULT_ASIDE_CONTEXT,
+    );
+  }
+  return globalStore[ASIDE_CONTEXT_KEY];
+}
+
+const AsideContext = getAsideContext();
 
 Aside.Provider = function AsideProvider({children}: {children: ReactNode}) {
   const [type, setType] = useState<AsideType>('closed');
+  const open = useCallback((mode: AsideType) => setType(mode), []);
+  const close = useCallback(() => setType('closed'), []);
+  const value = useMemo(() => ({type, open, close}), [type, open, close]);
 
   return (
-    <AsideContext.Provider
-      value={{
-        type,
-        open: setType,
-        close: () => setType('closed'),
-      }}
-    >
+    <AsideContext.Provider value={value}>
       {children}
     </AsideContext.Provider>
   );
 };
 
 export function useAside() {
-  const aside = useContext(AsideContext);
-  if (!aside) {
-    throw new Error('useAside must be used within an AsideProvider');
-  }
-  return aside;
+  return useContext(AsideContext) ?? DEFAULT_ASIDE_CONTEXT;
 }

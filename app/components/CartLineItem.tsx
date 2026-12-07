@@ -38,17 +38,6 @@ export function CartLineItem({
     <li key={id} className="cart-line">
       <div className="cart-line-inner">
         {image && (
-          <Image
-            alt={title}
-            aspectRatio="1/1"
-            data={image}
-            height={100}
-            loading="lazy"
-            width={100}
-          />
-        )}
-
-        <div>
           <Link
             prefetch="intent"
             to={lineItemUrl}
@@ -57,18 +46,44 @@ export function CartLineItem({
                 close();
               }
             }}
+            className="w-20 h-24 sm:w-24 sm:h-28 rounded-lg overflow-hidden bg-[#F5F1EB] border border-[#E7E0D6] shrink-0 block"
           >
-            <p>
-              <strong>{product.title}</strong>
+            <Image
+              alt={title}
+              aspectRatio="4/5"
+              data={image}
+              height={120}
+              loading="lazy"
+              width={96}
+              className="w-full h-full object-cover object-top"
+            />
+          </Link>
+        )}
+
+        <div className="flex-1 min-w-0 space-y-1">
+          <Link
+            prefetch="intent"
+            to={lineItemUrl}
+            onClick={() => {
+              if (layout === 'aside') {
+                close();
+              }
+            }}
+            className="no-underline text-[#1C1917] hover:underline underline-offset-4 block"
+          >
+            <p className="font-serif text-sm sm:text-[15px] font-semibold text-[#1C1917] leading-snug break-words m-0">
+              {product.title}
             </p>
           </Link>
-          <ProductPrice price={line?.cost?.totalAmount} />
-          <ul>
+          <div className="font-display text-sm font-semibold text-[#1C1917]">
+            <ProductPrice price={line?.cost?.totalAmount} />
+          </div>
+          <ul className="flex flex-wrap gap-x-3 gap-y-0.5 list-none p-0 m-0 text-xs text-[#78716C] font-body">
             {selectedOptions.map((option) => (
-              <li key={option.name}>
-                <small>
+              <li key={option.name} className="m-0">
+                <span>
                   {option.name}: {option.value}
-                </small>
+                </span>
               </li>
             ))}
           </ul>
@@ -109,8 +124,8 @@ function CartLineQuantity({line}: {line: CartLine}) {
   const nextQuantity = Number((quantity + 1).toFixed(0));
 
   return (
-    <div className="cart-line-quantity flex items-center gap-3 pt-2">
-      <div className="inline-flex items-center border border-neutral-200 rounded-full bg-white px-1.5 py-0.5 shadow-xs">
+    <div className="cart-line-quantity flex flex-wrap items-center justify-between gap-2 pt-2">
+      <div className="inline-flex items-center border border-[#E7E0D6] rounded-full bg-white px-1 py-0.5 shadow-2xs">
         <CartLineUpdateButton lines={[{id: lineId, quantity: prevQuantity}]}>
           <button
             aria-label="Decrease quantity"

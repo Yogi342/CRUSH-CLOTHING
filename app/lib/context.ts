@@ -48,14 +48,15 @@ export async function createHydrogenRouterContext(
   /**
    * Open a cache instance in the worker and a custom session instance.
    */
-  if (!env?.SESSION_SECRET) {
-    throw new Error('SESSION_SECRET environment variable is not set');
-  }
+  const sessionSecret =
+    env?.SESSION_SECRET ||
+    (typeof process !== 'undefined' ? process.env?.SESSION_SECRET : undefined) ||
+    'crush_clothing_atelier_secret_2026_us';
 
   const waitUntil = executionContext.waitUntil.bind(executionContext);
   const [cache, session] = await Promise.all([
     caches.open('hydrogen'),
-    AppSession.init(request, [env.SESSION_SECRET]),
+    AppSession.init(request, [sessionSecret]),
   ]);
 
   const activeCountry = resolveCountryFromRequest(

@@ -13,6 +13,15 @@ export interface StorefrontCatalogProduct {
     width?: number | null;
     height?: number | null;
   } | null;
+  images?: {
+    nodes?: Array<{
+      id?: string | null;
+      altText?: string | null;
+      url: string;
+      width?: number | null;
+      height?: number | null;
+    }>;
+  } | null;
   priceRange: {
     minVariantPrice: {
       amount: string;
@@ -66,7 +75,9 @@ export async function fetchAllCatalogProducts(
     }
   }
 
-  return allProducts;
+  return allProducts.filter((p) =>
+    Boolean(p?.featuredImage?.url || p?.images?.nodes?.[0]?.url),
+  );
 }
 
 const ALL_PRODUCTS_PAGINATED_QUERY = `#graphql
@@ -93,6 +104,15 @@ const ALL_PRODUCTS_PAGINATED_QUERY = `#graphql
           url
           width
           height
+        }
+        images(first: 2) {
+          nodes {
+            id
+            altText
+            url
+            width
+            height
+          }
         }
         priceRange {
           minVariantPrice {

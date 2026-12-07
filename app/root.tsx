@@ -140,9 +140,11 @@ async function loadCriticalData({context}: Route.LoaderArgs) {
 
   const [header] = await Promise.all([
     storefront.query(HEADER_QUERY, {
-      cache: storefront.CacheLong(),
+      cache: storefront.CacheShort(),
       variables: {
         headerMenuHandle: 'main-menu', // Adjust to your header menu handle
+        country: storefront.i18n.country,
+        language: storefront.i18n.language,
       },
     }),
     // Add other queries here, so that they are loaded in parallel
@@ -170,6 +172,8 @@ function loadDeferredData({context}: Route.LoaderArgs) {
       cache: storefront.CacheLong(),
       variables: {
         footerMenuHandle: 'footer', // Adjust to your footer menu handle
+        country: storefront.i18n.country,
+        language: storefront.i18n.language,
       },
     })
     .catch((error: Error) => {
@@ -428,8 +432,8 @@ export function ErrorBoundary() {
 
   return (
     <div className="min-h-[75vh] bg-[var(--color-ivory)] py-16 px-4 sm:px-6 lg:px-8 flex items-center justify-center">
-      <div className="max-w-md w-full text-center border border-[var(--color-stone)] bg-white/80 p-8 sm:p-10 shadow-xs">
-        <span className="font-display text-[10px] sm:text-xs tracking-[0.25em] uppercase text-[var(--color-stone-light)] mb-2 block">
+      <div className="max-w-lg w-full text-center border border-[var(--color-stone)] bg-white/90 p-8 sm:p-10 shadow-xs">
+        <span className="font-display text-[10px] sm:text-xs font-semibold tracking-[0.25em] uppercase text-[#78716C] mb-2 block">
           CRUSH ATELIER · NOTICE
         </span>
         <h1 className="font-display font-semibold text-2xl sm:text-3xl tracking-wider uppercase text-[var(--color-ink)] mb-3">

@@ -11,7 +11,13 @@ import {AddToCartButton} from '~/components/AddToCartButton';
 import {useAside} from '~/components/Aside';
 import {ProductItem} from '~/components/ProductItem';
 import {SizeAdvisorModal} from '~/components/SizeAdvisorModal';
-import {matchesCategory, resolveColorHex, resolveProductCategory} from '~/lib/catalog';
+import {
+  matchesCategory,
+  orderGalleryByColor,
+  resolveColorHex,
+  resolveColorImageUrl,
+  resolveProductCategory,
+} from '~/lib/catalog';
 
 export const meta: Route.MetaFunction = ({data}) => {
   const title = data?.product?.title ?? 'Product';
@@ -125,7 +131,7 @@ export default function ProductPage() {
   // All product variants and options from Shopify
   const options = useMemo(() => product?.options || [], [product]);
   const variants = useMemo(() => product?.variants?.nodes || [], [product]);
-  const images = useMemo(() => {
+  const rawImages = useMemo(() => {
     if (product?.images?.nodes?.length) return product.images.nodes;
     if (product?.featuredImage) return [product.featuredImage];
     return [];
@@ -151,6 +157,16 @@ export default function ProductPage() {
 
     return current;
   }, [options, variants, searchParams, product]);
+
+  const colorOption = useMemo(
+    () => options.find((o: any) => /colou?r/i.test(o.name)),
+    [options],
+  );
+  const activeColorValue = colorOption ? selectedOptions[colorOption.name] : '';
+  const images = useMemo(
+    () => orderGalleryByColor(rawImages, activeColorValue),
+    [rawImages, activeColorValue],
+  );
 
   // Find exact matching variant based on currently selected options
   const activeVariant = useMemo(() => {
@@ -192,6 +208,22 @@ export default function ProductPage() {
   }, [product?.id]);
 
   useEffect(() => {
+    const preferredUrl = activeColorValue
+      ? resolveColorImageUrl({
+          colorName: activeColorValue,
+          colorOptionName: colorOption?.name,
+          variants,
+          images: rawImages,
+          allColorValues: colorOption?.values || [],
+        })
+      : null;
+
+    if (preferredUrl) {
+      const idx = images.findIndex((img: any) => img.url === preferredUrl);
+      setActiveImageIndex(idx !== -1 ? idx : 0);
+      return;
+    }
+
     if (activeVariant?.image?.url || activeVariant?.image?.id) {
       const idx = images.findIndex(
         (img: any) =>
@@ -202,7 +234,15 @@ export default function ProductPage() {
         setActiveImageIndex(idx);
       }
     }
-  }, [activeVariant, images]);
+  }, [
+    activeColorValue,
+    colorOption,
+    variants,
+    rawImages,
+    activeVariant?.image?.id,
+    activeVariant?.image?.url,
+    images,
+  ]);
 
   // Intersection observer for sticky quick-add bar
   useEffect(() => {
@@ -228,7 +268,23 @@ export default function ProductPage() {
     nextParams.set(name, value);
     setSearchParams(nextParams, {replace: true, preventScrollReset: true});
 
-    // Check if new combination maps to a variant with a unique image
+    if (isColorOption(name)) {
+      const nextGallery = orderGalleryByColor(rawImages, value);
+      const preferredUrl = resolveColorImageUrl({
+        colorName: value,
+        colorOptionName: name,
+        variants,
+        images: rawImages,
+        allColorValues: colorOption?.values || [],
+      });
+      const idx = preferredUrl
+        ? nextGallery.findIndex((img: any) => img.url === preferredUrl)
+        : 0;
+      setActiveImageIndex(idx !== -1 ? idx : 0);
+      return;
+    }
+
+    // Check if non-color combination maps to a variant with a unique image
     const potentialSelected = {...selectedOptions, [name]: value};
     const potentialVariant = variants.find((v: any) =>
       v.selectedOptions?.every(
@@ -398,7 +454,7 @@ export default function ProductPage() {
               {/* Top Left: Atelier Eyebrow Pill */}
               <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-neutral-200/60 shadow-xs pointer-events-none">
                 <span className="font-display text-[9px] sm:text-[10px] font-semibold tracking-[0.22em] uppercase text-neutral-900">
-                  {product.productType || resolvedCategory?.shortTitle || 'CRUSH ATELIER'}
+                  {resolvedCategory?.shortTitle || product.productType || 'CRUSH ATELIER'}
                 </span>
               </div>
 
@@ -590,7 +646,7 @@ export default function ProductPage() {
                   7-Day Returns
                 </span>
                 <span className="font-body text-[10px] text-[#78716C] mt-0.5 block">
-                  Effortless exchanges
+                  5–7 business day refund
                 </span>
               </div>
             </div>
@@ -645,11 +701,11 @@ export default function ProductPage() {
                     </span>
                   )}
                   <span className="font-display text-[10px] tracking-widest text-emerald-800 font-semibold uppercase bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
-                    Free US Shipping $150+
+                    $5 Flat-Rate Shipping
                   </span>
                 </div>
 
-                <p className="font-body text-xs text-neutral-500 mt-2 m-0 flex flex-wrap items-center gap-1.5">
+                <div className="font-body text-xs text-neutral-500 mt-2 m-0 flex flex-wrap items-center gap-1.5">
                   <span>or 4 interest-free payments of</span>
                   <span className="font-semibold text-neutral-800">
                     <Money data={installmentPrice} />
@@ -662,7 +718,7 @@ export default function ProductPage() {
                   <span className="font-display font-bold uppercase tracking-wider text-neutral-900 underline underline-offset-2">
                     Afterpay
                   </span>
-                </p>
+                </div>
               </div>
             </div>
 
@@ -698,13 +754,19 @@ export default function ProductPage() {
                     >
                       {opt.values.map((val: string) => {
                         const isSelected = currentValue === val;
-                        const colorVariant = variants.find((v: any) =>
-                          v.selectedOptions?.some(
-                            (so: any) => so.name === optName && so.value === val,
-                          ),
-                        );
-                        const swatchImgUrl = colorVariant?.image?.url;
+                        const swatchImgUrl =
+                          resolveColorImageUrl({
+                            colorName: val,
+                            colorOptionName: optName,
+                            variants,
+                            images: rawImages,
+                            allColorValues: opt.values || [],
+                          }) || undefined;
                         const hex = resolveColorHex(val);
+                        const isDarkSwatch =
+                          /^#(1|2|3|4|5|6|0|72|80|0A|14|17|1B|1E|09|4A|4E|5C|8B|B7|BE|A3|6D)/i.test(
+                            hex,
+                          );
 
                         return (
                           <button
@@ -714,7 +776,7 @@ export default function ProductPage() {
                             className={`group relative shrink-0 w-16 sm:w-20 aspect-[3/4] rounded-lg overflow-hidden transition-all duration-200 cursor-pointer p-0.5 bg-white ${
                               isSelected
                                 ? 'border-2 border-black shadow-md ring-1 ring-black'
-                                : 'border border-neutral-200 hover:border-neutral-500 opacity-80 hover:opacity-100 hover:scale-[1.02]'
+                                : 'border border-neutral-200 hover:border-neutral-500 opacity-85 hover:opacity-100 hover:scale-[1.02]'
                             }`}
                             aria-checked={isSelected}
                             aria-label={`Select color ${val}`}
@@ -724,12 +786,14 @@ export default function ProductPage() {
                               <img
                                 src={swatchImgUrl}
                                 alt={val}
-                                className="w-full h-full object-cover object-top rounded-md"
-                                loading="lazy"
+                                className="w-full h-full object-cover object-top rounded-md bg-[#F5F1EB]"
+                                loading="eager"
                               />
                             ) : (
                               <div
-                                className="w-full h-full flex items-center justify-center font-display text-[9px] uppercase tracking-wider text-black/70 rounded-md"
+                                className={`w-full h-full flex items-center justify-center font-display text-[9px] font-semibold uppercase tracking-wider text-center px-1 leading-tight rounded-md ${
+                                  isDarkSwatch ? 'text-white' : 'text-neutral-900'
+                                }`}
                                 style={{backgroundColor: hex}}
                               >
                                 {val}
@@ -945,13 +1009,13 @@ export default function ProductPage() {
                 <svg width="16" height="16" className="w-4 h-4 text-neutral-900 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" style={{width: 16, height: 16}}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.25V3.75m0 0A1.125 1.125 0 0013.125 2.625h-7.5A1.125 1.125 0 004.5 3.75v10.5m9.75-6.75h3.75" />
                 </svg>
-                <span>Complimentary US Ground Delivery On Orders Over $150</span>
+                <span>Flat $5.00 Shipping On All Orders</span>
               </div>
               <div className="flex items-center gap-3">
                 <svg width="16" height="16" className="w-4 h-4 text-neutral-900 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" style={{width: 16, height: 16}}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
                 </svg>
-                <span>7-Day Effortless Atelier Returns & Size Exchanges</span>
+                <span>7-Day Delivery Return Window · 5–7 Day Refund Processing</span>
               </div>
               <div className="flex items-center gap-3">
                 <svg width="16" height="16" className="w-4 h-4 text-neutral-900 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" style={{width: 16, height: 16}}>
@@ -1117,7 +1181,7 @@ export default function ProductPage() {
                   24H Atelier Processing
                 </strong>
                 <p className="font-body text-xs text-neutral-600 m-0 pt-1">
-                  Orders are inspected and dispatched with tracking. Complimentary US delivery over $150.
+                  Orders are inspected and dispatched with tracking. Flat $5.00 shipping applies to all orders.
                 </p>
               </div>
 
@@ -1129,7 +1193,7 @@ export default function ProductPage() {
                   7-Day Returns
                 </strong>
                 <p className="font-body text-xs text-neutral-600 m-0 pt-1">
-                  Easy 7-day returns and size exchanges on unworn items in original condition with tags intact.
+                  Eligible unworn pieces with original tags and garment packaging may be returned within 7 days of delivery for a refund in 5–7 business days (final sale items excluded).
                 </p>
               </div>
 
@@ -1270,7 +1334,7 @@ export default function ProductPage() {
                   <span className="text-amber-700">✦</span> 7-Day Returns
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="text-amber-700">✦</span> Free Shipping $150+
+                  <span className="text-amber-700">✦</span> $5 Flat Shipping
                 </span>
               </div>
             </div>
@@ -1404,7 +1468,7 @@ export default function ProductPage() {
               <h4 className="font-serif text-sm sm:text-base font-normal tracking-normal text-neutral-900 m-0 truncate">
                 {product.title}
               </h4>
-              <p className="font-display text-[11px] tracking-wide text-neutral-500 m-0 flex items-center gap-2">
+              <div className="font-display text-[11px] tracking-wide text-neutral-500 m-0 flex items-center gap-2">
                 <span className="font-bold text-neutral-900">
                   <Money data={price} />
                 </span>
@@ -1412,7 +1476,7 @@ export default function ProductPage() {
                 <span className="text-neutral-700 uppercase font-semibold">
                   {Object.values(selectedOptions).join(' / ')}
                 </span>
-              </p>
+              </div>
             </div>
           </div>
 
@@ -1607,7 +1671,7 @@ const PRODUCT_FRAGMENT = `#graphql
       width
       height
     }
-    images(first: 20) {
+    images(first: 50) {
       nodes {
         id
         url
@@ -1619,7 +1683,7 @@ const PRODUCT_FRAGMENT = `#graphql
     selectedOrFirstAvailableVariant(selectedOptions: $selectedOptions, ignoreUnknownOptions: true, caseInsensitiveMatch: true) {
       ...ProductVariant
     }
-    variants(first: 50) {
+    variants(first: 250) {
       nodes {
         ...ProductVariant
       }

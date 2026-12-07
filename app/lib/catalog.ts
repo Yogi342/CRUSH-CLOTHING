@@ -1,5 +1,5 @@
 export interface AtelierCategoryDef {
-  id: 'dresses' | 'sets' | 'tops' | 'bottoms' | 'beachwear' | 'outerwear';
+  id: 'dresses' | 'sets' | 'tops' | 'bottoms' | 'beachwear' | 'partywear';
   number: string;
   title: string;
   shortTitle: string;
@@ -12,21 +12,22 @@ export const ATELIER_CATEGORIES: AtelierCategoryDef[] = [
   {
     id: 'dresses',
     number: '01',
-    title: 'Dresses & Party Wear',
+    title: 'Dresses',
     shortTitle: 'Dresses',
-    tagline: 'Daytime cotton minis, evening gowns & party wear silhouettes.',
+    tagline: 'Daytime cotton minis, shirt dresses, knit dresses & everyday silhouettes.',
     badge: 'Signature Drop',
     keywords: [
       'dress',
       'dresses',
-      'party wear',
       'gown',
-      'mini',
-      'midi',
-      'maxi',
+      'mini dress',
+      'midi dress',
+      'maxi dress',
       'sundress',
-      'slip',
+      'shirt dress',
+      'sweater dress',
       'romper',
+      'jumpsuit',
       'sphagetti strap',
       'spaghetti strap',
     ],
@@ -49,8 +50,9 @@ export const ATELIER_CATEGORIES: AtelierCategoryDef[] = [
       'matching set',
       'shorts set',
       'pants set',
-      'swim set',
-      'set',
+      'skirt set',
+      'skort set',
+      '2pcs set',
     ],
   },
   {
@@ -58,7 +60,7 @@ export const ATELIER_CATEGORIES: AtelierCategoryDef[] = [
     number: '03',
     title: 'Tops & Knitwear',
     shortTitle: 'Tops',
-    tagline: 'Woven tops, round-neck silhouettes, sweaters & sculpted layers.',
+    tagline: 'Woven tops, blouses, camis, sweaters, cardigans & tailored layers.',
     badge: 'Atelier Core',
     keywords: [
       'top',
@@ -68,14 +70,18 @@ export const ATELIER_CATEGORIES: AtelierCategoryDef[] = [
       'blouse',
       'tee',
       't-shirt',
+      't shirt',
       'knit',
       'sweater',
+      'cardigan',
+      'sweatshirt',
       'camisole',
       'cami',
       'tank',
       'bodysuit',
-      'crop',
-      'corset',
+      'coat',
+      'blazer',
+      'jacket',
     ],
   },
   {
@@ -99,6 +105,9 @@ export const ATELIER_CATEGORIES: AtelierCategoryDef[] = [
       'skirts',
       'skort',
       'legging',
+      'leggings',
+      'shorts',
+      'sweatpants',
     ],
   },
   {
@@ -112,30 +121,32 @@ export const ATELIER_CATEGORIES: AtelierCategoryDef[] = [
       'beachwear',
       'swimwear',
       'swim',
+      'swim set',
       'cover-up',
       'cover up',
       'bikini',
       'resort',
+      'sarong',
     ],
   },
   {
-    id: 'outerwear',
+    id: 'partywear',
     number: '06',
-    title: 'Outerwear',
-    shortTitle: 'Outerwear',
-    tagline: 'Sculpted coats, tailored blazers & transitional Atelier layers.',
-    badge: 'Atelier Layers',
+    title: 'Party Wear',
+    shortTitle: 'Party Wear',
+    tagline: 'Sequin minis, satin cowl-neck gowns, velvet dresses & cocktail statements.',
+    badge: 'Evening Edit',
     keywords: [
-      'outerwear',
-      'jacket',
-      'coat',
-      'blazer',
-      'trench',
-      'hoodie',
-      'puffer',
-      'cardigan',
-      'vest',
-      'parka',
+      'party wear',
+      'partywear',
+      'party dress',
+      'evening dress',
+      'cocktail',
+      'sequin',
+      'glitter',
+      'rhinestone',
+      'feather',
+      'velvet',
     ],
   },
 ];
@@ -149,17 +160,148 @@ interface CategorizableProduct {
   } | null;
 }
 
-function hasKeywordMatch(text: string, keywords: string[]): boolean {
-  if (!text) return false;
-  return keywords.some((kw) => {
-    const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return new RegExp(`\\b${escaped}s?\\b`, 'i').test(text);
-  });
+export function normalizeCategoryHandle(
+  handle: string,
+): AtelierCategoryDef['id'] | null {
+  const raw = (handle || '').toLowerCase().trim();
+  if (raw === 'outerwear' || raw === 'party-wear' || raw === 'partywear') {
+    return 'partywear';
+  }
+  if (raw === 'dress' || raw === 'dresses') return 'dresses';
+  if (raw === 'set' || raw === 'sets' || raw === 'cordsets' || raw === 'two-piece') {
+    return 'sets';
+  }
+  if (raw === 'top' || raw === 'tops') return 'tops';
+  if (raw === 'bottom' || raw === 'bottoms') return 'bottoms';
+  if (raw === 'beach' || raw === 'beachwear' || raw === 'swimwear') {
+    return 'beachwear';
+  }
+  const match = ATELIER_CATEGORIES.find(
+    (c) =>
+      c.id === raw ||
+      c.shortTitle.toLowerCase() === raw ||
+      c.title.toLowerCase() === raw,
+  );
+  return match?.id ?? null;
+}
+
+function getCategoryById(id: AtelierCategoryDef['id']): AtelierCategoryDef {
+  return ATELIER_CATEGORIES.find((c) => c.id === id) || ATELIER_CATEGORIES[0];
 }
 
 /**
- * Checks whether a Shopify product belongs to a target category handle,
- * inspecting collection membership, Shopify productType, tags, and title.
+ * Resolves the single authoritative Atelier category for a live Shopify product.
+ * Inspects garment title & productType together to correct Shopify mis-tags
+ * (e.g., cover-up dresses stay in Beachwear, evening/sequin dresses go to Party Wear,
+ * shirt dresses mis-tagged as tops move to Dresses, T-shirts mis-tagged as dresses move to Tops).
+ */
+export function resolveProductCategory(
+  product: CategorizableProduct | null | undefined,
+): AtelierCategoryDef | null {
+  if (!product) return null;
+
+  const title = (product.title || '').toLowerCase().trim();
+  const pType = (product.productType || '').toLowerCase().trim();
+  const tagsText = (product.tags || []).join(' ').toLowerCase();
+  const combined = `${title} ${pType} ${tagsText}`;
+
+  const isDressTitle =
+    /\b(dress|gown|sundress|romper|jumpsuit)\b/i.test(title) ||
+    /\bmidi\s+dre\b/i.test(title);
+  const isTwoPieceSetTitle =
+    !/fake\s+two[\s-]?piece/i.test(title) &&
+    (/\b(two[\s-]?piece|cordsets?|co-ord|2pcs\s+set|matching\s+set)\b/i.test(title) ||
+      /\b(?:and|&)\s+(?:wide[-\s]?leg\s+|elastic\s+waist\s+|high-waisted\s+|drawstring\s+|casual\s+|relaxed\s+fit\s+|floral\s+|bubble\s+|midi\s+|maxi\s+|lace\s+|flare\s+)*(?:pants?|shorts?|skirts?|skorts?|trousers?|leggings?|joggers?).*\bset\b/i.test(
+        title,
+      ) ||
+      /\b(?:pants?|shorts?|skirt|skort|sweater|lounge|active|swim)\s+set\b/i.test(title));
+
+  // 1. Beachwear & Resort (covers one-piece swimwear, swim sets & cover-up dresses cleanly)
+  if (
+    pType.includes('beach') ||
+    pType.includes('swim') ||
+    /\b(swimwear|swim\s*set|bikini|cover[-\s]?up|sarong|tankini|monokini)\b/i.test(
+      title,
+    ) ||
+    /\b(swimwear|beachwear)\b/i.test(tagsText)
+  ) {
+    return getCategoryById('beachwear');
+  }
+
+  // 2. Fake two-piece single camisole/top (explicitly a single top, not a set)
+  if (/fake\s+two[\s-]?piece/i.test(title)) {
+    return getCategoryById('tops');
+  }
+
+  // 3. Sets & Co-ords (includes TWO PIECE, cordsets, and mis-tagged sets like Vest + Pants Set)
+  if (
+    pType.includes('two piece') ||
+    pType.includes('cordset') ||
+    isTwoPieceSetTitle
+  ) {
+    return getCategoryById('sets');
+  }
+
+  // 4. Party Wear (all PARTY WEAR productType + evening, sequin, glitter, rhinestone, velvet dresses)
+  const isPartyEveningDress =
+    pType.includes('party') ||
+    (isDressTitle &&
+      /\b(party|evening|cocktail|prom|sequin\w*|glitter\w*|rhinestone\w*|feather\s+trim|velvet)\b/i.test(
+        title,
+      ));
+  if (isPartyEveningDress) {
+    return getCategoryById('partywear');
+  }
+
+  // 5. Explicit T-shirts / shirts / tops / coats mis-tagged as DRESS or tops
+  const isPureTopTitle =
+    !isDressTitle &&
+    /\b(t[-\s]?shirt|tee|blouse|camisole|cami|tank|sweater|cardigan|sweatshirt|hoodie|coat|jacket|pullover|shift\s+top|crop\s+top)\b/i.test(
+      title,
+    );
+  if (isPureTopTitle) {
+    return getCategoryById('tops');
+  }
+
+  // 6. Everyday & Tailored Dresses (includes dresses mis-tagged as tops or sphagetti strap)
+  if (
+    isDressTitle ||
+    pType === 'dress' ||
+    pType === 'dress 2' ||
+    pType.includes('sphagetti') ||
+    pType.includes('spaghetti')
+  ) {
+    return getCategoryById('dresses');
+  }
+
+  // 7. Denim & Bottoms
+  if (
+    pType.includes('bottom') ||
+    /\b(jeans?|denim\s+shorts?|shorts?|pants?|trousers?|skirts?|skorts?|leggings?|sweatpants?|joggers?)\b/i.test(
+      title,
+    )
+  ) {
+    return getCategoryById('bottoms');
+  }
+
+  // 8. Tops & Knitwear
+  if (
+    pType.includes('top') ||
+    pType.includes('sweater') ||
+    /\b(top|shirt|blouse|tee|t-?shirt|knit|sweater|cardigan|coat|blazer|jacket|cami|tank|vest)\b/i.test(
+      combined,
+    )
+  ) {
+    return getCategoryById('tops');
+  }
+
+  return null;
+}
+
+/**
+ * Checks whether a Shopify product belongs to a target category handle.
+ * Uses strict single-category resolution so dresses never leak into tops
+ * and beachwear cover-up dresses stay exclusively in beachwear.
  */
 export function matchesCategory(
   product: CategorizableProduct | null | undefined,
@@ -169,87 +311,21 @@ export function matchesCategory(
   const catLower = (categoryHandle || '').toLowerCase().trim();
   if (!catLower || catLower === 'all') return true;
 
-  // 1. Direct Shopify collection handle/title match
+  const targetId = normalizeCategoryHandle(catLower);
+  if (targetId) {
+    const resolved = resolveProductCategory(product);
+    if (resolved) {
+      return resolved.id === targetId;
+    }
+  }
+
+  // Direct Shopify collection fallback for custom store collections
   const collectionNodes = product.collections?.nodes || [];
-  if (
-    collectionNodes.some(
-      (col) =>
-        col?.handle?.toLowerCase() === catLower ||
-        col?.title?.toLowerCase() === catLower,
-    )
-  ) {
-    return true;
-  }
-
-  const def = ATELIER_CATEGORIES.find(
-    (c) =>
-      c.id === catLower ||
-      c.shortTitle.toLowerCase() === catLower ||
-      c.title.toLowerCase().includes(catLower),
+  return collectionNodes.some(
+    (col) =>
+      col?.handle?.toLowerCase() === catLower ||
+      col?.title?.toLowerCase() === catLower,
   );
-
-  const keywords = def
-    ? def.keywords
-    : [catLower.replace(/es$/, '').replace(/s$/, '')];
-
-  const pType = (product.productType || '').toLowerCase().trim();
-  if (pType && hasKeywordMatch(pType, keywords)) {
-    return true;
-  }
-
-  const tagsText = (product.tags || []).join(' ').toLowerCase();
-  if (tagsText && hasKeywordMatch(tagsText, keywords)) {
-    return true;
-  }
-
-  const titleText = (product.title || '').toLowerCase();
-  return hasKeywordMatch(titleText, keywords);
-}
-
-/**
- * Resolves the primary Atelier category for a live Shopify product,
- * prioritizing explicit productType before multi-word title matches.
- */
-export function resolveProductCategory(
-  product: CategorizableProduct | null | undefined,
-): AtelierCategoryDef | null {
-  if (!product) return null;
-
-  const pType = (product.productType || '').toLowerCase().trim();
-  if (pType) {
-    // Check sets before tops/bottoms/dresses for exact productType like "TWO PIECE SETS"
-    const priorityOrder: AtelierCategoryDef['id'][] = [
-      'sets',
-      'beachwear',
-      'outerwear',
-      'bottoms',
-      'tops',
-      'dresses',
-    ];
-    for (const id of priorityOrder) {
-      const def = ATELIER_CATEGORIES.find((c) => c.id === id);
-      if (def && hasKeywordMatch(pType, def.keywords)) {
-        return def;
-      }
-    }
-  }
-
-  const fallbackOrder: AtelierCategoryDef['id'][] = [
-    'sets',
-    'beachwear',
-    'outerwear',
-    'dresses',
-    'bottoms',
-    'tops',
-  ];
-  for (const id of fallbackOrder) {
-    const def = ATELIER_CATEGORIES.find((c) => c.id === id);
-    if (def && matchesCategory(product, def.id)) {
-      return def;
-    }
-  }
-
-  return null;
 }
 
 /**
@@ -262,6 +338,7 @@ export function resolveColorHex(colorName: string): string {
     khaki: '#C3B091',
     brown: '#5C4033',
     'dark brown': '#3B2F2F',
+    coffee: '#4E3629',
     espresso: '#3B2F2F',
     black: '#141210',
     noir: '#141210',
@@ -277,20 +354,36 @@ export function resolveColorHex(colorName: string): string {
     stone: '#D8D5CE',
     'soft stone': '#D8D5CE',
     charcoal: '#36454F',
+    'light gray': '#D1D5DB',
+    'light grey': '#D1D5DB',
     grey: '#808080',
     gray: '#808080',
+    'dark blue': '#172554',
     navy: '#0A192F',
+    'peacock blue': '#0E7490',
+    'sky blue': '#7DD3FC',
+    'light blue': '#93C5FD',
     blue: '#1E3A8A',
     denim: '#3B5998',
-    'light blue': '#93C5FD',
+    'army green': '#4B5320',
     olive: '#556B2F',
     sage: '#9DC183',
-    green: '#1B4D3E',
+    'dark green': '#14532D',
+    'emerald green': '#047857',
     emerald: '#097969',
+    green: '#1B4D3E',
     burgundy: '#800020',
     wine: '#722F37',
+    scarlet: '#B91C1C',
     red: '#A31D1D',
     rust: '#B7410E',
+    orange: '#EA580C',
+    yellow: '#EAB308',
+    'taro purple': '#8B5CF6',
+    'light purple': '#C4B5FD',
+    purple: '#6D28D9',
+    violet: '#7C3AED',
+    'rose red': '#BE123C',
     rose: '#E8C5C8',
     pink: '#F4C2C2',
     terracotta: '#D97443',
@@ -305,4 +398,229 @@ export function resolveColorHex(colorName: string): string {
     if (n.includes(key)) return hex;
   }
   return '#A09D94';
+}
+
+export interface GalleryImageLike {
+  id?: string | null;
+  url: string;
+  altText?: string | null;
+  width?: number | null;
+  height?: number | null;
+}
+
+export interface VariantLike {
+  image?: GalleryImageLike | null;
+  selectedOptions?: Array<{name: string; value: string}>;
+}
+
+const COLOR_PREFIX_QUALIFIERS = [
+  'dark',
+  'light',
+  'deep',
+  'pale',
+  'pastel',
+  'royal',
+  'sky',
+  'navy',
+  'baby',
+  'hot',
+  'dusty',
+  'olive',
+  'army',
+  'emerald',
+  'ocean',
+  'peacock',
+  'wine',
+  'rose',
+  'taro',
+  'milky',
+  'coffee',
+];
+
+function getColorSearchTerms(colorName: string): string[] {
+  const clean = (colorName || '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!clean) return [];
+
+  const terms = new Set<string>([clean]);
+  const noColorSuffix = clean.replace(/\s+color$/, '').trim();
+  if (noColorSuffix) terms.add(noColorSuffix);
+
+  for (const t of [...terms]) {
+    if (t.includes('gray')) terms.add(t.replace(/gray/g, 'grey'));
+    if (t.includes('grey')) terms.add(t.replace(/grey/g, 'gray'));
+  }
+
+  return [...terms];
+}
+
+function scoreImageForColor(
+  img: GalleryImageLike,
+  colorName: string,
+): number {
+  const alt = (img.altText || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const urlPath = (img.url || '').split('?')[0].toLowerCase();
+  const fileName = urlPath.split('/').pop() || '';
+
+  if (alt.includes('sizechart') || alt.includes('size chart') || fileName.includes('sizechart')) {
+    return -1000;
+  }
+
+  const terms = getColorSearchTerms(colorName);
+  let bestScore = 0;
+
+  for (const term of terms) {
+    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const isSingleWord = !term.includes(' ');
+    const exactStartRe = new RegExp(`^${escaped}(?:\\s|[-_]|$)`, 'i');
+    const wordRe = new RegExp(`\\b${escaped}\\b`, 'i');
+
+    if (alt) {
+      if (exactStartRe.test(alt)) {
+        bestScore = Math.max(bestScore, 120);
+      } else if (wordRe.test(alt)) {
+        // Avoid matching plain "Blue" against "Dark Blue" when "Dark Blue" is a different shade
+        const hasOtherQualifier =
+          isSingleWord &&
+          COLOR_PREFIX_QUALIFIERS.some((q) =>
+            new RegExp(`\\b${q}\\s+${escaped}\\b`, 'i').test(alt),
+          );
+        bestScore = Math.max(bestScore, hasOtherQualifier ? 25 : 85);
+      }
+    }
+
+    const slug = term.replace(/\s+/g, '-');
+    const slugRe = new RegExp(`(?:^|[-_/])${slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:[-_.]|$)`, 'i');
+    if (slugRe.test(fileName)) {
+      const hasOtherQualifier =
+        isSingleWord &&
+        COLOR_PREFIX_QUALIFIERS.some((q) =>
+          fileName.includes(`${q}-${slug}`),
+        );
+      bestScore = Math.max(bestScore, hasOtherQualifier ? 20 : 75);
+    }
+  }
+
+  if (bestScore <= 0) return 0;
+
+  // Prefer front-facing hero pose inside the matched color group
+  if (/\bfront\b/i.test(alt) || fileName.includes('-front')) bestScore += 25;
+  else if (/\bangled\b/i.test(alt) || fileName.includes('-angled')) bestScore += 16;
+  else if (/\bstanding\b|\bwalking\b/i.test(alt)) bestScore += 12;
+  else if (/\bseated\b/i.test(alt)) bestScore += 8;
+  else if (/\bback\b/i.test(alt) || fileName.includes('-back')) bestScore += 2;
+
+  return bestScore;
+}
+
+/**
+ * Resolves the true product image URL for a given color option.
+ * Fixes Shopify products where all color variants share a duplicate default variant.image
+ * even though distinct color-wise photos exist in the product gallery (matched via altText/filename).
+ */
+export function resolveColorImageUrl({
+  colorName,
+  colorOptionName,
+  variants = [],
+  images = [],
+  allColorValues = [],
+}: {
+  colorName: string;
+  colorOptionName?: string;
+  variants?: VariantLike[];
+  images?: GalleryImageLike[];
+  allColorValues?: string[];
+}): string | null {
+  if (!colorName) return images[0]?.url || null;
+
+  const isColorOpt = (name: string) =>
+    colorOptionName ? name === colorOptionName : /colou?r/i.test(name);
+
+  // Detect whether Shopify's variant.image links are duplicated across multiple colors
+  const colorToVariantUrl = new Map<string, string>();
+  for (const v of variants) {
+    if (!v.image?.url) continue;
+    const cVal = v.selectedOptions?.find((so) => isColorOpt(so.name))?.value;
+    if (cVal && !colorToVariantUrl.has(cVal)) {
+      colorToVariantUrl.set(cVal, v.image.url);
+    }
+  }
+
+  const assignedUrls = Array.from(colorToVariantUrl.values());
+  const distinctVariantUrlCount = new Set(assignedUrls).size;
+  const totalColors = allColorValues.length || colorToVariantUrl.size;
+  const hasDuplicateVariantImages =
+    totalColors > 1 && distinctVariantUrlCount < totalColors;
+
+  const variantForColor = variants.find(
+    (v) =>
+      Boolean(v.image?.url) &&
+      v.selectedOptions?.some(
+        (so) => isColorOpt(so.name) && so.value === colorName,
+      ),
+  );
+  const directVariantUrl = variantForColor?.image?.url || null;
+
+  // Score all gallery images for this specific color
+  let bestGalleryImg: GalleryImageLike | null = null;
+  let bestGalleryScore = 0;
+  for (const img of images) {
+    if (!img?.url) continue;
+    const score = scoreImageForColor(img, colorName);
+    if (score > bestGalleryScore) {
+      bestGalleryScore = score;
+      bestGalleryImg = img;
+    }
+  }
+
+  // If Shopify variant images are duplicated or missing (or point to wrong color), prefer color-matched gallery image
+  if (bestGalleryImg && bestGalleryScore >= 50) {
+    if (!directVariantUrl || hasDuplicateVariantImages) {
+      return bestGalleryImg.url;
+    }
+    if (variantForColor?.image) {
+      const directScore = scoreImageForColor(variantForColor.image, colorName);
+      if (directScore <= 0 && bestGalleryScore >= 80) {
+        return bestGalleryImg.url;
+      }
+    }
+  }
+
+  return directVariantUrl || bestGalleryImg?.url || null;
+}
+
+/**
+ * Reorders product gallery images so photos matching the active selected color
+ * appear first (front pose -> angled/walking -> back), keeping all gallery media accessible.
+ */
+export function orderGalleryByColor<T extends GalleryImageLike>(
+  images: T[],
+  activeColor?: string | null,
+): T[] {
+  if (!images || images.length <= 1 || !activeColor) return images;
+
+  const scored = images.map((img, idx) => ({
+    img,
+    idx,
+    score: scoreImageForColor(img, activeColor),
+  }));
+
+  const hasColorMatches = scored.some((s) => s.score >= 50);
+  if (!hasColorMatches) return images;
+
+  return [...scored]
+    .sort((a, b) => {
+      const aMatch = a.score >= 50 ? 1 : 0;
+      const bMatch = b.score >= 50 ? 1 : 0;
+      if (aMatch !== bMatch) return bMatch - aMatch;
+      if (aMatch === 1 && a.score !== b.score) return b.score - a.score;
+      // Keep size charts at the very end
+      const aSize = a.score <= -500 ? 1 : 0;
+      const bSize = b.score <= -500 ? 1 : 0;
+      if (aSize !== bSize) return aSize - bSize;
+      return a.idx - b.idx;
+    })
+    .map((s) => s.img);
 }

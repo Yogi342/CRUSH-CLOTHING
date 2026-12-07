@@ -162,7 +162,7 @@ export function Footer({
                 {label: 'Sets & Co-ords', url: '/collections/sets'},
                 {label: 'Tops & Shirting', url: '/collections/tops'},
                 {label: 'Denim & Bottoms', url: '/collections/bottoms'},
-                {label: 'Tailored Outerwear', url: '/collections/outerwear'},
+                {label: 'Party Wear', url: '/collections/partywear'},
                 {
                   label: 'Interactive Size Advisor',
                   url: header?.featuredProducts?.nodes?.[0]?.handle
@@ -194,8 +194,8 @@ export function Footer({
             </h3>
             <ul className="list-none p-0 m-0 space-y-3">
               {[
-                {label: 'Complimentary Shipping Over $150', url: '/policies/shipping-policy'},
-                {label: '7-Day Returns & Exchanges', url: '/policies/refund-policy'},
+                {label: '$5 Flat-Rate Shipping', url: '/policies/shipping-policy'},
+                {label: '7-Day Return & Refund Policy', url: '/policies/refund-policy'},
                 {label: 'Atelier Sizing Consultation', url: '/collections/all'},
                 {label: 'Terms & Conditions', url: '/policies/terms-of-service'},
                 {label: 'Privacy Policy', url: '/policies/privacy-policy'},

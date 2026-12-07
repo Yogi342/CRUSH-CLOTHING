@@ -8,7 +8,7 @@ import {
 } from '@shopify/hydrogen';
 import type {HeaderQuery, CartApiQueryFragment} from 'storefrontapi.generated';
 import {useAside} from '~/components/Aside';
-import {matchesCategory, resolveColorHex} from '~/lib/catalog';
+import {matchesCategory, resolveColorHex, resolveProductCategory} from '~/lib/catalog';
 
 interface HeaderProps {
   header: HeaderQuery;
@@ -60,10 +60,10 @@ export const CURATED_NAV_LINKS = [
     tag: 'Swim & Resort',
   },
   {
-    id: 'nav-outerwear',
-    title: 'Outerwear',
-    url: '/collections/outerwear',
-    tag: 'Jackets & Blazers',
+    id: 'nav-partywear',
+    title: 'Party Wear',
+    url: '/collections/partywear',
+    tag: 'Evening & Cocktail',
   },
   {
     id: 'nav-collections',
@@ -109,7 +109,7 @@ export function Header({
     tops: liveProducts.filter((p) => matchesCategory(p, 'tops')).length,
     bottoms: liveProducts.filter((p) => matchesCategory(p, 'bottoms')).length,
     beachwear: liveProducts.filter((p) => matchesCategory(p, 'beachwear')).length,
-    outerwear: liveProducts.filter((p) => matchesCategory(p, 'outerwear')).length,
+    partywear: liveProducts.filter((p) => matchesCategory(p, 'partywear')).length,
   };
   const [announcementDismissed, setAnnouncementDismissed] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -167,7 +167,7 @@ export function Header({
 
           {/* Centered Calm Luxury Banner */}
           <div className="flex-1 text-center font-display text-[9px] sm:text-[11px] tracking-[0.12em] sm:tracking-[0.2em] uppercase text-[#EFEAE2] leading-snug">
-            <span>COMPLIMENTARY SHIPPING OVER $150</span>
+            <span>$5 FLAT-RATE SHIPPING ON ALL ORDERS</span>
             <span className="mx-2 sm:mx-3 text-neutral-500">·</span>
             <span>7-DAY ATELIER RETURNS</span>
           </div>
@@ -188,7 +188,7 @@ export function Header({
           TIER 1: ARCHITECTURAL BRAND MASTHEAD
          ======================================================== */}
       <header
-        className={`crush-header max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between transition-all duration-300 ${
+        className={`crush-header relative z-30 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between transition-all duration-300 ${
           isScrolled ? 'h-14 sm:h-16' : 'h-16 sm:h-20'
         }`}
       >
@@ -230,7 +230,12 @@ export function Header({
 
         {/* Right: Actions */}
         <div className="flex items-center gap-2 sm:gap-3.5 lg:gap-4 flex-1 justify-end">
-          <CurrencySelector localization={localization} />
+          <CurrencySelector
+            localization={localization}
+            onOpenChange={(open) => {
+              if (open) setActiveMegaMenu(null);
+            }}
+          />
           <SearchToggle />
 
           <NavLink
@@ -277,10 +282,10 @@ export function Header({
       {/* ========================================================
           TIER 2: DEDICATED PROMINENT LUXURY CATEGORY NAVBAR (Desktop only; mobile uses Hamburger drawer)
          ======================================================== */}
-      <div className="hidden md:block border-t border-[#EAE4DB] bg-white/95 backdrop-blur-md">
+      <div className="relative z-20 hidden md:block border-t border-[#EAE4DB] bg-white/95 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <nav
-            className="flex items-center justify-start md:justify-center gap-5 sm:gap-7 lg:gap-9 xl:gap-11 py-2.5 overflow-x-auto no-scrollbar scroll-smooth whitespace-nowrap"
+            className="flex flex-wrap items-center justify-center gap-x-3 md:gap-x-3.5 lg:gap-x-4 xl:gap-x-6 2xl:gap-x-8 gap-y-1 py-2.5"
             role="navigation"
             aria-label="Main Store Navigation"
           >
@@ -293,7 +298,7 @@ export function Header({
                 <NavLink
                   to={item.url}
                   className={({isActive}) =>
-                    `group inline-flex items-center gap-1 font-display text-[11px] lg:text-[12px] font-semibold tracking-[0.2em] uppercase no-underline transition-all py-1 border-b-2 ${
+                    `group inline-flex items-center gap-1 font-display text-[10px] lg:text-[10.5px] xl:text-[11.5px] font-semibold tracking-[0.08em] lg:tracking-[0.11em] xl:tracking-[0.15em] uppercase whitespace-nowrap no-underline transition-all py-1 border-b-2 ${
                       isActive
                         ? 'border-neutral-900 text-neutral-900'
                         : 'border-transparent text-neutral-600 hover:text-neutral-900 hover:border-neutral-400'
@@ -316,7 +321,7 @@ export function Header({
          ======================================================== */}
       {activeMegaMenu === 'dresses' && (
         <div
-          className="absolute top-full inset-x-0 bg-white/98 backdrop-blur-2xl border-b border-neutral-200 shadow-2xl py-8 px-6 animate-mega-menu z-50"
+          className="absolute top-full inset-x-0 bg-white/98 backdrop-blur-2xl border-b border-neutral-200 shadow-2xl py-8 px-6 animate-mega-menu z-20"
           onMouseEnter={() => handleMouseEnterMega('dresses')}
           onMouseLeave={handleMouseLeaveMega}
         >
@@ -401,13 +406,13 @@ export function Header({
                 <h4 className="font-serif text-sm font-semibold text-neutral-900 m-0 truncate">
                   {dressesSpotlight?.title || 'Dresses & Gowns'}
                 </h4>
-                <p className="font-body text-xs text-neutral-600 m-0 font-semibold">
+                <div className="font-body text-xs text-neutral-600 m-0 font-semibold">
                   {dressesSpotlight?.priceRange?.minVariantPrice ? (
                     <Money data={dressesSpotlight.priceRange.minVariantPrice} />
                   ) : (
                     'Explore Dresses'
                   )}
-                </p>
+                </div>
                 <Link
                   to={
                     dressesSpotlight
@@ -427,7 +432,7 @@ export function Header({
 
       {activeMegaMenu === 'sets' && (
         <div
-          className="absolute top-full inset-x-0 bg-white/98 backdrop-blur-2xl border-b border-neutral-200 shadow-2xl py-8 px-6 animate-mega-menu z-50"
+          className="absolute top-full inset-x-0 bg-white/98 backdrop-blur-2xl border-b border-neutral-200 shadow-2xl py-8 px-6 animate-mega-menu z-20"
           onMouseEnter={() => handleMouseEnterMega('sets')}
           onMouseLeave={handleMouseLeaveMega}
         >
@@ -510,13 +515,13 @@ export function Header({
                 <h4 className="font-serif text-sm font-semibold text-neutral-900 m-0 truncate">
                   {setsSpotlight?.title || 'Sets & Co-ords'}
                 </h4>
-                <p className="font-body text-xs text-neutral-500 m-0">
+                <div className="font-body text-xs text-neutral-500 m-0">
                   {setsSpotlight?.priceRange?.minVariantPrice ? (
                     <Money data={setsSpotlight.priceRange.minVariantPrice} />
                   ) : (
                     'New Drop Launching'
                   )}
-                </p>
+                </div>
                 <Link
                   to={
                     setsSpotlight
@@ -536,7 +541,7 @@ export function Header({
 
       {activeMegaMenu === 'collections' && (
         <div
-          className="absolute top-full inset-x-0 bg-white/98 backdrop-blur-2xl border-b border-neutral-200 shadow-2xl py-8 px-6 animate-mega-menu z-50"
+          className="absolute top-full inset-x-0 bg-white/98 backdrop-blur-2xl border-b border-neutral-200 shadow-2xl py-8 px-6 animate-mega-menu z-20"
           onMouseEnter={() => handleMouseEnterMega('collections')}
           onMouseLeave={handleMouseLeaveMega}
         >
@@ -558,12 +563,12 @@ export function Header({
                   </Link>
                 </li>
                 {[
-                  {label: 'Dresses & Gowns', url: '/collections/dresses', count: liveCategoryCounts.dresses},
+                  {label: 'Dresses', url: '/collections/dresses', count: liveCategoryCounts.dresses},
                   {label: 'Sets & Co-ords', url: '/collections/sets', count: liveCategoryCounts.sets},
-                  {label: 'Tops & Shirting', url: '/collections/tops', count: liveCategoryCounts.tops},
+                  {label: 'Tops & Knitwear', url: '/collections/tops', count: liveCategoryCounts.tops},
                   {label: 'Denim & Bottoms', url: '/collections/bottoms', count: liveCategoryCounts.bottoms},
                   {label: 'Beachwear & Swim', url: '/collections/beachwear', count: liveCategoryCounts.beachwear},
-                  {label: 'Tailored Outerwear', url: '/collections/outerwear', count: liveCategoryCounts.outerwear},
+                  {label: 'Party Wear', url: '/collections/partywear', count: liveCategoryCounts.partywear},
                 ].map((cat) => (
                   <li key={cat.url}>
                     <Link
@@ -614,7 +619,7 @@ export function Header({
                     onClick={() => setActiveMegaMenu(null)}
                     className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 block"
                   >
-                    Complimentary Delivery $150+
+                    $5 Flat-Rate Shipping
                   </Link>
                 </li>
               </ul>
@@ -639,7 +644,9 @@ export function Header({
                   {flagshipProduct?.title || 'CRUSH Atelier Catalog'}
                 </h4>
                 <p className="font-body text-xs text-neutral-600 m-0">
-                  {flagshipProduct?.productType || 'Contemporary Women’s Wear'}
+                  {resolveProductCategory(flagshipProduct)?.title ||
+                    flagshipProduct?.productType ||
+                    'Contemporary Women’s Wear'}
                 </p>
                 <Link
                   to={
@@ -667,7 +674,7 @@ export function Header({
 
       {activeMegaMenu === 'atelier' && (
         <div
-          className="absolute top-full inset-x-0 bg-white/98 backdrop-blur-2xl border-b border-neutral-200 shadow-2xl py-8 px-6 animate-mega-menu z-50"
+          className="absolute top-full inset-x-0 bg-white/98 backdrop-blur-2xl border-b border-neutral-200 shadow-2xl py-8 px-6 animate-mega-menu z-20"
           onMouseEnter={() => handleMouseEnterMega('atelier')}
           onMouseLeave={handleMouseLeaveMega}
         >
@@ -697,8 +704,8 @@ export function Header({
                 onClick={() => setActiveMegaMenu(null)}
                 className="block p-3.5 bg-neutral-50 rounded-lg border border-neutral-200 hover:border-black no-underline text-neutral-900 transition-colors shadow-xs"
               >
-                <span className="font-bold block">Complimentary Delivery</span>
-                <span className="text-[10px] text-neutral-500 normal-case font-body">Orders over $150 dispatched in 24h</span>
+                <span className="font-bold block">$5 Flat-Rate Shipping</span>
+                <span className="text-[10px] text-neutral-500 normal-case font-body">All orders · 24h atelier dispatch</span>
               </Link>
             </div>
           </div>
@@ -831,13 +838,13 @@ export function HeaderMenu({
             <h4 className="font-serif text-base font-normal text-white m-0 tracking-wide truncate">
               {flagshipProduct?.title || 'CRUSH Atelier Catalog'}
             </h4>
-            <p className="font-body text-[11px] text-neutral-400 m-0 mt-0.5 line-clamp-1">
+            <div className="font-body text-[11px] text-neutral-400 m-0 mt-0.5 line-clamp-1">
               {flagshipProduct?.priceRange?.minVariantPrice ? (
                 <Money data={flagshipProduct.priceRange.minVariantPrice} />
               ) : (
                 'Explore all live silhouettes.'
               )}
-            </p>
+            </div>
           </div>
           {flagshipProduct?.featuredImage?.url && (
             <div className="w-12 h-14 rounded-lg overflow-hidden shrink-0 border border-neutral-800 bg-neutral-900 shadow-xs">
@@ -961,8 +968,8 @@ export function HeaderMenu({
             onClick={close}
             className="p-2.5 rounded-lg bg-neutral-50 hover:bg-neutral-100 text-neutral-700 no-underline transition-colors block"
           >
-            <span className="font-semibold block">Express Shipping</span>
-            <span className="text-[9px] font-body normal-case text-neutral-400">Complimentary &gt; $150</span>
+            <span className="font-semibold block">Flat-Rate Shipping</span>
+            <span className="text-[9px] font-body normal-case text-neutral-400">$5.00 on all orders</span>
           </Link>
           <Link
             to="/policies/refund-policy"
@@ -970,7 +977,7 @@ export function HeaderMenu({
             className="p-2.5 rounded-lg bg-neutral-50 hover:bg-neutral-100 text-neutral-700 no-underline transition-colors block"
           >
             <span className="font-semibold block">7-Day Returns</span>
-            <span className="text-[9px] font-body normal-case text-neutral-400">Effortless exchanges</span>
+            <span className="text-[9px] font-body normal-case text-neutral-400">5–7 day refund window</span>
           </Link>
         </div>
       </div>
@@ -1150,8 +1157,10 @@ function getSortedCountries(
 
 function CurrencySelector({
   localization,
+  onOpenChange,
 }: {
   localization?: HeaderProps['header']['localization'];
+  onOpenChange?: (open: boolean) => void;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -1165,6 +1174,18 @@ function CurrencySelector({
     localization?.availableCountries,
     activeCountry?.isoCode,
   );
+  const uniqueCurrencies = new Set(countries.map((c) => c.currency.isoCode));
+
+  const updateOpen = (next: boolean) => {
+    setIsOpen(next);
+    onOpenChange?.(next);
+  };
+
+  useEffect(() => {
+    updateOpen(false);
+    // Close dropdown cleanly on route navigation
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname, location.search]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -1174,12 +1195,12 @@ function CurrencySelector({
         containerRef.current &&
         !containerRef.current.contains(event.target as Node)
       ) {
-        setIsOpen(false);
+        updateOpen(false);
       }
     };
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setIsOpen(false);
+        updateOpen(false);
       }
     };
 
@@ -1191,27 +1212,42 @@ function CurrencySelector({
       document.removeEventListener('touchstart', handleOutside);
       document.removeEventListener('keydown', handleKey);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
   return (
-    <div ref={containerRef} className="relative hidden md:block">
+    <div ref={containerRef} className="relative z-50 hidden md:block shrink-0">
       <button
         type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={() => updateOpen(!isOpen)}
         aria-expanded={isOpen}
-        className="font-display text-[10px] font-semibold tracking-widest uppercase text-neutral-700 hover:text-black hover:border-black hover:bg-neutral-50 hover:shadow-xs transition-all flex items-center gap-1.5 cursor-pointer py-1.5 px-3 rounded-full border border-neutral-200 bg-white"
+        className={`font-display text-[10px] font-semibold tracking-widest uppercase whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer py-1.5 px-3 rounded-full border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C1917] ${
+          isOpen
+            ? 'border-[#1C1917] bg-[#FAF8F5] text-[#1C1917] shadow-xs'
+            : 'border-[#E7E0D6] bg-white text-neutral-700 hover:text-black hover:border-[#1C1917] hover:bg-neutral-50'
+        }`}
         aria-label="Select region and currency"
       >
         <span>
           {activeCountry?.isoCode ? `${activeCountry.isoCode} · ` : ''}
           {activeCurrencyCode} ({activeSymbol})
         </span>
-        <span className="text-[8px] text-neutral-400">▾</span>
+        <span
+          className={`text-[8px] transition-transform duration-200 ${
+            isOpen ? 'rotate-180 text-[#1C1917]' : 'text-neutral-400'
+          }`}
+        >
+          ▾
+        </span>
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-60 max-h-80 overflow-y-auto bg-white rounded-xl border border-neutral-200 shadow-xl z-50 py-1.5 animate-fadeIn">
-          <div className="px-3.5 py-1.5 border-b border-neutral-100 text-[9px] font-display uppercase tracking-widest text-neutral-400">
+        <div
+          className="absolute right-0 top-full mt-2 w-64 sm:w-72 max-h-80 overflow-y-auto bg-white rounded-xl border border-[#E7E0D6] shadow-2xl z-50 py-1.5 animate-fadeIn"
+          role="region"
+          aria-label="Country and currency selector"
+        >
+          <div className="px-3.5 py-2 border-b border-neutral-100 text-[9px] font-display font-bold uppercase tracking-[0.2em] text-neutral-500">
             Select Country / Currency
           </div>
           {countries.map((c) => {
@@ -1221,7 +1257,7 @@ function CurrencySelector({
                 key={c.isoCode}
                 method="post"
                 action="/locale"
-                onSubmit={() => setIsOpen(false)}
+                onSubmit={() => updateOpen(false)}
               >
                 <input type="hidden" name="country" value={c.isoCode} />
                 <input type="hidden" name="redirectTo" value={redirectTo} />
@@ -1233,18 +1269,37 @@ function CurrencySelector({
                       : 'bg-white text-neutral-800 hover:bg-[#FAF8F5]'
                   }`}
                 >
-                  <span className="truncate">{c.name}</span>
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span
+                      className={`text-[9px] font-mono px-1.5 py-0.5 rounded shrink-0 ${
+                        isSelected
+                          ? 'bg-white/15 text-white'
+                          : 'bg-neutral-100 text-neutral-600'
+                      }`}
+                    >
+                      {c.isoCode}
+                    </span>
+                    <span className="truncate">{c.name}</span>
+                  </span>
                   <span
-                    className={`text-[10px] shrink-0 ${
-                      isSelected ? 'text-white/85' : 'text-neutral-500'
+                    className={`text-[10px] shrink-0 flex items-center gap-1.5 ${
+                      isSelected ? 'text-white/90' : 'text-neutral-500'
                     }`}
                   >
-                    {c.currency.isoCode} ({c.currency.symbol})
+                    <span>
+                      {c.currency.isoCode} ({c.currency.symbol})
+                    </span>
+                    {isSelected && <span aria-hidden="true">✓</span>}
                   </span>
                 </button>
               </Form>
             );
           })}
+          {countries.length > 1 && uniqueCurrencies.size === 1 && (
+            <div className="px-3.5 py-2 border-t border-neutral-100 text-[10px] font-body text-neutral-500 bg-[#FAF8F5]/60">
+              All active regions currently checkout in {activeCurrencyCode} ({activeSymbol}).
+            </div>
+          )}
         </div>
       )}
     </div>

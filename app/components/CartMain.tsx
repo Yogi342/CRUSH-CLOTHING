@@ -42,12 +42,13 @@ export function CartMain({layout, cart: originalCart}: CartMainProps) {
   // so the user immediately sees feedback when they modify the cart.
   const cart = useOptimisticCart(originalCart);
 
-  const linesCount = Boolean(cart?.lines?.nodes?.length || 0);
   const withDiscount =
     cart &&
     Boolean(cart?.discountCodes?.filter((code) => code.applicable)?.length);
-  const className = `cart-main ${withDiscount ? 'with-discount' : ''}`;
-  const cartHasItems = cart?.totalQuantity ? cart.totalQuantity > 0 : false;
+  const className = `cart-main ${layout === 'aside' ? 'cart-main--aside' : ''} ${withDiscount ? 'with-discount' : ''}`;
+  const cartHasItems = Boolean(
+    cart?.lines?.nodes?.length && (cart?.totalQuantity ?? cart.lines.nodes.length) > 0,
+  );
   const childrenMap = getLineItemChildrenMap(cart?.lines?.nodes ?? []);
 
   return (
@@ -55,37 +56,52 @@ export function CartMain({layout, cart: originalCart}: CartMainProps) {
       className={className}
       aria-label={layout === 'page' ? 'Cart page' : 'Cart drawer'}
     >
-      <CartEmpty hidden={linesCount} layout={layout} />
-      <div className="cart-details">
-        {cartHasItems && (
-          <FreeShippingMeter subtotalAmount={cart?.cost?.subtotalAmount?.amount} />
-        )}
-        <p id="cart-lines" className="sr-only">
-          Line items
-        </p>
-        <div>
-          <ul aria-labelledby="cart-lines">
-            {(cart?.lines?.nodes ?? []).map((line) => {
-              // we do not render non-parent lines at the root of the cart
-              if (
-                'parentRelationship' in line &&
-                line.parentRelationship?.parent
-              ) {
-                return null;
-              }
-              return (
-                <CartLineItem
-                  key={line.id}
-                  line={line}
-                  layout={layout}
-                  childrenMap={childrenMap}
-                />
-              );
-            })}
-          </ul>
+      {!cartHasItems ? (
+        <div className={layout === 'aside' ? 'flex-1 overflow-y-auto px-4' : ''}>
+          <CartEmpty hidden={false} layout={layout} />
         </div>
-        {cartHasItems && <CartSummary cart={cart} layout={layout} />}
-      </div>
+      ) : (
+        <div
+          className={
+            layout === 'aside'
+              ? 'flex flex-col flex-1 min-h-0 overflow-hidden'
+              : 'cart-details'
+          }
+        >
+          <div
+            className={
+              layout === 'aside'
+                ? 'flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 pt-4 pb-4'
+                : ''
+            }
+          >
+            <FreeShippingMeter subtotalAmount={cart?.cost?.subtotalAmount?.amount} />
+            <p id="cart-lines" className="sr-only">
+              Line items
+            </p>
+            <ul className="divide-y divide-[#E7E0D6]/70 list-none p-0 m-0" aria-labelledby="cart-lines">
+              {(cart?.lines?.nodes ?? []).map((line) => {
+                // we do not render non-parent lines at the root of the cart
+                if (
+                  'parentRelationship' in line &&
+                  line.parentRelationship?.parent
+                ) {
+                  return null;
+                }
+                return (
+                  <CartLineItem
+                    key={line.id}
+                    line={line}
+                    layout={layout}
+                    childrenMap={childrenMap}
+                  />
+                );
+              })}
+            </ul>
+          </div>
+          <CartSummary cart={cart} layout={layout} />
+        </div>
+      )}
     </section>
   );
 }

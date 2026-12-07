@@ -71,9 +71,44 @@ export default {
         }
       }
 
+      const resolvedEnv: Env = {
+        ...process.env,
+        ...env,
+        SESSION_SECRET:
+          env?.SESSION_SECRET ||
+          process.env?.SESSION_SECRET ||
+          '',
+        PUBLIC_STORE_DOMAIN:
+          env?.PUBLIC_STORE_DOMAIN ||
+          process.env?.PUBLIC_STORE_DOMAIN ||
+          'kvzpxt-t5.myshopify.com',
+        PUBLIC_CHECKOUT_DOMAIN:
+          env?.PUBLIC_CHECKOUT_DOMAIN ||
+          process.env?.PUBLIC_CHECKOUT_DOMAIN ||
+          'kvzpxt-t5.myshopify.com',
+        PUBLIC_STOREFRONT_API_TOKEN:
+          env?.PUBLIC_STOREFRONT_API_TOKEN ||
+          process.env?.PUBLIC_STOREFRONT_API_TOKEN ||
+          '',
+        PRIVATE_STOREFRONT_API_TOKEN:
+          env?.PRIVATE_STOREFRONT_API_TOKEN ||
+          process.env?.PRIVATE_STOREFRONT_API_TOKEN ||
+          '',
+        PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID:
+          env?.PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID ||
+          process.env?.PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID ||
+          'cc4daa60-5658-4837-aba2-a8590362e399',
+        PUBLIC_CUSTOMER_ACCOUNT_API_URL:
+          env?.PUBLIC_CUSTOMER_ACCOUNT_API_URL ||
+          process.env?.PUBLIC_CUSTOMER_ACCOUNT_API_URL ||
+          'https://shopify.com/84443594861',
+        PUBLIC_STOREFRONT_ID: env?.PUBLIC_STOREFRONT_ID || '',
+        SHOP_ID: env?.SHOP_ID || '',
+      };
+
       const hydrogenContext = await createHydrogenRouterContext(
         request,
-        env,
+        resolvedEnv,
         executionContext,
       );
 

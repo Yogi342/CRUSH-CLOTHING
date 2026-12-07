@@ -18,30 +18,81 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
   const giftCardHeadingId = useId();
   const giftCardInputId = useId();
 
+  const hasAppliedCode = Boolean(
+    cart?.discountCodes?.some((d) => d.applicable) ||
+      (cart?.appliedGiftCards && cart.appliedGiftCards.length > 0),
+  );
+  const [showPromoInputs, setShowPromoInputs] = useState(
+    layout === 'page' || hasAppliedCode,
+  );
+
+  useEffect(() => {
+    if (hasAppliedCode) {
+      setShowPromoInputs(true);
+    }
+  }, [hasAppliedCode]);
+
   return (
     <div aria-labelledby={summaryId} className={className}>
-      <h4 id={summaryId}>Totals</h4>
-      <dl role="group" className="cart-subtotal">
-        <dt>Subtotal</dt>
-        <dd>
-          {cart?.cost?.subtotalAmount?.amount ? (
-            <Money data={cart?.cost?.subtotalAmount} />
-          ) : (
-            '-'
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between gap-3">
+          <h4
+            id={summaryId}
+            className="font-display text-[11px] font-bold tracking-[0.2em] uppercase text-[#78716C] m-0"
+          >
+            Order Summary
+          </h4>
+          {layout === 'aside' && (
+            <button
+              type="button"
+              onClick={() => setShowPromoInputs((prev) => !prev)}
+              aria-expanded={showPromoInputs}
+              className="font-display text-[10px] font-semibold tracking-wider uppercase text-[#1C1917] underline underline-offset-4 bg-transparent border-0 p-0 cursor-pointer hover:opacity-75 transition-opacity"
+            >
+              {showPromoInputs ? 'Hide Promo / Gift Card' : '+ Promo / Gift Card'}
+            </button>
           )}
-        </dd>
-      </dl>
-      <CartDiscounts
-        discountCodes={cart?.discountCodes}
-        discountsHeadingId={discountsHeadingId}
-        discountCodeInputId={discountCodeInputId}
-      />
-      <CartGiftCard
-        giftCardCodes={cart?.appliedGiftCards}
-        giftCardHeadingId={giftCardHeadingId}
-        giftCardInputId={giftCardInputId}
-      />
-      <CartCheckoutActions checkoutUrl={cart?.checkoutUrl} />
+        </div>
+
+        <dl role="group" className="cart-subtotal py-1 border-b border-[#E7E0D6]/70">
+          <dt className="font-display text-xs font-semibold tracking-[0.14em] uppercase text-[#57534E]">
+            Subtotal
+          </dt>
+          <dd className="font-display text-lg font-bold text-[#1C1917] m-0">
+            {cart?.cost?.subtotalAmount?.amount ? (
+              <Money data={cart?.cost?.subtotalAmount} />
+            ) : (
+              '-'
+            )}
+          </dd>
+        </dl>
+
+        <dl role="group" className="cart-subtotal py-1 border-b border-[#E7E0D6]/70">
+          <dt className="font-display text-[11px] font-semibold tracking-[0.12em] uppercase text-[#78716C]">
+            Standard Shipping
+          </dt>
+          <dd className="font-display text-xs font-bold tracking-wider uppercase text-[#1C1917] m-0">
+            $5.00 Flat Rate
+          </dd>
+        </dl>
+
+        {showPromoInputs && (
+          <div className="space-y-2 pt-0.5">
+            <CartDiscounts
+              discountCodes={cart?.discountCodes}
+              discountsHeadingId={discountsHeadingId}
+              discountCodeInputId={discountCodeInputId}
+            />
+            <CartGiftCard
+              giftCardCodes={cart?.appliedGiftCards}
+              giftCardHeadingId={giftCardHeadingId}
+              giftCardInputId={giftCardInputId}
+            />
+          </div>
+        )}
+
+        <CartCheckoutActions checkoutUrl={cart?.checkoutUrl} />
+      </div>
     </div>
   );
 }
@@ -49,28 +100,31 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
 function CartCheckoutActions({checkoutUrl}: {checkoutUrl?: string}) {
   if (!checkoutUrl) {
     return (
-      <div className="pt-3">
+      <div className="pt-1">
         <button
           type="button"
           disabled
-          className="w-full block py-3.5 bg-[var(--color-ink)]/40 text-[var(--color-ivory)] font-display text-xs font-semibold tracking-widest uppercase text-center cursor-not-allowed"
+          className="w-full min-h-[48px] rounded-full flex items-center justify-center py-3.5 bg-[#1C1917]/40 text-white font-display text-xs font-semibold tracking-[0.18em] uppercase text-center cursor-not-allowed border-0"
         >
-          Proceed to Checkout
+          Preparing Checkout…
         </button>
       </div>
     );
   }
 
   return (
-    <div className="pt-3">
+    <div className="pt-1 space-y-2">
       <a
         href={checkoutUrl}
         target="_self"
-        className="crush-btn crush-btn-primary w-full py-3.5 group inline-flex items-center justify-center gap-2"
+        className="crush-btn crush-btn-primary w-full min-h-[48px] py-3.5 group inline-flex items-center justify-center gap-2 no-underline"
       >
         <span>Proceed to Checkout</span>
         <span className="group-hover-arrow">→</span>
       </a>
+      <p className="text-[10px] font-body text-center text-[#78716C] m-0">
+        Flat $5.00 shipping &amp; taxes finalized at secure Shopify checkout.
+      </p>
     </div>
   );
 }
@@ -126,7 +180,7 @@ function CartDiscounts({
             type="text"
             name="discountCode"
             placeholder="Discount code"
-            className="rounded-full border border-neutral-300 px-3.5 py-1.5 text-xs font-body outline-none focus:border-neutral-900 bg-white grow"
+            className="min-w-0 rounded-full border border-neutral-300 px-3.5 py-2 text-xs font-body outline-none focus:border-neutral-900 bg-white grow"
           />
           <button
             type="submit"
@@ -255,7 +309,7 @@ function CartGiftCard({
             name="giftCardCode"
             placeholder="Gift card code"
             ref={giftCardCodeInput}
-            className="rounded-full border border-neutral-300 px-3.5 py-1.5 text-xs font-body outline-none focus:border-neutral-900 bg-white grow"
+            className="min-w-0 rounded-full border border-neutral-300 px-3.5 py-2 text-xs font-body outline-none focus:border-neutral-900 bg-white grow"
           />
           <button
             type="submit"

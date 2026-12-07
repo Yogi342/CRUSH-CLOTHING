@@ -8,6 +8,7 @@ import {
   ATELIER_CATEGORIES,
   matchesCategory,
   resolveColorHex,
+  resolveColorImageUrl,
   resolveProductCategory,
 } from '~/lib/catalog';
 import {fetchAllCatalogProducts} from '~/lib/catalog.server';
@@ -18,7 +19,7 @@ export const meta: Route.MetaFunction = () => {
     {
       name: 'description',
       content:
-        'CRUSH CLOTHING — High-fashion contemporary women’s atelier. Shop live collections across Dresses, Sets & Co-ords, Tops, Denim & Bottoms, and Outerwear.',
+        'CRUSH CLOTHING — High-fashion contemporary women’s atelier. Shop live collections across Dresses, Sets & Co-ords, Tops, Denim & Bottoms, Beachwear, and Party Wear.',
     },
   ];
 };
@@ -95,6 +96,13 @@ function buildProductColorways(product: any): ColorwayOption[] {
       galleryNodes[idx % Math.max(galleryNodes.length, 1)]?.url ||
       product.featuredImage?.url ||
       null;
+    const resolvedColorImg = resolveColorImageUrl({
+      colorName: val,
+      colorOptionName: colorOption.name,
+      variants,
+      images: galleryNodes,
+      allColorValues: colorOption.values || [],
+    });
 
     return {
       id: `${product.id}-${val.toLowerCase().replace(/\s+/g, '-')}`,
@@ -105,7 +113,7 @@ function buildProductColorways(product: any): ColorwayOption[] {
           amount: '0.00',
           currencyCode: 'USD',
         },
-      image: matchedVariant?.image?.url || fallbackImg,
+      image: resolvedColorImg || matchedVariant?.image?.url || fallbackImg,
       alt: `${product.title} in ${val}`,
       handleParam: val,
     };
@@ -502,7 +510,7 @@ export default function Homepage() {
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#1C1917]" />
-                  Complimentary Shipping $150+
+                  $5 Flat-Rate Shipping
                 </span>
               </div>
             </div>
@@ -1186,10 +1194,10 @@ export default function Homepage() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-10 border-t border-[#E7E0D6] text-left">
             <div className="p-3">
               <span className="font-serif text-base sm:text-lg font-semibold text-[#1C1917] block">
-                Free Express
+                $5 Flat Rate
               </span>
               <span className="font-body text-xs text-neutral-500">
-                On all US orders over $150
+                Shipping on all orders
               </span>
             </div>
             <div className="p-3">
@@ -1205,7 +1213,7 @@ export default function Homepage() {
                 7-Day Returns
               </span>
               <span className="font-body text-xs text-neutral-500">
-                Complimentary exchanges
+                5–7 business day refund
               </span>
             </div>
             <div className="p-3">
@@ -1281,7 +1289,7 @@ const HOMEPAGE_CATALOG_QUERY = `#graphql
           width
           height
         }
-        images(first: 6) {
+        images(first: 12) {
           nodes {
             id
             url
@@ -1290,7 +1298,7 @@ const HOMEPAGE_CATALOG_QUERY = `#graphql
             height
           }
         }
-        variants(first: 20) {
+        variants(first: 80) {
           nodes {
             id
             availableForSale

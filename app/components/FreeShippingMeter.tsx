@@ -4,41 +4,28 @@ interface FreeShippingMeterProps {
 }
 
 export function FreeShippingMeter({
-  subtotalAmount,
-  threshold = 150.0,
+  subtotalAmount: _subtotalAmount,
+  threshold: _threshold = 5.0,
 }: FreeShippingMeterProps) {
-  const current = subtotalAmount ? parseFloat(subtotalAmount) : 0;
-  const progressPct = Math.min(100, Math.max(0, (current / threshold) * 100));
-  const remaining = Math.max(0, threshold - current);
-  const isUnlocked = current >= threshold;
-
   return (
     <div className="crush-shipping-meter py-3 px-3.5 bg-[var(--color-stone-light)]/70 border border-[var(--color-stone)] mb-4">
       <div className="flex items-center justify-between gap-2 mb-2 font-display text-[10px] sm:text-[11px] tracking-wider uppercase text-[var(--color-ink)]">
         <span className="font-semibold flex items-center gap-1.5">
-          <span className="text-xs">{isUnlocked ? '✦' : '○'}</span>
-          {isUnlocked ? (
-            <span className="text-emerald-800 font-bold">
-              Complimentary US Ground Delivery Unlocked
-            </span>
-          ) : (
-            <span>
-              Add <strong className="font-bold text-[var(--color-ink)]">${remaining.toFixed(2)}</strong> for Free US Delivery
-            </span>
-          )}
+          <span className="text-xs text-emerald-700">✦</span>
+          <span className="text-[var(--color-ink)] font-bold">
+            $5.00 Flat-Rate Shipping On All Orders
+          </span>
         </span>
-        <span className="text-[10px] text-[var(--color-ink)]/50 shrink-0 font-body font-semibold">
-          {progressPct.toFixed(0)}%
+        <span className="text-[10px] text-emerald-800 shrink-0 font-display font-bold tracking-widest uppercase">
+          Active
         </span>
       </div>
 
-      {/* Progress Track */}
+      {/* Full Flat-Rate Progress Bar */}
       <div className="h-1.5 w-full bg-[var(--color-stone)] rounded-none overflow-hidden relative">
         <div
-          className={`h-full transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-            isUnlocked ? 'bg-emerald-700' : 'bg-[var(--color-ink)]'
-          }`}
-          style={{width: `${progressPct}%`}}
+          className="h-full bg-emerald-700 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+          style={{width: '100%'}}
         />
       </div>
     </div>

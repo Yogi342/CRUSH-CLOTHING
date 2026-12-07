@@ -9,7 +9,7 @@ export const meta: Route.MetaFunction = () => {
     {
       name: 'description',
       content:
-        'Explore the live collections of CRUSH CLOTHING organized by category: Dresses, Sets & Co-ords, Tops, Denim & Bottoms, and Outerwear.',
+        'Explore the live collections of CRUSH CLOTHING organized by category: Dresses, Sets & Co-ords, Tops, Denim & Bottoms, Beachwear, and Party Wear.',
     },
   ];
 };
@@ -73,7 +73,7 @@ export default function CollectionsIndex() {
                 Collections
               </h1>
               <p className="font-body text-base text-[var(--color-ink)]/75 max-w-xl leading-relaxed m-0">
-                Browse live pieces organized category-wise across Dresses, Sets &amp; Co-ords, Tops, Denim &amp; Bottoms, and Outerwear.
+                Browse live pieces organized category-wise across Dresses, Sets &amp; Co-ords, Tops, Denim &amp; Bottoms, Beachwear, and Party Wear.
               </p>
             </div>
 

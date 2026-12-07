@@ -5,6 +5,7 @@ node_modules
 /public/build
 /.mf
 .env*
+!.env.example
 .shopify
 .react-router
 tsconfig.tsbuildinfo
