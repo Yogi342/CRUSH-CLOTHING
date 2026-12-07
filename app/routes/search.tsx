@@ -1,3 +1,4 @@
+import {useEffect} from 'react';
 import {useLoaderData, Link} from 'react-router';
 import type {Route} from './+types/search';
 import {getPaginationVariables, Analytics} from '@shopify/hydrogen';
@@ -5,6 +6,7 @@ import {SearchForm} from '~/components/SearchForm';
 import {SearchResults} from '~/components/SearchResults';
 import {ProductItem} from '~/components/ProductItem';
 import {sanitizeSearchQuery} from '~/lib/security.server';
+import {trackTikTokSearch} from '~/lib/tiktok';
 import {
   type RegularSearchReturn,
   type PredictiveSearchReturn,
@@ -40,6 +42,13 @@ export async function loader({request, context}: Route.LoaderArgs) {
  */
 export default function SearchPage() {
   const {type, term, result, error} = useLoaderData<typeof loader>();
+
+  useEffect(() => {
+    if (type !== 'predictive' && term) {
+      trackTikTokSearch(term);
+    }
+  }, [type, term]);
+
   if (type === 'predictive') return null;
 
   const hasMatches = Boolean(result?.total && result.total > 0);

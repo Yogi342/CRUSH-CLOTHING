@@ -18,6 +18,10 @@ import {
   resolveColorImageUrl,
   resolveProductCategory,
 } from '~/lib/catalog';
+import {
+  trackTikTokAddToCart,
+  trackTikTokViewContent,
+} from '~/lib/tiktok';
 
 export const meta: Route.MetaFunction = ({data}) => {
   const title = data?.product?.title ?? 'Product';
@@ -351,9 +355,38 @@ export default function ProductPage() {
   const summaryExcerpt = getSummaryExcerpt(product?.description);
   const compareAtPrice = activeVariant?.compareAtPrice;
   const isAvailable = Boolean(activeVariant?.availableForSale);
+  const lastTrackedProductRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!product?.id || lastTrackedProductRef.current === product.id) return;
+    lastTrackedProductRef.current = product.id;
+    trackTikTokViewContent({
+      contentId: activeVariant?.id || product.id,
+      contentName: product.title,
+      contentCategory: resolvedCategory?.title || product.productType || 'Apparel',
+      price: price.amount,
+      currency: price.currencyCode,
+    });
+  }, [
+    product?.id,
+    product?.title,
+    product?.productType,
+    activeVariant?.id,
+    resolvedCategory?.title,
+    price.amount,
+    price.currencyCode,
+  ]);
 
   const handleAddToCart = () => {
     if (!activeVariant?.id || !isAvailable) return;
+    trackTikTokAddToCart({
+      contentId: activeVariant.id,
+      contentName: product.title,
+      contentCategory: resolvedCategory?.title || product.productType || 'Apparel',
+      price: price.amount,
+      quantity,
+      currency: price.currencyCode,
+    });
     open('cart');
     setAddedToast(true);
     setTimeout(() => setAddedToast(false), 3000);

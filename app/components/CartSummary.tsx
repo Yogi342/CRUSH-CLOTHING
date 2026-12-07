@@ -3,6 +3,10 @@ import type {CartLayout} from '~/components/CartMain';
 import {CartForm, Money, type OptimisticCart} from '@shopify/hydrogen';
 import {useEffect, useId, useRef, useState} from 'react';
 import {useFetcher} from 'react-router';
+import {
+  normalizeTikTokContentId,
+  trackTikTokInitiateCheckout,
+} from '~/lib/tiktok';
 
 type CartSummaryProps = {
   cart: OptimisticCart<CartApiQueryFragment | null>;
@@ -91,13 +95,19 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
           </div>
         )}
 
-        <CartCheckoutActions checkoutUrl={cart?.checkoutUrl} />
+        <CartCheckoutActions checkoutUrl={cart?.checkoutUrl} cart={cart} />
       </div>
     </div>
   );
 }
 
-function CartCheckoutActions({checkoutUrl}: {checkoutUrl?: string}) {
+function CartCheckoutActions({
+  checkoutUrl,
+  cart,
+}: {
+  checkoutUrl?: string;
+  cart?: OptimisticCart<CartApiQueryFragment | null>;
+}) {
   if (!checkoutUrl) {
     return (
       <div className="pt-1">
@@ -112,11 +122,31 @@ function CartCheckoutActions({checkoutUrl}: {checkoutUrl?: string}) {
     );
   }
 
+  const handleInitiateCheckout = () => {
+    const lines = cart?.lines?.nodes || [];
+    const contents = lines.map((line: any) => ({
+      content_id:
+        normalizeTikTokContentId(line?.merchandise?.id) ||
+        line?.merchandise?.product?.title ||
+        'item',
+      content_type: 'product' as const,
+      content_name: line?.merchandise?.product?.title || 'CRUSH Item',
+      quantity: line?.quantity || 1,
+      price: Number(line?.cost?.amountPerQuantity?.amount ?? 0) || 0,
+    }));
+    trackTikTokInitiateCheckout({
+      contents,
+      value: cart?.cost?.subtotalAmount?.amount,
+      currency: cart?.cost?.subtotalAmount?.currencyCode,
+    });
+  };
+
   return (
     <div className="pt-1 space-y-2">
       <a
         href={checkoutUrl}
         target="_self"
+        onClick={handleInitiateCheckout}
         className="crush-btn crush-btn-primary w-full min-h-[48px] py-3.5 group inline-flex items-center justify-center gap-2 no-underline"
       >
         <span>Proceed to Checkout</span>

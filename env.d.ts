@@ -20,6 +20,7 @@ declare global {
     OTP_EMAIL_WEBHOOK?: string;
     PUBLIC_GA4_MEASUREMENT_ID?: string;
     PUBLIC_CLARITY_PROJECT_ID?: string;
+    PUBLIC_TIKTOK_PIXEL_ID?: string;
     [key: string]: any;
   }
 }
