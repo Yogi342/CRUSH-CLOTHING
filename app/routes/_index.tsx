@@ -11,6 +11,10 @@ import {
   resolveColorImageUrl,
   resolveProductCategory,
 } from '~/lib/catalog';
+import {
+  identifyTikTokUser,
+  trackTikTokCompleteRegistration,
+} from '~/lib/tiktok';
 import {fetchAllCatalogProducts} from '~/lib/catalog.server';
 
 export const meta: Route.MetaFunction = () => {
@@ -329,6 +333,7 @@ export default function Homepage() {
   // Newsletter subscription wired directly to Klaviyo /account action
   const vipFetcher = useFetcher<{success?: string; error?: string}>();
   const [vipEmail, setVipEmail] = useState('');
+  const lastVipEmailRef = useRef('');
   const [vipMessage, setVipMessage] = useState<{type: 'success' | 'error'; text: string} | null>(null);
 
   useEffect(() => {
@@ -336,6 +341,18 @@ export default function Homepage() {
     if (vipFetcher.data.error) {
       setVipMessage({type: 'error', text: vipFetcher.data.error});
     } else if (vipFetcher.data.success) {
+      const joinedEmail = lastVipEmailRef.current || vipEmail;
+      void identifyTikTokUser({
+        email: joinedEmail,
+        externalId: joinedEmail,
+      }).then(() => {
+        trackTikTokCompleteRegistration({
+          contentId: 'atelier-circle',
+          contentName: 'CRUSH Atelier Circle VIP',
+          value: 0,
+          currency: 'USD',
+        });
+      });
       setVipMessage({
         type: 'success',
         text: '✓ Welcome to The Atelier Circle. You are now subscribed.',
@@ -351,6 +368,7 @@ export default function Homepage() {
       return;
     }
     setVipMessage(null);
+    lastVipEmailRef.current = vipEmail.trim();
     void vipFetcher.submit(
       {intent: 'newsletter_subscribe', email: vipEmail},
       {method: 'POST', action: '/account'},

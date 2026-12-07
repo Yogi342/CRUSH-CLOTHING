@@ -379,7 +379,7 @@ export async function action({request, context}: Route.ActionArgs) {
     context.session.unset('pendingOtp');
     const cookie = await context.session.commit();
 
-    return redirect('/account/orders', {
+    return redirect('/account/orders?registered=1', {
       headers: {
         'Set-Cookie': cookie,
       },
@@ -501,7 +501,7 @@ export async function action({request, context}: Route.ActionArgs) {
       context.env,
     );
 
-    return redirect('/account/orders', {
+    return redirect('/account/orders?registered=1', {
       headers: {
         'Set-Cookie': cookie,
       },

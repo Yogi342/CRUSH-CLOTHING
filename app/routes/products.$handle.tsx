@@ -20,6 +20,7 @@ import {
 } from '~/lib/catalog';
 import {
   trackTikTokAddToCart,
+  trackTikTokAddToWishlist,
   trackTikTokViewContent,
 } from '~/lib/tiktok';
 
@@ -200,7 +201,18 @@ export default function ProductPage() {
   const cartFetcher = useFetcher({key: 'size-advisor-cart'});
   const [isStickyVisible, setIsStickyVisible] = useState(false);
   const [isZoomModalOpen, setIsZoomModalOpen] = useState(false);
+  const [isWishlisted, setIsWishlisted] = useState(false);
   const mainCtaRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!product?.handle) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem('crush_wishlist') || '[]');
+      setIsWishlisted(Array.isArray(saved) && saved.includes(product.handle));
+    } catch {
+      setIsWishlisted(false);
+    }
+  }, [product?.handle]);
 
   // Sync image to variant image when active variant changes & reset gallery on product switch
   useEffect(() => {
@@ -382,14 +394,41 @@ export default function ProductPage() {
     trackTikTokAddToCart({
       contentId: activeVariant.id,
       contentName: product.title,
-      contentCategory: resolvedCategory?.title || product.productType || 'Apparel',
       price: price.amount,
-      quantity,
+      numItems: quantity,
       currency: price.currencyCode,
     });
     open('cart');
     setAddedToast(true);
     setTimeout(() => setAddedToast(false), 3000);
+  };
+
+  const handleToggleWishlist = () => {
+    const next = !isWishlisted;
+    setIsWishlisted(next);
+    if (product?.handle) {
+      try {
+        const current = JSON.parse(localStorage.getItem('crush_wishlist') || '[]');
+        const list: string[] = Array.isArray(current)
+          ? current.filter((item): item is string => typeof item === 'string')
+          : [];
+        const updated = next
+          ? Array.from(new Set([...list, product.handle]))
+          : list.filter((h) => h !== product.handle);
+        localStorage.setItem('crush_wishlist', JSON.stringify(updated));
+      } catch {
+        // Ignore storage errors cleanly
+      }
+    }
+    if (next) {
+      trackTikTokAddToWishlist({
+        contentId: activeVariant?.id || product?.id,
+        contentName: product?.title || 'Atelier Piece',
+        price: price.amount,
+        numItems: quantity,
+        currency: price.currencyCode,
+      });
+    }
   };
 
   // Check if option is a color option
@@ -1027,6 +1066,36 @@ export default function ProductPage() {
                     </button>
                   )}
                 </div>
+
+                <button
+                  type="button"
+                  onClick={handleToggleWishlist}
+                  aria-pressed={isWishlisted}
+                  aria-label={isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+                  title={isWishlisted ? 'Saved to Wishlist' : 'Save to Wishlist'}
+                  className={`w-14 h-14 rounded-full border flex items-center justify-center shrink-0 cursor-pointer transition-all duration-200 ${
+                    isWishlisted
+                      ? 'bg-[#141210] border-[#141210] text-white shadow-md'
+                      : 'bg-white border-neutral-200 hover:border-neutral-900 text-neutral-800 shadow-xs'
+                  }`}
+                >
+                  <svg
+                    width="20"
+                    height="20"
+                    className="w-5 h-5"
+                    fill={isWishlisted ? 'currentColor' : 'none'}
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    viewBox="0 0 24 24"
+                    style={{width: 20, height: 20}}
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"
+                    />
+                  </svg>
+                </button>
               </div>
 
               {addedToast && (

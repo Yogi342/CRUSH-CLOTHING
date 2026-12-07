@@ -6,7 +6,10 @@ import {
   useSearchParams,
 } from 'react-router';
 import type { Route } from './+types/account.orders._index';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import {
+  trackTikTokCompleteRegistration,
+} from '~/lib/tiktok';
 import {
   Money,
   getPaginationVariables,
@@ -125,7 +128,25 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
 export default function Orders() {
   const { customer, filters } = useLoaderData<OrdersLoaderData>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { orders } = customer;
+  const trackedRegRef = useRef(false);
+
+  useEffect(() => {
+    if (trackedRegRef.current) return;
+    if (searchParams.get('registered') === '1') {
+      trackedRegRef.current = true;
+      trackTikTokCompleteRegistration({
+        contentId: 'atelier-account',
+        contentName: 'CRUSH Client Account',
+        value: 0,
+        currency: 'USD',
+      });
+      const next = new URLSearchParams(searchParams);
+      next.delete('registered');
+      setSearchParams(next, {replace: true});
+    }
+  }, [searchParams, setSearchParams]);
 
   return (
     <div className="orders">

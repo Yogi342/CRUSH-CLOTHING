@@ -5,6 +5,7 @@ import {useEffect, useId, useRef, useState} from 'react';
 import {useFetcher} from 'react-router';
 import {
   normalizeTikTokContentId,
+  trackTikTokAddPaymentInfo,
   trackTikTokInitiateCheckout,
 } from '~/lib/tiktok';
 
@@ -91,6 +92,7 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
               giftCardCodes={cart?.appliedGiftCards}
               giftCardHeadingId={giftCardHeadingId}
               giftCardInputId={giftCardInputId}
+              cart={cart}
             />
           </div>
         )}
@@ -131,7 +133,6 @@ function CartCheckoutActions({
         'item',
       content_type: 'product' as const,
       content_name: line?.merchandise?.product?.title || 'CRUSH Item',
-      quantity: line?.quantity || 1,
       price: Number(line?.cost?.amountPerQuantity?.amount ?? 0) || 0,
     }));
     trackTikTokInitiateCheckout({
@@ -249,10 +250,12 @@ function CartGiftCard({
   giftCardCodes,
   giftCardHeadingId,
   giftCardInputId,
+  cart,
 }: {
   giftCardCodes: CartApiQueryFragment['appliedGiftCards'] | undefined;
   giftCardHeadingId: string;
   giftCardInputId: string;
+  cart?: OptimisticCart<CartApiQueryFragment | null>;
 }) {
   const giftCardCodeInput = useRef<HTMLInputElement>(null);
   const removeButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
@@ -345,6 +348,26 @@ function CartGiftCard({
             type="submit"
             disabled={giftCardAddFetcher.state !== 'idle'}
             aria-label="Apply gift card code"
+            onClick={() => {
+              const codeVal = giftCardCodeInput.current?.value?.trim();
+              if (!codeVal) return;
+              const lines = cart?.lines?.nodes || [];
+              const contents = lines.map((line: any) => ({
+                content_id:
+                  normalizeTikTokContentId(line?.merchandise?.id) ||
+                  line?.merchandise?.product?.title ||
+                  'item',
+                content_type: 'product' as const,
+                content_name: line?.merchandise?.product?.title || 'CRUSH Item',
+                price: Number(line?.cost?.amountPerQuantity?.amount ?? 0) || 0,
+              }));
+              trackTikTokAddPaymentInfo({
+                contents,
+                value: cart?.cost?.subtotalAmount?.amount,
+                currency: cart?.cost?.subtotalAmount?.currencyCode,
+                status: 'submitted',
+              });
+            }}
             className="px-4 py-1.5 rounded-full bg-neutral-900 hover:bg-neutral-800 hover:shadow-sm active:scale-95 text-white font-display text-[11px] font-semibold tracking-wider uppercase cursor-pointer transition-all shadow-xs active:scale-95 shrink-0 disabled:opacity-40"
           >
             Apply

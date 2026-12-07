@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState, type FormEvent} from 'react';
 import {Link, useFetcher} from 'react-router';
-import {trackTikTokEvent} from '~/lib/tiktok';
+import {identifyTikTokUser, trackTikTokEvent} from '~/lib/tiktok';
 
 export interface ContactActionResult {
   ok?: boolean;
@@ -68,8 +68,13 @@ export function ContactAtelierView() {
       lastTrackedTicketRef.current !== result.ticketId
     ) {
       lastTrackedTicketRef.current = result.ticketId;
-      trackTikTokEvent('Contact', {
-        content_name: result.submitted?.topic || 'Concierge Inquiry',
+      void identifyTikTokUser({
+        email: result.submitted?.email,
+        externalId: result.submitted?.email || result.ticketId,
+      }).then(() => {
+        trackTikTokEvent('Contact', {
+          description: result.submitted?.topic || 'Concierge Inquiry',
+        });
       });
     }
   }, [result]);

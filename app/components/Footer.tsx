@@ -1,6 +1,10 @@
-import {useState, useEffect, type FormEvent} from 'react';
+import {useState, useEffect, useRef, type FormEvent} from 'react';
 import {NavLink, useFetcher} from 'react-router';
 import type {FooterQuery, HeaderQuery} from 'storefrontapi.generated';
+import {
+  identifyTikTokUser,
+  trackTikTokCompleteRegistration,
+} from '~/lib/tiktok';
 
 interface FooterProps {
   footer: Promise<FooterQuery | null>;
@@ -24,6 +28,7 @@ export function Footer({
   const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
   const [studioTime, setStudioTime] = useState('');
+  const lastNewsletterEmailRef = useRef('');
   const newsletterFetcher = useFetcher<{success?: string; error?: string}>();
 
   // Live Atelier Time Indicator (US Eastern Time)
@@ -54,6 +59,18 @@ export function Footer({
       setStatus('error');
       setErrorMessage(newsletterFetcher.data.error);
     } else if (newsletterFetcher.data.success) {
+      const subscribedEmail = lastNewsletterEmailRef.current || email;
+      void identifyTikTokUser({
+        email: subscribedEmail,
+        externalId: subscribedEmail,
+      }).then(() => {
+        trackTikTokCompleteRegistration({
+          contentId: 'inner-circle',
+          contentName: 'CRUSH Inner Circle Newsletter',
+          value: 0,
+          currency: 'USD',
+        });
+      });
       setStatus('success');
       setErrorMessage('');
       setEmail('');
@@ -75,6 +92,7 @@ export function Footer({
 
     setStatus('idle');
     setErrorMessage('');
+    lastNewsletterEmailRef.current = email.trim();
     void newsletterFetcher.submit(
       {intent: 'newsletter_subscribe', email},
       {method: 'POST', action: '/account'},

@@ -1,4 +1,4 @@
-import {useEffect} from 'react';
+import {useEffect, useRef} from 'react';
 import {useLoaderData, Link} from 'react-router';
 import type {Route} from './+types/search';
 import {getPaginationVariables, Analytics} from '@shopify/hydrogen';
@@ -6,7 +6,7 @@ import {SearchForm} from '~/components/SearchForm';
 import {SearchResults} from '~/components/SearchResults';
 import {ProductItem} from '~/components/ProductItem';
 import {sanitizeSearchQuery} from '~/lib/security.server';
-import {trackTikTokSearch} from '~/lib/tiktok';
+import {normalizeTikTokContentId, trackTikTokSearch} from '~/lib/tiktok';
 import {
   type RegularSearchReturn,
   type PredictiveSearchReturn,
@@ -42,12 +42,38 @@ export async function loader({request, context}: Route.LoaderArgs) {
  */
 export default function SearchPage() {
   const {type, term, result, error} = useLoaderData<typeof loader>();
+  const lastTrackedSearchRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (type !== 'predictive' && term) {
-      trackTikTokSearch(term);
+    if (type !== 'predictive' && term && lastTrackedSearchRef.current !== term) {
+      lastTrackedSearchRef.current = term;
+      const matchedProducts = (result as any)?.items?.products?.nodes || [];
+      const contents = matchedProducts.slice(0, 5).map((p: any) => ({
+        content_id: normalizeTikTokContentId(p?.id) || p?.handle || term,
+        content_type: 'product' as const,
+        content_name: p?.title || term,
+      }));
+      const totalVal = matchedProducts
+        .slice(0, 5)
+        .reduce(
+          (sum: number, p: any) =>
+            sum +
+            (Number(p?.selectedOrFirstAvailableVariant?.price?.amount ?? 0) ||
+              0),
+          0,
+        );
+      const currency =
+        matchedProducts[0]?.selectedOrFirstAvailableVariant?.price
+          ?.currencyCode || 'USD';
+
+      trackTikTokSearch({
+        searchString: term,
+        contents,
+        value: Number(totalVal.toFixed(2)),
+        currency,
+      });
     }
-  }, [type, term]);
+  }, [type, term, result]);
 
   if (type === 'predictive') return null;
 
