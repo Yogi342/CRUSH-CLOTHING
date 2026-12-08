@@ -16,20 +16,24 @@ import {
   trackTikTokCompleteRegistration,
 } from '~/lib/tiktok';
 import {fetchAllCatalogProducts} from '~/lib/catalog.server';
+import {buildSeoMeta} from '~/lib/seo';
 
-export const meta: Route.MetaFunction = () => {
-  return [
-    {title: 'CRUSH CLOTHING | Contemporary Women’s Fashion Atelier'},
-    {
-      name: 'description',
-      content:
-        'CRUSH CLOTHING — High-fashion contemporary women’s atelier. Shop live collections across Dresses, Sets & Co-ords, Tops, Denim & Bottoms, Beachwear, and Party Wear.',
-    },
-  ];
+export const meta: Route.MetaFunction = ({data}) => {
+  const origin = data?.origin || '';
+  const flagshipImage = data?.flagshipProduct?.featuredImage?.url || null;
+  return buildSeoMeta({
+    title: 'CRUSH CLOTHING | Contemporary Women’s Fashion Atelier',
+    description:
+      'CRUSH CLOTHING — High-fashion contemporary women’s atelier. Shop live collections across Dresses, Sets & Co-ords, Tops, Denim & Bottoms, Beachwear, and Party Wear with $5 flat-rate shipping.',
+    url: origin ? `${origin}/` : undefined,
+    image: flagshipImage,
+    type: 'website',
+  });
 };
 
 export async function loader(args: Route.LoaderArgs) {
   const {storefront, env} = args.context;
+  const origin = new URL(args.request.url).origin;
 
   const [res, allCatalogProducts] = await Promise.all([
     storefront.query(HOMEPAGE_CATALOG_QUERY).catch((error: Error) => {
@@ -49,6 +53,7 @@ export async function loader(args: Route.LoaderArgs) {
       : detailedNodes;
 
   return {
+    origin,
     isShopLinked: Boolean(env.PUBLIC_STORE_DOMAIN),
     products,
     flagshipProduct: detailedNodes[0] || products[0] || null,

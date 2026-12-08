@@ -1,11 +1,37 @@
 import type {HydrogenRouterContextProvider} from '@shopify/hydrogen';
 
+export interface StorefrontCatalogVariant {
+  id: string;
+  availableForSale: boolean;
+  price?: {
+    amount: string;
+    currencyCode: any;
+  };
+  image?: {
+    id?: string | null;
+    altText?: string | null;
+    url: string;
+  } | null;
+  selectedOptions: Array<{
+    name: string;
+    value: string;
+  }>;
+}
+
 export interface StorefrontCatalogProduct {
   id: string;
   handle: string;
   title: string;
   productType: string;
   tags: string[];
+  availableForSale?: boolean;
+  options?: Array<{
+    name: string;
+    optionValues?: Array<{name: string}>;
+  }>;
+  variants?: {
+    nodes?: StorefrontCatalogVariant[];
+  } | null;
   featuredImage?: {
     id?: string | null;
     altText?: string | null;
@@ -98,6 +124,32 @@ const ALL_PRODUCTS_PAGINATED_QUERY = `#graphql
         title
         productType
         tags
+        availableForSale
+        options {
+          name
+          optionValues {
+            name
+          }
+        }
+        variants(first: 24) {
+          nodes {
+            id
+            availableForSale
+            price {
+              amount
+              currencyCode
+            }
+            image {
+              id
+              altText
+              url
+            }
+            selectedOptions {
+              name
+              value
+            }
+          }
+        }
         featuredImage {
           id
           altText
@@ -105,7 +157,7 @@ const ALL_PRODUCTS_PAGINATED_QUERY = `#graphql
           width
           height
         }
-        images(first: 2) {
+        images(first: 4) {
           nodes {
             id
             altText

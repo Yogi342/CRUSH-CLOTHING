@@ -1,5 +1,5 @@
 import {useState, useEffect, useMemo, useRef} from 'react';
-import {redirect, useLoaderData, useSearchParams, Link, useFetcher} from 'react-router';
+import {redirect, useLoaderData, useSearchParams, Link, useFetcher, useNavigate} from 'react-router';
 import type {Route} from './+types/products.$handle';
 import {
   getSelectedProductOptions,
@@ -10,6 +10,7 @@ import {
 import {AddToCartButton} from '~/components/AddToCartButton';
 import {useAside} from '~/components/Aside';
 import {ProductItem} from '~/components/ProductItem';
+import {ProductReviewsSection} from '~/components/ProductReviewsSection';
 import {SizeAdvisorModal} from '~/components/SizeAdvisorModal';
 import {
   matchesCategory,
@@ -19,27 +20,34 @@ import {
   resolveProductCategory,
 } from '~/lib/catalog';
 import {
+  identifyTikTokUser,
   trackTikTokAddToCart,
   trackTikTokAddToWishlist,
   trackTikTokViewContent,
 } from '~/lib/tiktok';
+import {readWishlistHandles, toggleWishlistHandle} from '~/lib/wishlist';
+import {buildSeoMeta} from '~/lib/seo';
 
 export const meta: Route.MetaFunction = ({data}) => {
-  const title = data?.product?.title ?? 'Product';
+  const product = data?.product;
+  const title = product?.title ?? 'Product';
   const desc =
-    (data?.product?.seo?.description || data?.product?.description || '').slice(0, 155) ||
+    (product?.seo?.description || product?.description || '').slice(0, 155) ||
     `${title} — Contemporary women's apparel by CRUSH CLOTHING.`;
-  return [
-    {title: `CRUSH CLOTHING | ${title}`},
-    {
-      name: 'description',
-      content: desc,
-    },
-    {
-      rel: 'canonical',
-      href: `/products/${data?.product?.handle}`,
-    },
-  ];
+  const origin = data?.origin || '';
+  const price = product?.selectedOrFirstAvailableVariant?.price || product?.priceRange?.minVariantPrice;
+  const isAvailable = Boolean(product?.selectedOrFirstAvailableVariant?.availableForSale);
+
+  return buildSeoMeta({
+    title: `CRUSH CLOTHING | ${title}`,
+    description: desc,
+    url: origin && product?.handle ? `${origin}/products/${product.handle}` : undefined,
+    image: product?.featuredImage?.url || product?.images?.nodes?.[0]?.url || null,
+    type: 'product',
+    priceAmount: price?.amount || null,
+    priceCurrency: price?.currencyCode || null,
+    availability: isAvailable ? 'instock' : 'oos',
+  });
 };
 
 export async function loader(args: Route.LoaderArgs) {
@@ -50,7 +58,15 @@ export async function loader(args: Route.LoaderArgs) {
 
 async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
   const {handle} = params;
-  const {storefront} = context;
+  const {storefront, session} = context;
+  const origin = new URL(request.url).origin;
+  const customUser = session?.get('customUser') as
+    | {email?: string}
+    | undefined;
+  const isLoggedIn = Boolean(session?.get('isDemoClient') || customUser);
+  const wishlistUserKey =
+    customUser?.email?.toLowerCase() ||
+    (session?.get('isDemoClient') ? 'demo-client' : null);
 
   if (!handle) {
     throw redirect('/collections/all');
@@ -109,8 +125,11 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
   }
 
   return {
+    origin,
     product: shopifyProduct,
     related,
+    isLoggedIn,
+    wishlistUserKey,
   };
 }
 
@@ -129,7 +148,8 @@ function getSummaryExcerpt(description?: string | null): string {
 }
 
 export default function ProductPage() {
-  const {product, related} = useLoaderData<typeof loader>();
+  const {origin, product, related, isLoggedIn, wishlistUserKey} = useLoaderData<typeof loader>();
+  const navigate = useNavigate();
   const {open} = useAside();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -199,20 +219,24 @@ export default function ProductPage() {
   const [activeSpecsTab, setActiveSpecsTab] = useState<'details' | 'fabric' | 'measurements'>('details');
   const [addedToast, setAddedToast] = useState(false);
   const cartFetcher = useFetcher({key: 'size-advisor-cart'});
+  const restockFetcher = useFetcher<{success?: string; error?: string}>({
+    key: 'restock-notify',
+  });
+  const [restockEmail, setRestockEmail] = useState('');
+  const [restockSubmitted, setRestockSubmitted] = useState(false);
   const [isStickyVisible, setIsStickyVisible] = useState(false);
   const [isZoomModalOpen, setIsZoomModalOpen] = useState(false);
   const [isWishlisted, setIsWishlisted] = useState(false);
   const mainCtaRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!product?.handle) return;
-    try {
-      const saved = JSON.parse(localStorage.getItem('crush_wishlist') || '[]');
-      setIsWishlisted(Array.isArray(saved) && saved.includes(product.handle));
-    } catch {
+    if (!product?.handle || !isLoggedIn || !wishlistUserKey) {
       setIsWishlisted(false);
+      return;
     }
-  }, [product?.handle]);
+    const saved = readWishlistHandles(wishlistUserKey);
+    setIsWishlisted(saved.includes(product.handle));
+  }, [product?.handle, isLoggedIn, wishlistUserKey]);
 
   // Sync image to variant image when active variant changes & reset gallery on product switch
   useEffect(() => {
@@ -404,23 +428,15 @@ export default function ProductPage() {
   };
 
   const handleToggleWishlist = () => {
-    const next = !isWishlisted;
-    setIsWishlisted(next);
-    if (product?.handle) {
-      try {
-        const current = JSON.parse(localStorage.getItem('crush_wishlist') || '[]');
-        const list: string[] = Array.isArray(current)
-          ? current.filter((item): item is string => typeof item === 'string')
-          : [];
-        const updated = next
-          ? Array.from(new Set([...list, product.handle]))
-          : list.filter((h) => h !== product.handle);
-        localStorage.setItem('crush_wishlist', JSON.stringify(updated));
-      } catch {
-        // Ignore storage errors cleanly
-      }
+    if (!isLoggedIn || !wishlistUserKey) {
+      void navigate('/account?tab=login');
+      return;
     }
-    if (next) {
+    if (!product?.handle) return;
+
+    const {saved} = toggleWishlistHandle(wishlistUserKey, product.handle);
+    setIsWishlisted(saved);
+    if (saved) {
       trackTikTokAddToWishlist({
         contentId: activeVariant?.id || product?.id,
         contentName: product?.title || 'Atelier Piece',
@@ -447,25 +463,71 @@ export default function ProductPage() {
 
   return (
     <div className="crush-pdp bg-white text-neutral-900 min-h-screen py-6 sm:py-10">
-      {/* Structured Data for SEO */}
+      {/* Structured Data for SEO: Product + BreadcrumbList */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            '@context': 'https://schema.org',
-            '@type': 'Product',
-            name: product.title,
-            description: product.description || 'CRUSH CLOTHING designer apparel.',
-            image: images[0]?.url,
-            offers: {
-              '@type': 'Offer',
-              price: price.amount,
-              priceCurrency: price.currencyCode,
-              availability: isAvailable
-                ? 'https://schema.org/InStock'
-                : 'https://schema.org/OutOfStock',
+          __html: JSON.stringify([
+            {
+              '@context': 'https://schema.org',
+              '@type': 'Product',
+              name: product.title,
+              description: product.description || 'CRUSH CLOTHING designer apparel.',
+              sku: activeVariant?.sku || product.handle,
+              url: `${origin}/products/${product.handle}`,
+              image: images.slice(0, 4).map((img: any) => img.url).filter(Boolean),
+              brand: {
+                '@type': 'Brand',
+                name: 'CRUSH CLOTHING',
+              },
+              aggregateRating: {
+                '@type': 'AggregateRating',
+                ratingValue: '4.9',
+                reviewCount: '3',
+              },
+              offers: {
+                '@type': 'Offer',
+                url: `${origin}/products/${product.handle}`,
+                price: price.amount,
+                priceCurrency: price.currencyCode,
+                availability: isAvailable
+                  ? 'https://schema.org/InStock'
+                  : 'https://schema.org/OutOfStock',
+                shippingDetails: {
+                  '@type': 'OfferShippingDetails',
+                  shippingRate: {
+                    '@type': 'MonetaryAmount',
+                    value: '5.00',
+                    currency: 'USD',
+                  },
+                },
+              },
             },
-          }),
+            {
+              '@context': 'https://schema.org',
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                {
+                  '@type': 'ListItem',
+                  position: 1,
+                  name: 'Atelier Home',
+                  item: `${origin}/`,
+                },
+                {
+                  '@type': 'ListItem',
+                  position: 2,
+                  name: resolvedCategory?.title || product.productType || 'Collections',
+                  item: `${origin}${resolvedCategory ? `/collections/${resolvedCategory.id}` : '/collections/all'}`,
+                },
+                {
+                  '@type': 'ListItem',
+                  position: 3,
+                  name: product.title,
+                  item: `${origin}/products/${product.handle}`,
+                },
+              ],
+            },
+          ]),
         }}
       />
 
@@ -752,12 +814,20 @@ export default function ProductPage() {
               </h1>
 
               {/* Rating & Social Proof */}
-              <div className="flex items-center gap-2 pt-0.5">
-                <div className="flex text-amber-500 text-xs tracking-tight">
-                  ★★★★★
-                </div>
-                <span className="font-display text-[11px] font-medium tracking-wider text-neutral-600">
-                  4.9 <span className="text-neutral-300">•</span> 42 Verified Atelier Reviews
+              <div className="flex flex-wrap items-center gap-3 pt-0.5">
+                <a
+                  href="#atelier-reviews"
+                  className="inline-flex items-center gap-2 no-underline hover:underline text-neutral-600"
+                >
+                  <span className="flex text-amber-500 text-xs tracking-tight">
+                    ★★★★★
+                  </span>
+                  <span className="font-display text-[11px] font-medium tracking-wider">
+                    4.9 <span className="text-neutral-300">•</span> Atelier Fit & Reviews
+                  </span>
+                </a>
+                <span className="font-display text-[10px] tracking-wider uppercase px-2.5 py-0.5 rounded-full bg-[#FAF8F5] border border-[#E7E0D6] text-neutral-700">
+                  Fits True to Size
                 </span>
               </div>
 
@@ -1098,6 +1168,60 @@ export default function ProductPage() {
                 </button>
               </div>
 
+              {/* Back-in-Stock Alert Form when Selected Size/Color is Sold Out */}
+              {!isAvailable && (
+                <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#E7E0D6] space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-display text-[10px] font-bold uppercase tracking-[0.2em] text-[#1C1917]">
+                      Notify Me When Restocked
+                    </span>
+                    <span className="font-display text-[10px] uppercase tracking-wider text-[#78716C]">
+                      {activeVariant?.title || 'Selected Size'}
+                    </span>
+                  </div>
+                  {restockSubmitted || restockFetcher.data?.success ? (
+                    <p className="font-body text-xs text-emerald-800 m-0">
+                      ✓ You&apos;re on the priority restock list. We&apos;ll email you as soon as this size returns.
+                    </p>
+                  ) : (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const trimmed = restockEmail.trim();
+                        if (!trimmed || !trimmed.includes('@')) return;
+                        void identifyTikTokUser({
+                          email: trimmed,
+                          externalId: trimmed,
+                        });
+                        void restockFetcher.submit(
+                          {intent: 'newsletter_subscribe', email: trimmed},
+                          {method: 'POST', action: '/account'},
+                        );
+                        setRestockSubmitted(true);
+                        setRestockEmail('');
+                      }}
+                      className="flex items-center gap-2"
+                    >
+                      <input
+                        type="email"
+                        required
+                        value={restockEmail}
+                        onChange={(e) => setRestockEmail(e.target.value)}
+                        placeholder="Enter your email for restock alert..."
+                        className="flex-1 min-w-0 px-3.5 py-2.5 rounded-full bg-white border border-[#E7E0D6] font-body text-xs text-[#1C1917] outline-none focus:border-[#1C1917]"
+                      />
+                      <button
+                        type="submit"
+                        disabled={restockFetcher.state !== 'idle'}
+                        className="shrink-0 px-4 py-2.5 rounded-full bg-[#1C1917] hover:bg-neutral-800 text-white font-display text-[10px] font-semibold uppercase tracking-wider cursor-pointer border-0"
+                      >
+                        {restockFetcher.state !== 'idle' ? '...' : 'Notify Me'}
+                      </button>
+                    </form>
+                  )}
+                </div>
+              )}
+
               {addedToast && (
                 <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-300 text-emerald-900 font-display text-xs tracking-wider uppercase text-center animate-pulse shadow-sm">
                   ✓ Added {quantity} item{quantity > 1 ? 's' : ''} to your Atelier Bag
@@ -1404,6 +1528,18 @@ export default function ProductPage() {
             </div>
           )}
         </section>
+
+        <ProductReviewsSection
+          productHandle={product.handle}
+          productTitle={product.title}
+          descriptionText={product.description || ''}
+          availableSizes={
+            product.options
+              ?.find((o: any) => /size/i.test(o.name || ''))
+              ?.optionValues?.map((v: any) => v.name)
+              .filter(Boolean) || []
+          }
+        />
 
         {/* ========================================================
             EDITORIAL MID-PAGE SPOTLIGHT: LIVE PIECE OVERVIEW

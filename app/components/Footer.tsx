@@ -214,6 +214,8 @@ export function Footer({
             </h3>
             <ul className="list-none p-0 m-0 space-y-3">
               {[
+                {label: 'Saved Pieces (Wishlist)', url: '/wishlist'},
+                {label: 'Digital Gift Cards', url: '/gift-cards'},
                 {label: 'Contact Us & Concierge', url: '/contact'},
                 {label: '$5 Flat-Rate Shipping', url: '/policies/shipping-policy'},
                 {label: '7-Day Return & Refund Policy', url: '/policies/refund-policy'},

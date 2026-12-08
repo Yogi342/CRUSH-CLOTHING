@@ -1,10 +1,12 @@
-import {useOptimisticCart} from '@shopify/hydrogen';
-import {Link} from 'react-router';
+import {useEffect} from 'react';
+import {CartForm, Money, useOptimisticCart} from '@shopify/hydrogen';
+import {Link, useFetcher} from 'react-router';
 import type {CartApiQueryFragment} from 'storefrontapi.generated';
 import {useAside} from '~/components/Aside';
 import {CartLineItem, type CartLine} from '~/components/CartLineItem';
 import {CartSummary} from './CartSummary';
 import {FreeShippingMeter} from './FreeShippingMeter';
+import {trackTikTokAddToCart} from '~/lib/tiktok';
 
 export type CartLayout = 'page' | 'aside';
 
@@ -98,6 +100,7 @@ export function CartMain({layout, cart: originalCart}: CartMainProps) {
                 );
               })}
             </ul>
+            <CartUpsells cart={cart} />
           </div>
           <CartSummary cart={cart} layout={layout} />
         </div>
@@ -129,6 +132,122 @@ function CartEmpty({
       >
         Shop New Arrivals →
       </Link>
+    </div>
+  );
+}
+
+interface UpsellItem {
+  productId: string;
+  handle: string;
+  title: string;
+  imageUrl: string;
+  altText: string;
+  variantId: string;
+  variantTitle: string;
+  priceAmount: string;
+  currencyCode: string;
+}
+
+function CartUpsells({cart}: {cart: any}) {
+  const {close} = useAside();
+  const fetcher = useFetcher<{items: UpsellItem[]}>();
+
+  useEffect(() => {
+    if (fetcher.state === 'idle' && !fetcher.data) {
+      void fetcher.load('/api/upsells');
+    }
+  }, [fetcher]);
+
+  const cartProductHandles = new Set<string>(
+    (cart?.lines?.nodes || [])
+      .map((l: any) => l?.merchandise?.product?.handle)
+      .filter(Boolean),
+  );
+
+  const suggestions = (fetcher.data?.items || [])
+    .filter((item) => !cartProductHandles.has(item.handle))
+    .slice(0, 3);
+
+  if (suggestions.length === 0) return null;
+
+  return (
+    <div className="mt-6 pt-5 border-t border-[#E7E0D6]">
+      <div className="flex items-center justify-between mb-3">
+        <span className="font-display text-[10px] font-bold tracking-[0.22em] uppercase text-[#78716C]">
+          Complete the Look
+        </span>
+        <span className="font-display text-[9px] uppercase tracking-widest text-[#78716C]">
+          Quick Add
+        </span>
+      </div>
+      <div className="space-y-2.5">
+        {suggestions.map((item) => (
+          <div
+            key={item.variantId}
+            className="flex items-center gap-3 p-2 rounded-xl bg-[#FAF8F5] border border-[#E7E0D6]/80"
+          >
+            <Link
+              to={`/products/${item.handle}`}
+              onClick={close}
+              className="w-12 h-16 rounded-lg overflow-hidden bg-[#F5F1EB] shrink-0 border border-[#E7E0D6]"
+            >
+              <img
+                src={item.imageUrl}
+                alt={item.altText}
+                loading="lazy"
+                className="w-full h-full object-cover object-top"
+              />
+            </Link>
+            <div className="flex-1 min-w-0">
+              <Link
+                to={`/products/${item.handle}`}
+                onClick={close}
+                className="font-display text-[11px] font-semibold uppercase tracking-wide text-[#1C1917] line-clamp-1 no-underline hover:underline"
+              >
+                {item.title}
+              </Link>
+              <div className="flex items-center gap-2 mt-0.5 text-[11px] text-[#78716C] font-body">
+                <span>
+                  <Money
+                    data={{
+                      amount: item.priceAmount,
+                      currencyCode: item.currencyCode as any,
+                    }}
+                  />
+                </span>
+                <span>·</span>
+                <span className="truncate">{item.variantTitle}</span>
+              </div>
+            </div>
+            <CartForm
+              route="/cart"
+              action={CartForm.ACTIONS.LinesAdd}
+              inputs={{
+                lines: [{merchandiseId: item.variantId, quantity: 1}],
+              }}
+            >
+              {(addFetcher) => (
+                <button
+                  type="submit"
+                  disabled={addFetcher.state !== 'idle'}
+                  onClick={() => {
+                    trackTikTokAddToCart({
+                      contentId: item.productId,
+                      contentName: item.title,
+                      price: parseFloat(item.priceAmount || '0'),
+                      numItems: 1,
+                      currency: item.currencyCode || 'USD',
+                    });
+                  }}
+                  className="shrink-0 px-3 py-1.5 rounded-full bg-[#1C1917] hover:bg-neutral-800 text-white font-display text-[10px] font-semibold uppercase tracking-wider cursor-pointer border-0 transition-colors"
+                >
+                  {addFetcher.state !== 'idle' ? '...' : '+ Add'}
+                </button>
+              )}
+            </CartForm>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

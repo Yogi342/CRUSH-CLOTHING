@@ -151,10 +151,166 @@ export const ATELIER_CATEGORIES: AtelierCategoryDef[] = [
   },
 ];
 
+export interface CuratedCollectionDef {
+  handle: string;
+  group: 'occasion' | 'length' | 'color' | 'highlight';
+  title: string;
+  shortTitle: string;
+  tagline: string;
+  keywords: string[];
+  swatchHex?: string;
+}
+
+export const CURATED_COLLECTIONS: CuratedCollectionDef[] = [
+  // Shop by Occasion
+  {
+    handle: 'wedding-guest',
+    group: 'occasion',
+    title: 'Wedding Guest Edit',
+    shortTitle: 'Wedding Guest',
+    tagline: 'Satin midis, flowing maxis, floral wraps & refined evening silhouettes.',
+    keywords: ['maxi', 'midi', 'satin', 'floral', 'wrap', 'cowl', 'slip', 'pleated', 'halter', 'chiffon', 'lace', 'gown', 'evening'],
+  },
+  {
+    handle: 'cocktail-party',
+    group: 'occasion',
+    title: 'Cocktail & Party',
+    shortTitle: 'Cocktail & Party',
+    tagline: 'Sequin minis, velvet silhouettes, statement cutouts & after-dark tailoring.',
+    keywords: ['party', 'cocktail', 'sequin', 'glitter', 'velvet', 'rhinestone', 'feather', 'cutout', 'bodycon', 'satin mini'],
+  },
+  {
+    handle: 'vacation-resort',
+    group: 'occasion',
+    title: 'Vacation & Resort',
+    shortTitle: 'Vacation & Resort',
+    tagline: 'Sunlit sundresses, crochet cover-ups, resort sets & breathable getaway layers.',
+    keywords: ['beach', 'swim', 'resort', 'sundress', 'linen', 'crochet', 'cover', 'tropical', 'floral', 'bikini', 'sarong', 'vacation'],
+  },
+  {
+    handle: 'work-casual',
+    group: 'occasion',
+    title: 'Work & Everyday',
+    shortTitle: 'Work & Everyday',
+    tagline: 'Tailored blazers, shirt dresses, wide-leg trousers & elevated daily knitwear.',
+    keywords: ['shirt dress', 'blazer', 'trouser', 'tailored', 'knit', 'cardigan', 'wide-leg', 'wide leg', 'blouse', 'cotton', 'sweater', 'vest'],
+  },
+  // Shop by Length
+  {
+    handle: 'maxi-dresses',
+    group: 'length',
+    title: 'Maxi Dresses',
+    shortTitle: 'Maxi',
+    tagline: 'Floor-skimming silhouettes designed for effortless elongation and movement.',
+    keywords: ['maxi', 'floor length', 'long dress', 'gown'],
+  },
+  {
+    handle: 'midi-dresses',
+    group: 'length',
+    title: 'Midi Dresses',
+    shortTitle: 'Midi',
+    tagline: 'Versatile calf-length dresses that transition seamlessly from day to evening.',
+    keywords: ['midi', 'tea length', 'calf'],
+  },
+  {
+    handle: 'mini-dresses',
+    group: 'length',
+    title: 'Mini Dresses',
+    shortTitle: 'Mini',
+    tagline: 'Sculptural above-the-knee silhouettes with crisp modern proportions.',
+    keywords: ['mini', 'short dress', 'above knee'],
+  },
+  // Shop by Color
+  {
+    handle: 'color-black',
+    group: 'color',
+    title: 'Little Black Edit',
+    shortTitle: 'Black',
+    tagline: 'Timeless noir dresses, tailored separates, and monochrome evening staples.',
+    keywords: ['black', 'noir', 'obsidian', 'onyx'],
+    swatchHex: '#141210',
+  },
+  {
+    handle: 'color-white',
+    group: 'color',
+    title: 'Ivory & White Edit',
+    shortTitle: 'White & Ivory',
+    tagline: 'Crisp chalk ivory, bridal white, and luminous cream silhouettes.',
+    keywords: ['white', 'ivory', 'cream', 'chalk', 'off-white'],
+    swatchHex: '#F9F9F8',
+  },
+  {
+    handle: 'color-pink',
+    group: 'color',
+    title: 'Blush & Rose Edit',
+    shortTitle: 'Pink & Rose',
+    tagline: 'Soft blush, dusty rose, and vibrant magenta statement pieces.',
+    keywords: ['pink', 'blush', 'rose', 'coral', 'magenta', 'fuchsia'],
+    swatchHex: '#FFC0CB',
+  },
+  {
+    handle: 'color-blue',
+    group: 'color',
+    title: 'Cobalt & Sky Edit',
+    shortTitle: 'Blue & Navy',
+    tagline: 'From crisp coastal sky tones to deep midnight navy.',
+    keywords: ['blue', 'navy', 'cobalt', 'sky', 'denim', 'teal', 'royal'],
+    swatchHex: '#1D4ED8',
+  },
+  {
+    handle: 'color-green',
+    group: 'color',
+    title: 'Emerald & Sage Edit',
+    shortTitle: 'Green & Sage',
+    tagline: 'Botanical sage, olive neutrals, and rich evening emerald.',
+    keywords: ['green', 'emerald', 'sage', 'olive', 'mint'],
+    swatchHex: '#2E6F40',
+  },
+  {
+    handle: 'color-brown',
+    group: 'color',
+    title: 'Espresso & Neutral Edit',
+    shortTitle: 'Brown & Neutral',
+    tagline: 'Warm coffee, camel, taupe, and sand tonal wardrobe essentials.',
+    keywords: ['brown', 'coffee', 'espresso', 'beige', 'khaki', 'taupe', 'camel', 'tan', 'sand'],
+    swatchHex: '#4E3629',
+  },
+  // Highlights
+  {
+    handle: 'best-sellers',
+    group: 'highlight',
+    title: 'Best Sellers',
+    shortTitle: 'Best Sellers',
+    tagline: 'Our most-requested silhouettes, customer favorites, and signature atelier pieces.',
+    keywords: [],
+  },
+  {
+    handle: 'back-in-stock',
+    group: 'highlight',
+    title: 'Back in Stock',
+    shortTitle: 'Back in Stock',
+    tagline: 'Freshly restocked favorites ready to ship from our catalog.',
+    keywords: [],
+  },
+];
+
+export function getCuratedCollectionMeta(handle: string): CuratedCollectionDef | null {
+  const raw = (handle || '').toLowerCase().trim();
+  return CURATED_COLLECTIONS.find((c) => c.handle === raw) || null;
+}
+
 interface CategorizableProduct {
   title?: string | null;
   productType?: string | null;
   tags?: string[] | null;
+  availableForSale?: boolean;
+  options?: Array<{name?: string | null; optionValues?: Array<{name?: string | null}>; values?: string[]}> | null;
+  variants?: {
+    nodes?: Array<{
+      availableForSale?: boolean;
+      selectedOptions?: Array<{name?: string | null; value?: string | null}>;
+    }>;
+  } | null;
   collections?: {
     nodes?: Array<{handle?: string | null; title?: string | null}>;
   } | null;
@@ -303,6 +459,61 @@ export function resolveProductCategory(
  * Uses strict single-category resolution so dresses never leak into tops
  * and beachwear cover-up dresses stay exclusively in beachwear.
  */
+export function extractProductColors(product: CategorizableProduct | null | undefined): string[] {
+  if (!product) return [];
+  const colors = new Set<string>();
+  const colorOpt = product.options?.find((o) => /colou?r/i.test(o.name || ''));
+  if (colorOpt?.optionValues?.length) {
+    for (const v of colorOpt.optionValues) {
+      if (v?.name && v.name !== 'Default Title') colors.add(v.name.trim());
+    }
+  } else if (colorOpt?.values?.length) {
+    for (const v of colorOpt.values) {
+      if (v && v !== 'Default Title') colors.add(v.trim());
+    }
+  }
+  for (const variant of product.variants?.nodes || []) {
+    for (const opt of variant.selectedOptions || []) {
+      if (/colou?r/i.test(opt.name || '') && opt.value && opt.value !== 'Default Title') {
+        colors.add(opt.value.trim());
+      }
+    }
+  }
+  return Array.from(colors);
+}
+
+export function extractProductSizes(product: CategorizableProduct | null | undefined): string[] {
+  if (!product) return [];
+  const sizes = new Set<string>();
+  for (const variant of product.variants?.nodes || []) {
+    if (variant.availableForSale === false) continue;
+    for (const opt of variant.selectedOptions || []) {
+      if (/size/i.test(opt.name || '') && opt.value && opt.value !== 'Default Title') {
+        sizes.add(opt.value.trim().toUpperCase());
+      }
+    }
+  }
+  if (sizes.size === 0) {
+    const sizeOpt = product.options?.find((o) => /size/i.test(o.name || ''));
+    for (const v of sizeOpt?.optionValues || []) {
+      if (v?.name && v.name !== 'Default Title') sizes.add(v.name.trim().toUpperCase());
+    }
+    for (const v of sizeOpt?.values || []) {
+      if (v && v !== 'Default Title') sizes.add(v.trim().toUpperCase());
+    }
+  }
+  return Array.from(sizes);
+}
+
+export function extractProductLength(product: CategorizableProduct | null | undefined): 'Maxi' | 'Midi' | 'Mini' | null {
+  if (!product) return null;
+  const text = `${product.title || ''} ${(product.tags || []).join(' ')}`.toLowerCase();
+  if (/\b(maxi|floor[\s-]length|long dress|gown)\b/i.test(text)) return 'Maxi';
+  if (/\b(midi|tea[\s-]length)\b/i.test(text)) return 'Midi';
+  if (/\b(mini|short dress)\b/i.test(text)) return 'Mini';
+  return null;
+}
+
 export function matchesCategory(
   product: CategorizableProduct | null | undefined,
   categoryHandle: string,
@@ -310,6 +521,33 @@ export function matchesCategory(
   if (!product) return false;
   const catLower = (categoryHandle || '').toLowerCase().trim();
   if (!catLower || catLower === 'all') return true;
+
+  const curated = getCuratedCollectionMeta(catLower);
+  if (curated) {
+    if (curated.handle === 'best-sellers') {
+      return Boolean(product.availableForSale ?? true);
+    }
+    if (curated.handle === 'back-in-stock') {
+      const hasAvailableVariant = product.variants?.nodes?.some((v) => v.availableForSale);
+      return Boolean(hasAvailableVariant ?? product.availableForSale ?? true);
+    }
+    const title = (product.title || '').toLowerCase();
+    const pType = (product.productType || '').toLowerCase();
+    const tags = (product.tags || []).join(' ').toLowerCase();
+    const colorsText = extractProductColors(product).join(' ').toLowerCase();
+    const combined = `${title} ${pType} ${tags} ${colorsText}`;
+
+    if (curated.group === 'length') {
+      const length = extractProductLength(product);
+      if (curated.handle === 'maxi-dresses') return length === 'Maxi';
+      if (curated.handle === 'midi-dresses') return length === 'Midi';
+      if (curated.handle === 'mini-dresses') return length === 'Mini';
+    }
+    if (curated.group === 'color') {
+      return curated.keywords.some((kw) => new RegExp(`\\b${kw}\\b`, 'i').test(`${title} ${colorsText} ${tags}`));
+    }
+    return curated.keywords.some((kw) => combined.includes(kw));
+  }
 
   const targetId = normalizeCategoryHandle(catLower);
   if (targetId) {

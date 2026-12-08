@@ -132,9 +132,12 @@ export async function loader(args: Route.LoaderArgs) {
       }
     : null;
 
+  const origin = new URL(args.request.url).origin;
+
   return {
     ...deferredData,
     ...criticalData,
+    origin,
     publicStoreDomain: env.PUBLIC_STORE_DOMAIN,
     ga4Id,
     clarityId,
@@ -233,7 +236,7 @@ export function Layout({children}: {children?: React.ReactNode}) {
   const appUrl = isDev ? `${appStyles}?direct` : appStyles;
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en-US" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
@@ -343,6 +346,42 @@ export function Layout({children}: {children?: React.ReactNode}) {
             `,
           }}
         />
+        {rootData?.origin && (
+          <script
+            type="application/ld+json"
+            nonce={nonce}
+            suppressHydrationWarning
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify([
+                {
+                  '@context': 'https://schema.org',
+                  '@type': 'Organization',
+                  name: 'CRUSH CLOTHING',
+                  url: rootData.origin,
+                  email: 'hello@crushclothing.co',
+                  contactPoint: {
+                    '@type': 'ContactPoint',
+                    contactType: 'customer service',
+                    email: 'hello@crushclothing.co',
+                    areaServed: 'US',
+                    availableLanguage: ['English'],
+                  },
+                },
+                {
+                  '@context': 'https://schema.org',
+                  '@type': 'WebSite',
+                  name: 'CRUSH CLOTHING',
+                  url: rootData.origin,
+                  potentialAction: {
+                    '@type': 'SearchAction',
+                    target: `${rootData.origin}/search?q={search_term_string}`,
+                    'query-input': 'required name=search_term_string',
+                  },
+                },
+              ]),
+            }}
+          />
+        )}
         {ga4Id && (
           <>
             <script
