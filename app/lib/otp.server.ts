@@ -44,7 +44,7 @@ export function getKlaviyoPrivateKey(env?: any): string {
 /**
  * Generate a cryptographically secure 6-digit numeric OTP (100000 - 999999)
  */
-export function generateOtpCode(): string {
+function generateOtpCode(): string {
   if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
     const array = new Uint32Array(1);
     crypto.getRandomValues(array);

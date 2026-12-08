@@ -26,6 +26,7 @@ import {
   setTikTokClientIp,
   trackTikTokPageView,
 } from './lib/tiktok';
+import {getClientIp} from './lib/security.server';
 
 export type RootLoader = typeof loader;
 
@@ -119,11 +120,7 @@ export async function loader(args: Route.LoaderArgs) {
   const ga4Id = /^G-[A-Z0-9]+$/i.test(rawGa4) ? rawGa4 : null;
   const clarityId = /^[a-z0-9]+$/i.test(rawClarity) ? rawClarity : null;
   const tiktokPixelId = /^[A-Z0-9]+$/i.test(rawTiktok) ? rawTiktok : null;
-  const clientIp =
-    args.request.headers.get('cf-connecting-ip') ||
-    args.request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    args.request.headers.get('x-real-ip') ||
-    '';
+  const clientIp = getClientIp(args.request);
   const sessionUser = session?.get('customUser') as
     | {email?: string; phone?: string; id?: string}
     | undefined;
@@ -426,17 +423,13 @@ export default function App() {
   }, [revalidator]);
 
   // Populate TikTok browser IP & identify signed-in customer with client-side SHA-256 PII hashing
+  const customerPii = data?.customerPii;
   useEffect(() => {
     setTikTokClientIp(data?.clientIp);
-    if (data?.customerPii) {
-      void identifyTikTokUser(data.customerPii);
+    if (customerPii) {
+      void identifyTikTokUser(customerPii);
     }
-  }, [
-    data?.clientIp,
-    data?.customerPii?.email,
-    data?.customerPii?.phoneNumber,
-    data?.customerPii?.externalId,
-  ]);
+  }, [data?.clientIp, customerPii]);
 
   // Track SPA route changes in GA4 & TikTok Pixel
   useEffect(() => {

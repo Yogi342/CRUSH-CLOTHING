@@ -20,7 +20,7 @@ interface HeaderProps {
 
 type Viewport = 'desktop' | 'mobile';
 
-export const CURATED_NAV_LINKS = [
+const CURATED_NAV_LINKS = [
   {
     id: 'nav-new-in',
     title: 'New Arrivals',

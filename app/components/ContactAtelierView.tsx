@@ -270,7 +270,9 @@ export function ContactAtelierView() {
                     </a>
                     <button
                       type="button"
-                      onClick={handleCopyEmail}
+                      onClick={() => {
+                        void handleCopyEmail();
+                      }}
                       className="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/15 font-display text-[10px] font-semibold tracking-wider uppercase cursor-pointer transition-colors"
                     >
                       {copiedEmail ? '✓ Copied' : 'Copy Email'}

@@ -18,7 +18,7 @@ export function useVariantUrl(
   }, [handle, selectedOptions, pathname]);
 }
 
-export function getVariantUrl({
+function getVariantUrl({
   handle,
   pathname,
   searchParams,

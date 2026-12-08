@@ -59,18 +59,20 @@ export function Footer({
       setStatus('error');
       setErrorMessage(newsletterFetcher.data.error);
     } else if (newsletterFetcher.data.success) {
-      const subscribedEmail = lastNewsletterEmailRef.current || email;
-      void identifyTikTokUser({
-        email: subscribedEmail,
-        externalId: subscribedEmail,
-      }).then(() => {
-        trackTikTokCompleteRegistration({
-          contentId: 'inner-circle',
-          contentName: 'CRUSH Inner Circle Newsletter',
-          value: 0,
-          currency: 'USD',
+      const subscribedEmail = lastNewsletterEmailRef.current;
+      if (subscribedEmail) {
+        void identifyTikTokUser({
+          email: subscribedEmail,
+          externalId: subscribedEmail,
+        }).then(() => {
+          trackTikTokCompleteRegistration({
+            contentId: 'inner-circle',
+            contentName: 'CRUSH Inner Circle Newsletter',
+            value: 0,
+            currency: 'USD',
+          });
         });
-      });
+      }
       setStatus('success');
       setErrorMessage('');
       setEmail('');

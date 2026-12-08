@@ -289,9 +289,9 @@ export default function Policy() {
 
                   {section.paragraphs && (
                     <div className="space-y-3">
-                      {section.paragraphs.map((p, idx) => (
+                      {section.paragraphs.map((p) => (
                         <p
-                          key={idx}
+                          key={p.slice(0, 48)}
                           className="font-body text-sm sm:text-[15px] text-[#44403C] leading-relaxed m-0"
                         >
                           {p}
@@ -302,9 +302,9 @@ export default function Policy() {
 
                   {section.bullets && (
                     <ul className="list-none p-0 m-0 space-y-2.5 pt-1">
-                      {section.bullets.map((b, idx) => (
+                      {section.bullets.map((b) => (
                         <li
-                          key={idx}
+                          key={b.label || b.text.slice(0, 48)}
                           className="flex items-start gap-3 p-3.5 rounded-xl bg-[#FAF8F5] border border-[#EFE9DF]"
                         >
                           <span

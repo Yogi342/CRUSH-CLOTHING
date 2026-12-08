@@ -6,7 +6,7 @@ import {CartMain} from '~/components/CartMain';
 import {validateSameOrigin, safeRedirect} from '~/lib/security.server';
 
 export const meta: Route.MetaFunction = () => {
-  return [{title: `Hydrogen | Cart`}];
+  return [{title: 'CRUSH CLOTHING | Shopping Bag'}];
 };
 
 export const headers: HeadersFunction = ({actionHeaders}) => actionHeaders;

@@ -4,7 +4,6 @@
  * in-memory rate limiting, and defensive input sanitization.
  */
 
-// In-memory rate limiting tracking store
 interface RateLimitEntry {
   count: number;
   resetAt: number;
@@ -12,9 +11,6 @@ interface RateLimitEntry {
 
 const rateLimitStore = new Map<string, RateLimitEntry>();
 
-/**
- * Periodically purge stale entries to prevent memory leaks in long-running processes.
- */
 function cleanupRateLimitStore(now: number) {
   if (rateLimitStore.size > 2000) {
     for (const [key, entry] of rateLimitStore.entries()) {
@@ -26,19 +22,19 @@ function cleanupRateLimitStore(now: number) {
 }
 
 /**
- * Extracts client IP from Cloudflare Workers / Oxygen headers or fallback.
+ * Extracts client IP from Cloudflare Workers / Oxygen headers.
  */
 export function getClientIp(request: Request): string {
   return (
     request.headers.get('cf-connecting-ip') ||
     request.headers.get('x-real-ip') ||
     request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    '127.0.0.1'
+    ''
   );
 }
 
 /**
- * Sliding window rate-limiting guard.
+ * Sliding window rate-limiting guard for state-altering requests.
  */
 export function checkRateLimit(
   request: Request,
@@ -48,7 +44,7 @@ export function checkRateLimit(
     windowSeconds = 60,
   }: {prefix?: string; limit?: number; windowSeconds?: number} = {},
 ): {allowed: boolean; remaining: number; retryAfter?: number} {
-  const ip = getClientIp(request);
+  const ip = getClientIp(request) || 'unknown';
   const now = Date.now();
   const key = `${prefix}:${ip}`;
 

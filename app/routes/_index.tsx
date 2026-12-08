@@ -341,18 +341,20 @@ export default function Homepage() {
     if (vipFetcher.data.error) {
       setVipMessage({type: 'error', text: vipFetcher.data.error});
     } else if (vipFetcher.data.success) {
-      const joinedEmail = lastVipEmailRef.current || vipEmail;
-      void identifyTikTokUser({
-        email: joinedEmail,
-        externalId: joinedEmail,
-      }).then(() => {
-        trackTikTokCompleteRegistration({
-          contentId: 'atelier-circle',
-          contentName: 'CRUSH Atelier Circle VIP',
-          value: 0,
-          currency: 'USD',
+      const joinedEmail = lastVipEmailRef.current;
+      if (joinedEmail) {
+        void identifyTikTokUser({
+          email: joinedEmail,
+          externalId: joinedEmail,
+        }).then(() => {
+          trackTikTokCompleteRegistration({
+            contentId: 'atelier-circle',
+            contentName: 'CRUSH Atelier Circle VIP',
+            value: 0,
+            currency: 'USD',
+          });
         });
-      });
+      }
       setVipMessage({
         type: 'success',
         text: '✓ Welcome to The Atelier Circle. You are now subscribed.',

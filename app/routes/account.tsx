@@ -64,6 +64,10 @@ const NO_STORE_HEADERS = {
   Expires: '0',
 };
 
+export const meta: Route.MetaFunction = () => {
+  return [{title: 'CRUSH CLOTHING | Client Account'}];
+};
+
 export function headers() {
   return NO_STORE_HEADERS;
 }
