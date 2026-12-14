@@ -3,7 +3,6 @@ import {ATELIER_CATEGORIES, CURATED_COLLECTIONS} from '~/lib/catalog';
 
 export async function loader({request}: Route.LoaderArgs) {
   const origin = new URL(request.url).origin;
-  const lastmod = new Date().toISOString().split('T')[0];
 
   const staticPaths = [
     '/',
@@ -30,9 +29,6 @@ export async function loader({request}: Route.LoaderArgs) {
     .map(
       (path) => `  <url>
     <loc>${origin}${path}</loc>
-    <lastmod>${lastmod}</lastmod>
-    <changefreq>${path === '/' || path.startsWith('/collections') ? 'daily' : 'monthly'}</changefreq>
-    <priority>${path === '/' ? '1.0' : path.startsWith('/collections') ? '0.8' : '0.6'}</priority>
   </url>`,
     )
     .join('\n');

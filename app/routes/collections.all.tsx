@@ -6,22 +6,28 @@ import {PaginationBar} from '~/components/PaginationBar';
 import {ATELIER_CATEGORIES, matchesCategory} from '~/lib/catalog';
 import {fetchAllCatalogProducts} from '~/lib/catalog.server';
 
+import {buildSeoMeta} from '~/lib/seo';
+
 const ITEMS_PER_PAGE = 24;
 
-export const meta: Route.MetaFunction = () => {
-  return [
-    {title: 'All Collections | CRUSH CLOTHING Atelier'},
-    {
-      name: 'description',
-      content:
-        'Explore the complete CRUSH CLOTHING catalog across Dresses, Sets & Co-ords, Tops, Denim & Bottoms, Beachwear, and Party Wear.',
-    },
-  ];
+export const meta: Route.MetaFunction = ({data}) => {
+  const page = data?.page || 1;
+  const suffix = page > 1 ? ` - Page ${page}` : '';
+  const query = page > 1 ? `?page=${page}` : '';
+  return buildSeoMeta({
+    title: `Shop All Women's Clothing${suffix} | CRUSH CLOTHING`,
+    description: "Browse women's dresses, matching sets, tops, jeans and beachwear. Filter by category or price to find your next outfit.",
+    url: data?.origin ? `${data.origin}/collections/all${query}` : undefined,
+  });
 };
 
-export async function loader({context}: Route.LoaderArgs) {
+export async function loader({context, request}: Route.LoaderArgs) {
   const shopifyProducts = await fetchAllCatalogProducts(context.storefront);
-  return {shopifyProducts};
+  const requestedPage = Number(new URL(request.url).searchParams.get('page'));
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 1
+    ? Math.min(requestedPage, Math.max(1, Math.ceil(shopifyProducts.length / ITEMS_PER_PAGE)))
+    : 1;
+  return {shopifyProducts, page, origin: new URL(request.url).origin};
 }
 
 export default function CollectionAll() {

@@ -39,7 +39,7 @@ export const meta: Route.MetaFunction = ({data}) => {
   const isAvailable = Boolean(product?.selectedOrFirstAvailableVariant?.availableForSale);
 
   return buildSeoMeta({
-    title: `CRUSH CLOTHING | ${title}`,
+    title: product?.seo?.title?.trim() || `${title} | CRUSH CLOTHING`,
     description: desc,
     url: origin && product?.handle ? `${origin}/products/${product.handle}` : undefined,
     image: product?.featuredImage?.url || product?.images?.nodes?.[0]?.url || null,
@@ -480,33 +480,11 @@ export default function ProductPage() {
                 '@type': 'Brand',
                 name: 'CRUSH CLOTHING',
               },
-              aggregateRating: {
-                '@type': 'AggregateRating',
-                ratingValue: 4.9,
-                reviewCount: 3,
-              },
-              review: [
-                {
-                  '@type': 'Review',
-                  author: {
-                    '@type': 'Person',
-                    name: 'Elena M.',
-                  },
-                  reviewRating: {
-                    '@type': 'Rating',
-                    ratingValue: 5,
-                    bestRating: 5,
-                  },
-                  reviewBody:
-                    'Ordered my usual size S and the silhouette sits cleanly at the waist without pulling.',
-                },
-              ],
               offers: {
                 '@type': 'Offer',
                 url: `${origin}/products/${product.handle}`,
                 price: price.amount,
                 priceCurrency: price.currencyCode || 'USD',
-                priceValidUntil: '2027-12-31',
                 itemCondition: 'https://schema.org/NewCondition',
                 availability: isAvailable
                   ? 'https://schema.org/InStock'

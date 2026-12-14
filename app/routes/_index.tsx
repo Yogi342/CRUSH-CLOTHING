@@ -22,9 +22,9 @@ export const meta: Route.MetaFunction = ({data}) => {
   const origin = data?.origin || '';
   const flagshipImage = data?.flagshipProduct?.featuredImage?.url || null;
   return buildSeoMeta({
-    title: 'CRUSH CLOTHING | Contemporary Women’s Fashion Atelier',
+    title: "Women's Dresses, Two-Piece Sets & Tops | CRUSH CLOTHING",
     description:
-      'CRUSH CLOTHING — High-fashion contemporary women’s atelier. Shop live collections across Dresses, Sets & Co-ords, Tops, Denim & Bottoms, Beachwear, and Party Wear with shipping calculated at checkout.',
+      "Shop women's mini, midi and maxi dresses, matching co-ords, tops and denim at CRUSH CLOTHING. Explore styles for US and UK delivery.",
     url: origin ? `${origin}/` : undefined,
     image: flagshipImage,
     type: 'website',

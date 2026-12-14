@@ -20,9 +20,25 @@ import {buildSeoMeta} from '~/lib/seo';
 
 const ITEMS_PER_PAGE = 24;
 
+const searchCopy = new Map([
+  ['maxi-dresses', ["Women's Maxi Dresses", "Explore long dresses for holidays, weddings and evenings out. Compare necklines, colours and fits to find your maxi dress."]],
+  ['mini-dresses', ["Women's Mini Dresses", "Shop short dresses for daytime plans, dinner dates and nights out. Browse mini dresses by colour and size."]],
+  ['midi-dresses', ["Women's Midi Dresses", "Find a midi dress for work, weekends or a wedding. Explore below-the-knee styles and compare colours, sizes and silhouettes."]],
+  ['sets', ["Women's Two-Piece Sets & Co-ords", "Shop matching tops and bottoms, from relaxed knit sets to wide-leg looks. Wear each two-piece outfit together or style the separates your way."]],
+  ['dresses', ["Women's Dresses | Mini, Midi & Maxi", "Find mini, midi and maxi dresses for everyday wear, parties and weddings. Browse by length, colour and size to find your fit."]],
+  ['best-sellers', ["Women's Clothing Best Sellers", "Browse CRUSH CLOTHING favourites, from everyday outfits to occasion looks. Compare styles, colours and sizes in our best sellers collection."]],
+  ['bottoms', ["Women's Jeans, Trousers & Shorts", "Shop women's denim, wide-leg pants and shorts. Compare cuts and colours to find the right pair for your wardrobe."]],
+  ['beachwear', ["Women's Beachwear & Cover-Ups", "Pack for your next beach holiday with swimwear and cover-ups. Explore styles for pool days and seaside getaways."]],
+]);
+
 export const meta: Route.MetaFunction = ({data}) => {
-  const title = data?.collection?.title ?? 'Collection';
+  const page = data?.page || 1;
+  const suffix = page > 1 ? ` - Page ${page}` : '';
+  const query = page > 1 ? `?page=${page}` : '';
+  const copy = searchCopy.get(data?.handle || '');
+  const title = copy?.[0] ?? data?.collection?.title ?? 'Collection';
   const description =
+    copy?.[1] ||
     data?.collection?.description ||
     `Explore the ${title} collection by CRUSH CLOTHING with shipping calculated at checkout.`;
   const origin = data?.origin || '';
@@ -30,9 +46,9 @@ export const meta: Route.MetaFunction = ({data}) => {
   const previewImage = data?.shopifyProducts?.[0]?.featuredImage?.url || null;
 
   return buildSeoMeta({
-    title: `CRUSH CLOTHING | ${title}`,
+    title: `${title}${suffix} | CRUSH CLOTHING`,
     description,
-    url: origin ? `${origin}/collections/${handle}` : undefined,
+    url: origin ? `${origin}/collections/${handle}${query}` : undefined,
     image: previewImage,
     type: 'website',
   });
@@ -86,7 +102,12 @@ export async function loader({context, params, request}: Route.LoaderArgs) {
     };
   }
 
+  const requestedPage = Number(new URL(request.url).searchParams.get('page'));
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 1
+    ? Math.min(requestedPage, Math.max(1, Math.ceil(shopifyProducts.length / ITEMS_PER_PAGE)))
+    : 1;
   return {
+    page,
     origin,
     collection,
     handle: curatedMeta?.handle || normalizedId || handle,
@@ -291,7 +312,7 @@ export default function CollectionHandle() {
               '@type': 'CollectionPage',
               name: collection.title,
               description: collection.description || `${collection.title} by CRUSH CLOTHING.`,
-              url: `${origin}/collections/${handle}`,
+              url: `${origin}/collections/${handle}${currentPage > 1 ? `?page=${currentPage}` : ''}`,
             },
             {
               '@context': 'https://schema.org',
