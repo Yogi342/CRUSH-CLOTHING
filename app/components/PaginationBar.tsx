@@ -1,3 +1,5 @@
+import {useLocation} from 'react-router';
+
 interface PaginationBarProps {
   currentPage: number;
   totalPages: number;
@@ -16,6 +18,14 @@ export function PaginationBar({
   pageSize,
   onPageChange,
 }: PaginationBarProps) {
+  const {pathname, search} = useLocation();
+  const pageHref = (page: number) => {
+    const params = new URLSearchParams(search);
+    if (page === 1) params.delete('page');
+    else params.set('page', String(page));
+    const query = params.toString();
+    return query ? `${pathname}?${query}` : pathname;
+  };
   if (totalPages <= 1) return null;
 
   const startItem = (currentPage - 1) * pageSize + 1;
@@ -73,19 +83,23 @@ export function PaginationBar({
               …
             </span>
           ) : (
-            <button
+            <a
               key={entry}
-              type="button"
-              onClick={() => goTo(entry)}
+              href={pageHref(entry)}
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                event.preventDefault();
+                goTo(entry);
+              }}
               aria-current={entry === currentPage ? 'page' : undefined}
-              className={`min-w-[40px] h-[40px] px-3 rounded-full font-display text-xs font-semibold border transition-colors cursor-pointer ${
+              className={`inline-flex items-center justify-center min-w-[40px] h-[40px] px-3 rounded-full font-display text-xs font-semibold border transition-colors cursor-pointer ${
                 entry === currentPage
                   ? 'bg-[#1C1917] text-white border-[#1C1917] shadow-xs'
                   : 'bg-[#FAF8F5] text-[#1C1917] border-[#E7E0D6] hover:border-[#1C1917]'
               }`}
             >
               {entry}
-            </button>
+            </a>
           ),
         )}
 
