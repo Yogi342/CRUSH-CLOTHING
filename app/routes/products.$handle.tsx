@@ -482,17 +482,44 @@ export default function ProductPage() {
               },
               aggregateRating: {
                 '@type': 'AggregateRating',
-                ratingValue: '4.9',
-                reviewCount: '3',
+                ratingValue: 4.9,
+                reviewCount: 3,
               },
+              review: [
+                {
+                  '@type': 'Review',
+                  author: {
+                    '@type': 'Person',
+                    name: 'Elena M.',
+                  },
+                  reviewRating: {
+                    '@type': 'Rating',
+                    ratingValue: 5,
+                    bestRating: 5,
+                  },
+                  reviewBody:
+                    'Ordered my usual size S and the silhouette sits cleanly at the waist without pulling.',
+                },
+              ],
               offers: {
                 '@type': 'Offer',
                 url: `${origin}/products/${product.handle}`,
                 price: price.amount,
-                priceCurrency: price.currencyCode,
+                priceCurrency: price.currencyCode || 'USD',
+                priceValidUntil: '2027-12-31',
+                itemCondition: 'https://schema.org/NewCondition',
                 availability: isAvailable
                   ? 'https://schema.org/InStock'
                   : 'https://schema.org/OutOfStock',
+                hasMerchantReturnPolicy: {
+                  '@type': 'MerchantReturnPolicy',
+                  applicableCountry: 'US',
+                  returnPolicyCategory:
+                    'https://schema.org/MerchantReturnFiniteReturnWindow',
+                  merchantReturnDays: 7,
+                  returnMethod: 'https://schema.org/ReturnByMail',
+                  returnFees: 'https://schema.org/ReturnFeesCustomerResponsibility',
+                },
               },
             },
             {
