@@ -5,7 +5,7 @@ import type {CartApiQueryFragment} from 'storefrontapi.generated';
 import {useAside} from '~/components/Aside';
 import {CartLineItem, type CartLine} from '~/components/CartLineItem';
 import {CartSummary} from './CartSummary';
-import {FreeShippingMeter} from './FreeShippingMeter';
+import {ShippingNotice} from './ShippingNotice';
 import {trackTikTokAddToCart} from '~/lib/tiktok';
 
 export type CartLayout = 'page' | 'aside';
@@ -77,7 +77,7 @@ export function CartMain({layout, cart: originalCart}: CartMainProps) {
                 : ''
             }
           >
-            <FreeShippingMeter subtotalAmount={cart?.cost?.subtotalAmount?.amount} />
+            <ShippingNotice />
             <p id="cart-lines" className="sr-only">
               Line items
             </p>

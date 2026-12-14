@@ -167,7 +167,7 @@ export function Header({
 
           {/* Centered Calm Luxury Banner */}
           <div className="flex-1 text-center font-display text-[9px] sm:text-[11px] tracking-[0.12em] sm:tracking-[0.2em] uppercase text-[#EFEAE2] leading-snug">
-            <span>$5 FLAT-RATE SHIPPING ON ALL ORDERS</span>
+            <span>SHIPPING CALCULATED AT CHECKOUT</span>
             <span className="mx-2 sm:mx-3 text-neutral-500">Â·</span>
             <span>7-DAY ATELIER RETURNS</span>
           </div>
@@ -779,7 +779,7 @@ export function Header({
                 onClick={() => setActiveMegaMenu(null)}
                 className="block p-3.5 bg-neutral-50 rounded-lg border border-neutral-200 hover:border-black no-underline text-neutral-900 transition-colors shadow-xs"
               >
-                <span className="font-bold block">$5 Flat-Rate Shipping</span>
+                <span className="font-bold block">Shipping Rates</span>
                 <span className="text-[10px] text-neutral-500 normal-case font-body">All orders Â· 24h atelier dispatch</span>
               </Link>
               <Link
@@ -1042,8 +1042,8 @@ export function HeaderMenu({
             onClick={close}
             className="p-2.5 rounded-lg bg-neutral-50 hover:bg-neutral-100 text-neutral-700 no-underline transition-colors block"
           >
-            <span className="font-semibold block">Flat-Rate Shipping</span>
-            <span className="text-[9px] font-body normal-case text-neutral-400">$5.00 on all orders</span>
+            <span className="font-semibold block">Shipping Rates</span>
+            <span className="text-[9px] font-body normal-case text-neutral-400">Based on destination and order weight</span>
           </Link>
           <Link
             to="/policies/refund-policy"

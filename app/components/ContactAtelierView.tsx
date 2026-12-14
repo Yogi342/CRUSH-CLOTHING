@@ -38,7 +38,7 @@ const CONCIERGE_FAQS = [
   },
   {
     q: 'What is the shipping charge and delivery timeframe?',
-    a: 'We charge a simple $5.00 USD flat shipping rate across all orders—no minimum order required. Delivery typically arrives within 4 to 14 business days, and multi-hub orders may arrive in split packages at no extra fee.',
+    a: 'Shipping is calculated at checkout based on your delivery address and order weight. Enter your address at checkout to see available rates before you pay.',
   },
   {
     q: 'Which items are considered Final Sale?',
@@ -223,13 +223,13 @@ export function ContactAtelierView() {
           >
             <div className="space-y-1.5">
               <span className="font-display text-[10px] font-bold tracking-[0.2em] uppercase text-[#78716C] block">
-                03 · $5.00 Flat Rate
+                03 · Shipping Rates
               </span>
               <h2 className="font-serif text-lg font-normal text-[#1C1917] m-0 group-hover:underline">
                 Shipping &amp; Delivery Windows
               </h2>
               <p className="font-body text-xs text-[#57534E] leading-relaxed m-0">
-                Flat $5.00 shipping on all orders, 4–14 business day transit, and split-package details.
+                See how shipping rates, delivery estimates, and split shipments work.
               </p>
             </div>
             <span className="font-display text-[10px] font-bold tracking-[0.18em] uppercase text-[#1C1917]">

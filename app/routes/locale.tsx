@@ -3,6 +3,8 @@ import type {CountryCode} from '@shopify/hydrogen/storefront-api-types';
 import type {Route} from './+types/locale';
 import {safeRedirect, validateSameOrigin} from '~/lib/security.server';
 
+const ALLOWED_COUNTRIES = new Set<CountryCode>(['US', 'GB']);
+
 export async function loader() {
   return redirect('/');
 }
@@ -18,9 +20,9 @@ export async function action({request, context}: Route.ActionArgs) {
   const rawCountry = (formData.get('country')?.toString() || 'US')
     .trim()
     .toUpperCase();
-  const country = (/^[A-Z]{2}$/.test(rawCountry)
-    ? rawCountry
-    : 'US') as CountryCode;
+  const country: CountryCode = ALLOWED_COUNTRIES.has(rawCountry as CountryCode)
+    ? (rawCountry as CountryCode)
+    : 'US';
   const redirectTo = safeRedirect(
     formData.get('redirectTo')?.toString() || '/',
     '/',

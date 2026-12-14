@@ -493,14 +493,6 @@ export default function ProductPage() {
                 availability: isAvailable
                   ? 'https://schema.org/InStock'
                   : 'https://schema.org/OutOfStock',
-                shippingDetails: {
-                  '@type': 'OfferShippingDetails',
-                  shippingRate: {
-                    '@type': 'MonetaryAmount',
-                    value: '5.00',
-                    currency: 'USD',
-                  },
-                },
               },
             },
             {
@@ -843,7 +835,7 @@ export default function ProductPage() {
                     </span>
                   )}
                   <span className="font-display text-[10px] tracking-widest text-emerald-800 font-semibold uppercase bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
-                    $5 Flat-Rate Shipping
+                    Shipping at checkout
                   </span>
                 </div>
 
@@ -1235,7 +1227,7 @@ export default function ProductPage() {
                 <svg width="16" height="16" className="w-4 h-4 text-neutral-900 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" style={{width: 16, height: 16}}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.25V3.75m0 0A1.125 1.125 0 0013.125 2.625h-7.5A1.125 1.125 0 004.5 3.75v10.5m9.75-6.75h3.75" />
                 </svg>
-                <span>Flat $5.00 Shipping On All Orders</span>
+                <span>Shipping is calculated at checkout based on your delivery address and order weight.</span>
               </div>
               <div className="flex items-center gap-3">
                 <svg width="16" height="16" className="w-4 h-4 text-neutral-900 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" style={{width: 16, height: 16}}>
@@ -1407,7 +1399,7 @@ export default function ProductPage() {
                   24H Atelier Processing
                 </strong>
                 <p className="font-body text-xs text-neutral-600 m-0 pt-1">
-                  Orders are inspected and dispatched with tracking. Flat $5.00 shipping applies to all orders.
+                  Orders are inspected and dispatched with tracking. Shipping is calculated at checkout based on your delivery address and order weight.
                 </p>
               </div>
 
@@ -1579,7 +1571,7 @@ export default function ProductPage() {
                   <span className="text-amber-700">✦</span> 7-Day Returns
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="text-amber-700">✦</span> $5 Flat Shipping
+                  <span className="text-amber-700">✦</span> Shipping at checkout
                 </span>
               </div>
             </div>

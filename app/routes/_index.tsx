@@ -24,7 +24,7 @@ export const meta: Route.MetaFunction = ({data}) => {
   return buildSeoMeta({
     title: 'CRUSH CLOTHING | Contemporary Women’s Fashion Atelier',
     description:
-      'CRUSH CLOTHING — High-fashion contemporary women’s atelier. Shop live collections across Dresses, Sets & Co-ords, Tops, Denim & Bottoms, Beachwear, and Party Wear with $5 flat-rate shipping.',
+      'CRUSH CLOTHING — High-fashion contemporary women’s atelier. Shop live collections across Dresses, Sets & Co-ords, Tops, Denim & Bottoms, Beachwear, and Party Wear with shipping calculated at checkout.',
     url: origin ? `${origin}/` : undefined,
     image: flagshipImage,
     type: 'website',
@@ -535,7 +535,7 @@ export default function Homepage() {
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#1C1917]" />
-                  $5 Flat-Rate Shipping
+                  Shipping at checkout
                 </span>
               </div>
             </div>
@@ -972,11 +972,10 @@ export default function Homepage() {
                     to={studioProductLink}
                     className="crush-btn crush-btn-primary w-full text-center"
                   >
-                    <span>
-                      View {studioProduct.title} ·{' '}
-                      <Money data={selectedColor.price} />
+                    <span className="truncate">
+                      Shop This Piece · <Money data={selectedColor.price} />
                     </span>
-                    <span className="group-hover-arrow">→</span>
+                    <span className="group-hover-arrow shrink-0">→</span>
                   </Link>
                 </div>
               </div>
@@ -1219,10 +1218,10 @@ export default function Homepage() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-10 border-t border-[#E7E0D6] text-left">
             <div className="p-3">
               <span className="font-serif text-base sm:text-lg font-semibold text-[#1C1917] block">
-                $5 Flat Rate
+                Shipping at checkout
               </span>
               <span className="font-body text-xs text-neutral-500">
-                Shipping on all orders
+                Based on address &amp; weight
               </span>
             </div>
             <div className="p-3">

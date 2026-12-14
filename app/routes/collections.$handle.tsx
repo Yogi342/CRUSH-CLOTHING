@@ -24,7 +24,7 @@ export const meta: Route.MetaFunction = ({data}) => {
   const title = data?.collection?.title ?? 'Collection';
   const description =
     data?.collection?.description ||
-    `Explore the ${title} collection by CRUSH CLOTHING — $5 flat-rate shipping across all orders.`;
+    `Explore the ${title} collection by CRUSH CLOTHING with shipping calculated at checkout.`;
   const origin = data?.origin || '';
   const handle = data?.handle || 'all';
   const previewImage = data?.shopifyProducts?.[0]?.featuredImage?.url || null;

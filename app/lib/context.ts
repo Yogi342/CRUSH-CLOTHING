@@ -4,14 +4,21 @@ import {AppSession} from '~/lib/session';
 import {CART_QUERY_FRAGMENT} from '~/lib/fragments';
 import type {CartApiQueryFragment} from 'storefrontapi.generated';
 
+const ALLOWED_COUNTRIES = new Set<CountryCode>(['US', 'GB']);
+
 function resolveCountryFromRequest(request: Request, sessionCountry?: string): CountryCode {
-  if (sessionCountry && /^[A-Z]{2}$/.test(sessionCountry)) {
+  if (sessionCountry && ALLOWED_COUNTRIES.has(sessionCountry as CountryCode)) {
     return sessionCountry as CountryCode;
   }
   const cookieHeader = request.headers.get('Cookie') || '';
   const match = /(?:^|;\s*)crush_country=([A-Z]{2})(?:;|$)/.exec(cookieHeader);
-  if (match && match[1]) {
+  if (match && match[1] && ALLOWED_COUNTRIES.has(match[1] as CountryCode)) {
     return match[1] as CountryCode;
+  }
+  // Oxygen provides an approximate country for first-time visitors.
+  // A country chosen by the shopper always takes precedence.
+  if (request.headers.get('oxygen-buyer-country')?.toUpperCase() === 'GB') {
+    return 'GB';
   }
   return 'US';
 }

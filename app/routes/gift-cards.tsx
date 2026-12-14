@@ -273,7 +273,7 @@ export default function GiftCardsPage() {
             </h2>
             <ul className="space-y-2.5 text-xs font-body text-neutral-600 list-disc pl-4 m-0 leading-relaxed">
               <li>Enter your unique gift card code directly in the CRUSH Bag drawer or at checkout.</li>
-              <li>Applies toward any dress, co-ord set, top, or \$5 flat-rate shipping.</li>
+              <li>Use it toward a dress, co-ord set, or top. Checkout shows applicable shipping charges.</li>
               <li>Remaining balances stay active on your code for future drops.</li>
             </ul>
           </div>

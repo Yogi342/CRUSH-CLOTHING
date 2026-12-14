@@ -204,19 +204,19 @@ export const ATELIER_POLICIES: Record<PolicySlug, AtelierPolicyDocument> = {
 
   'shipping-policy': {
     slug: 'shipping-policy',
-    badge: 'Fulfillment · Domestic & Worldwide',
+    badge: 'Fulfillment · US & UK',
     title: 'Shipping & Delivery Policy',
     shortTitle: 'Shipping Policy',
     cardSummary:
-      'Simple $5.00 flat-rate shipping on all orders, 4–14 business day delivery windows, split-package rules, and tracking clarity.',
+      'Weight-based shipping rates, estimated delivery windows, split-package rules, and tracking.',
     effectiveDate: 'Updated December 2026',
     subtitle:
-      'Simple $5.00 flat-rate shipping across every order, with transparent fulfillment timelines and tracked delivery straight to your door.',
+      'Shipping is calculated at checkout based on your delivery address and order weight.',
     highlights: [
       {
-        label: 'Flat Shipping Rate',
-        value: '$5.00',
-        note: 'Fixed flat rate on all orders',
+        label: 'Shipping Rates',
+        value: 'Calculated at checkout',
+        note: 'Based on destination and order weight',
       },
       {
         label: 'Standard Delivery Window',
@@ -238,10 +238,10 @@ export const ATELIER_POLICIES: Record<PolicySlug, AtelierPolicyDocument> = {
       {
         id: 'rates-thresholds',
         number: '01',
-        heading: 'Shipping Rates ($5.00 Flat Rate on All Orders)',
+        heading: 'Shipping Rates',
         paragraphs: [
-          'CRUSH CLOTHING charges a single, predictable $5.00 USD flat shipping rate across all orders—no minimum purchase threshold required.',
-          'Your $5.00 flat-rate charge is applied once per order at checkout regardless of order size, weight, or piece count.',
+          'Shipping is calculated at checkout based on your delivery address and order weight. Standard shipping is available for United States and United Kingdom addresses.',
+          'Enter your delivery address at checkout to see the available shipping rates before paying.',
         ],
       },
       {

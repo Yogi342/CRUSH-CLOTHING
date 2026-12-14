@@ -103,7 +103,11 @@ a.bg-neutral-900:not(:disabled):hover {
   border-radius: 9999px;
   position: relative;
   user-select: none;
-  white-space: nowrap;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.35;
+  overflow-wrap: break-word;
   gap: 0.65rem;
   transition: all 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }

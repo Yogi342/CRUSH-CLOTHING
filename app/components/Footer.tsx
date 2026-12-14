@@ -1,6 +1,7 @@
 import {useState, useEffect, useRef, type FormEvent} from 'react';
-import {NavLink, useFetcher} from 'react-router';
+import {Form, NavLink, useFetcher, useLocation, useRouteLoaderData} from 'react-router';
 import type {FooterQuery, HeaderQuery} from 'storefrontapi.generated';
+import type {RootLoader} from '~/root';
 import {
   identifyTikTokUser,
   trackTikTokCompleteRegistration,
@@ -30,6 +31,14 @@ export function Footer({
   const [studioTime, setStudioTime] = useState('');
   const lastNewsletterEmailRef = useRef('');
   const newsletterFetcher = useFetcher<{success?: string; error?: string}>();
+  const location = useLocation();
+  const rootData = useRouteLoaderData<RootLoader>('root');
+  const availableCountries = header?.localization?.availableCountries ?? [];
+  const activeCountry =
+    header?.localization?.country?.isoCode ||
+    rootData?.consent?.country ||
+    'US';
+  const currentPath = `${location.pathname}${location.search}`;
 
   // Live Atelier Time Indicator (US Eastern Time)
   useEffect(() => {
@@ -123,10 +132,50 @@ export function Footer({
             </p>
           </div>
 
-          <div className="flex items-center gap-6">
-            <span className="font-display text-[10px] tracking-[0.2em] uppercase text-[var(--color-stone-dark)]">
-              Currency: {header?.localization?.country?.currency?.isoCode || 'USD'} ({header?.localization?.country?.currency?.symbol || '$'})
-            </span>
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-4 sm:gap-6">
+            {availableCountries.length > 1 && (
+              <Form
+                method="post"
+                action="/locale"
+                reloadDocument
+                className="inline-flex items-center gap-2"
+              >
+                <input type="hidden" name="redirectTo" value={currentPath} />
+                <label
+                  htmlFor="footer-currency-select"
+                  className="sr-only"
+                >
+                  Select country and currency
+                </label>
+                <select
+                  id="footer-currency-select"
+                  name="country"
+                  key={activeCountry}
+                  defaultValue={activeCountry}
+                  onChange={(e) => e.currentTarget.form?.requestSubmit()}
+                  aria-label="Country and currency"
+                  className="bg-[#141210] text-[var(--color-ivory)] border border-[var(--color-ivory)]/25 hover:border-[var(--color-ivory)]/60 focus:border-[var(--color-ivory)] focus:outline-none rounded-none px-3 py-1.5 font-display text-[10px] tracking-[0.18em] uppercase cursor-pointer transition-colors"
+                >
+                  {availableCountries.map((option) => (
+                    <option
+                      key={option.isoCode}
+                      value={option.isoCode}
+                      className="bg-[#141210] text-[#FAF8F5]"
+                    >
+                      {option.name} ({option.currency.isoCode} {option.currency.symbol})
+                    </option>
+                  ))}
+                </select>
+                <noscript>
+                  <button
+                    type="submit"
+                    className="border border-[var(--color-ivory)]/30 bg-[#141210] px-2.5 py-1.5 font-display text-[10px] tracking-[0.18em] uppercase text-[var(--color-ivory)]"
+                  >
+                    Apply
+                  </button>
+                </noscript>
+              </Form>
+            )}
             <button
               type="button"
               onClick={scrollToTop}
@@ -217,7 +266,7 @@ export function Footer({
                 {label: 'Saved Pieces (Wishlist)', url: '/wishlist'},
                 {label: 'Digital Gift Cards', url: '/gift-cards'},
                 {label: 'Contact Us & Concierge', url: '/contact'},
-                {label: '$5 Flat-Rate Shipping', url: '/policies/shipping-policy'},
+                {label: 'Shipping Rates', url: '/policies/shipping-policy'},
                 {label: '7-Day Return & Refund Policy', url: '/policies/refund-policy'},
                 {label: 'Terms & Conditions', url: '/policies/terms-of-service'},
                 {label: 'Privacy Policy', url: '/policies/privacy-policy'},

@@ -77,7 +77,7 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
             Standard Shipping
           </dt>
           <dd className="font-display text-xs font-bold tracking-wider uppercase text-[#1C1917] m-0">
-            $5.00 Flat Rate
+            Calculated at checkout
           </dd>
         </dl>
 
@@ -154,7 +154,7 @@ function CartCheckoutActions({
         <span className="group-hover-arrow">→</span>
       </a>
       <p className="text-[10px] font-body text-center text-[#78716C] m-0">
-        Flat $5.00 shipping &amp; taxes finalized at secure Shopify checkout.
+        Shipping is calculated at checkout based on your delivery address and order weight.
       </p>
     </div>
   );

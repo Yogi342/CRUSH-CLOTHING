@@ -76,8 +76,8 @@ export default function Policies() {
               sub: 'To original payment method',
             },
             {
-              label: 'Flat-Rate Shipping',
-              value: '$5.00 All Orders',
+              label: 'Shipping Rates',
+              value: 'Calculated at checkout',
               sub: '4–14 business days transit',
             },
             {
