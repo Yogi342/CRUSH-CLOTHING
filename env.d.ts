@@ -23,6 +23,8 @@ declare global {
     PUBLIC_CLARITY_PROJECT_ID?: string;
     PUBLIC_TIKTOK_PIXEL_ID?: string;
     TIKTOK_EVENTS_API_TOKEN?: string;
+    JUDGEME_API_TOKEN?: string;
+    JUDGEME_SHOP_DOMAIN?: string;
     [key: string]: any;
   }
 }

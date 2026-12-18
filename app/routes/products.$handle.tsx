@@ -1519,6 +1519,7 @@ export default function ProductPage() {
         </section>
 
         <ProductReviewsSection
+          productId={product.id}
           productHandle={product.handle}
           productTitle={product.title}
           descriptionText={product.description || ''}
