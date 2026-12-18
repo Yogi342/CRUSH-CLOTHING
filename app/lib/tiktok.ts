@@ -131,8 +131,6 @@ const SERVER_FORWARDED_EVENTS = new Set([
   'InitiateCheckout',
   'AddPaymentInfo',
   'CompleteRegistration',
-  'PlaceAnOrder',
-  'Purchase',
   'Contact',
 ]);
 

@@ -48,6 +48,12 @@ function pushDataLayerEcommerce(
   win.dataLayer.push({event, ecommerce});
 }
 
+function isGtmActive(): boolean {
+  if (typeof window === 'undefined') return false;
+  const win = window as Window & {google_tag_manager?: Record<string, unknown>};
+  return Boolean(win.google_tag_manager);
+}
+
 export function trackGA4(
   event: 'view_item' | 'add_to_cart' | 'remove_from_cart' | 'view_cart' | 'begin_checkout',
   currency: string | undefined,
@@ -56,6 +62,8 @@ export function trackGA4(
   if (typeof window === 'undefined' || !currency || !items.length) return false;
   const value = Math.round(items.reduce((sum, item) => sum + item.price * item.quantity, 0) * 100) / 100;
   pushDataLayerEcommerce(event, {currency, value, items});
+  // When GTM is active, GTM reads dataLayer directly; avoid double-firing via gtag()
+  if (isGtmActive()) return true;
   const gtag = (window as Window & {gtag?: (...args: unknown[]) => void}).gtag;
   if (typeof gtag !== 'function') return false;
   gtag('event', event, {currency, value, items});
@@ -77,6 +85,7 @@ export function trackGA4Purchase(params: {
     items: params.items,
   };
   pushDataLayerEcommerce('purchase', payload);
+  if (isGtmActive()) return true;
   const gtag = (window as Window & {gtag?: (...args: unknown[]) => void}).gtag;
   if (typeof gtag !== 'function') return false;
   gtag('event', 'purchase', payload);

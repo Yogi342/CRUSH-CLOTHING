@@ -2,6 +2,8 @@ import type {Route} from './+types/api.tiktok-events';
 import {getClientIp, validateSameOrigin} from '~/lib/security.server';
 import {sendTikTokServerEvent} from '~/lib/tiktok.server';
 
+// Only pre-checkout storefront events are accepted from browser calls.
+// Purchase / PlaceAnOrder must come strictly from verified Shopify Checkout / webhooks.
 const ALLOWED_EVENTS = new Set([
   'ViewContent',
   'AddToWishlist',
@@ -10,8 +12,6 @@ const ALLOWED_EVENTS = new Set([
   'InitiateCheckout',
   'AddPaymentInfo',
   'CompleteRegistration',
-  'PlaceAnOrder',
-  'Purchase',
   'Contact',
 ]);
 
@@ -32,14 +32,25 @@ export async function action({request, context}: Route.ActionArgs) {
 
     const eventName = String(body?.event || '').trim();
     const eventId = String(body?.eventId || '').trim();
-    if (!ALLOWED_EVENTS.has(eventName) || !eventId) {
+    if (!ALLOWED_EVENTS.has(eventName) || !/^crush_\d+_[a-z0-9]{4,12}$/i.test(eventId)) {
       return Response.json({ok: false}, {status: 400});
+    }
+
+    const reqOrigin = new URL(request.url).origin;
+    let safeUrl: string | undefined;
+    if (typeof body.url === 'string') {
+      try {
+        const parsed = new URL(body.url);
+        if (parsed.origin === reqOrigin) safeUrl = parsed.toString();
+      } catch {
+        safeUrl = undefined;
+      }
     }
 
     const result = await sendTikTokServerEvent(context.env, {
       event: eventName,
       eventId,
-      url: typeof body.url === 'string' ? body.url : request.headers.get('Referer') || undefined,
+      url: safeUrl || request.headers.get('Referer') || undefined,
       userAgent: request.headers.get('User-Agent') || undefined,
       clientIp: getClientIp(request) || undefined,
       properties: body.properties || {},

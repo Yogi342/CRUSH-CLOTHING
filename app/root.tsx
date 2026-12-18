@@ -227,8 +227,9 @@ function loadDeferredData({context}: Route.LoaderArgs) {
 export function Layout({children}: {children?: React.ReactNode}) {
   const nonce = useNonce();
   const rootData = useRouteLoaderData<RootLoader>('root');
-  const ga4Id = rootData?.ga4Id || null;
   const gtmId = rootData?.gtmId || null;
+  // Prevent duplicate GA4 events when Google Tag Manager is active
+  const ga4Id = gtmId ? null : (rootData?.ga4Id || null);
   const clarityId = rootData?.clarityId || null;
   const tiktokPixelId = rootData?.tiktokPixelId || DEFAULT_TIKTOK_PIXEL_ID;
 

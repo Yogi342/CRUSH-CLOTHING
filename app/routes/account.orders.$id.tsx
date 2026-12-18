@@ -1,12 +1,5 @@
 import {redirect, useLoaderData} from 'react-router';
-import {useEffect} from 'react';
 import type {Route} from './+types/account.orders.$id';
-import {
-  normalizeTikTokContentId,
-  trackTikTokPlaceAnOrder,
-  trackTikTokPurchase,
-} from '~/lib/tiktok';
-import {trackGA4Purchase} from '~/lib/ga4';
 import {Money, Image} from '@shopify/hydrogen';
 import type {
   OrderLineItemFullFragment,
@@ -121,56 +114,6 @@ export default function OrderRoute() {
     discountPercentage,
     fulfillmentStatus,
   } = useLoaderData<typeof loader>();
-
-  useEffect(() => {
-    if (!order?.id) return;
-    try {
-      const storageKey = `crush_ttq_order_${order.id}`;
-      if (sessionStorage.getItem(storageKey)) return;
-
-      const params = new URLSearchParams(window.location.search);
-      const processedMs = order.processedAt ? new Date(order.processedAt).getTime() : 0;
-      const isRecentOrder = processedMs > 0 && Date.now() - processedMs < 15 * 60 * 1000;
-      if (params.get('checkout_complete') !== '1' && !isRecentOrder) return;
-
-      sessionStorage.setItem(storageKey, '1');
-      const contents = (lineItems || []).map((li: any) => ({
-        content_id:
-          normalizeTikTokContentId(li?.variantId || li?.id) ||
-          li?.title ||
-          'order-item',
-        content_type: 'product' as const,
-        content_name: li?.title || 'CRUSH Item',
-      }));
-      const totalVal = Number((order as any)?.totalPrice?.amount ?? 0) || 0;
-      const curr = (order as any)?.totalPrice?.currencyCode || 'USD';
-
-      trackTikTokPlaceAnOrder({
-        contents,
-        value: totalVal,
-        currency: curr,
-      });
-      trackTikTokPurchase({
-        contents,
-        value: totalVal,
-        currency: curr,
-      });
-      trackGA4Purchase({
-        transactionId: String(order.id || order.name || Date.now()),
-        currency: curr,
-        value: totalVal,
-        items: (lineItems || []).map((li: any) => ({
-          item_id: normalizeTikTokContentId(li?.variantId || li?.id) || li?.title || 'order-item',
-          item_name: li?.title || 'CRUSH Item',
-          item_brand: 'CRUSH CLOTHING',
-          price: Number(li?.price?.amount ?? totalVal) || 0,
-          quantity: Number(li?.quantity ?? 1) || 1,
-        })),
-      });
-    } catch {
-      // Ignore storage failures cleanly
-    }
-  }, [order, lineItems]);
   return (
     <div className="account-order">
       <h2>Order {order.name}</h2>
