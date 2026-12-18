@@ -4,7 +4,7 @@ import {CartForm, Money} from '@shopify/hydrogen';
 import type {CollectionProductFragment} from 'storefrontapi.generated';
 import type {StorefrontCatalogProduct} from '~/lib/catalog.server';
 import {useVariantUrl} from '~/lib/variants';
-import {resolveColorHex, resolveProductCategory} from '~/lib/catalog';
+import {optimizeImageUrl, resolveColorHex, resolveProductCategory} from '~/lib/catalog';
 import {useAside} from '~/components/Aside';
 
 export function ProductItem({
@@ -109,16 +109,18 @@ export function ProductItem({
           {image ? (
             <>
               <img
-                src={image.url}
+                src={optimizeImageUrl(image.url, 540)}
                 alt={image.altText || product.title}
                 loading={loading || 'lazy'}
+                decoding="async"
                 className="w-full h-full object-cover object-top transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105"
               />
               {hoverImage?.url && (
                 <img
-                  src={hoverImage.url}
+                  src={optimizeImageUrl(hoverImage.url, 540)}
                   alt={hoverImage.altText || `${product.title} alternate view`}
                   loading="lazy"
+                  decoding="async"
                   className="hidden md:block absolute inset-0 w-full h-full object-cover object-top opacity-0 group-hover:opacity-100 transition-opacity duration-500 ease-out"
                 />
               )}

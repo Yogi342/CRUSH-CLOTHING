@@ -7,6 +7,7 @@ import {ProductItem} from '~/components/ProductItem';
 import {
   ATELIER_CATEGORIES,
   matchesCategory,
+  optimizeImageUrl,
   resolveColorHex,
   resolveColorImageUrl,
   resolveProductCategory,
@@ -36,27 +37,53 @@ export async function loader(args: Route.LoaderArgs) {
   const origin = new URL(args.request.url).origin;
 
   const [res, allCatalogProducts] = await Promise.all([
-    storefront.query(HOMEPAGE_CATALOG_QUERY).catch((error: Error) => {
+    storefront.query(HOMEPAGE_CATALOG_QUERY, {cache: storefront.CacheLong()}).catch((error: Error) => {
       console.error('Homepage Storefront query failed:', error);
       return null;
     }),
-    fetchAllCatalogProducts(storefront),
+    fetchAllCatalogProducts(storefront, 4, false),
   ]);
 
   const detailedNodes = res?.products?.nodes || [];
   const detailedById = new Map<string, any>(
     detailedNodes.map((node: any) => [node.id, node]),
   );
-  const products =
+  const fullCatalog =
     allCatalogProducts.length > 0
       ? allCatalogProducts.map((p) => detailedById.get(p.id) || p)
       : detailedNodes;
 
+  // Compute exact category counts on the server so we don't serialize 420+ products into SSR HTML
+  const categoryCounts: Record<string, number> = {};
+  const perCategoryBuckets = new Map<string, any[]>();
+  for (const cat of ATELIER_CATEGORIES) {
+    categoryCounts[cat.id] = 0;
+    perCategoryBuckets.set(cat.id, []);
+  }
+  for (const p of fullCatalog) {
+    for (const cat of ATELIER_CATEGORIES) {
+      if (matchesCategory(p, cat.id)) {
+        categoryCounts[cat.id] += 1;
+        const bucket = perCategoryBuckets.get(cat.id)!;
+        if (bucket.length < 8) bucket.push(p);
+      }
+    }
+  }
+
+  const compactMap = new Map<string, any>();
+  for (const p of detailedNodes) compactMap.set(p.id, p);
+  for (const p of fullCatalog.slice(0, 12)) compactMap.set(p.id, p);
+  for (const bucket of perCategoryBuckets.values()) {
+    for (const p of bucket) compactMap.set(p.id, p);
+  }
+
   return {
     origin,
     isShopLinked: Boolean(env.PUBLIC_STORE_DOMAIN),
-    products,
-    flagshipProduct: detailedNodes[0] || products[0] || null,
+    products: Array.from(compactMap.values()),
+    totalProductCount: fullCatalog.length,
+    categoryCounts,
+    flagshipProduct: detailedNodes[0] || fullCatalog[0] || null,
     collections: res?.collections?.nodes || [],
   };
 }
@@ -143,8 +170,13 @@ function collectProductGalleryUrls(product: any, activeColorImg?: string | null)
 }
 
 export default function Homepage() {
-  const {products, collections, flagshipProduct: loaderFlagship} =
-    useLoaderData<typeof loader>();
+  const {
+    products,
+    totalProductCount,
+    categoryCounts,
+    collections,
+    flagshipProduct: loaderFlagship,
+  } = useLoaderData<typeof loader>();
   const heroRef = useRef<HTMLElement>(null);
   const editorialRef = useRef<HTMLElement>(null);
 
@@ -288,13 +320,13 @@ export default function Homepage() {
 
       return {
         ...cat,
-        count: catProducts.length,
+        count: categoryCounts?.[cat.id] ?? catProducts.length,
         image: leadImage,
         previewImages,
         href: `/collections/${cat.id}`,
       };
     });
-  }, [collections, products]);
+  }, [collections, products, categoryCounts]);
 
   // Editorial Manifesto: 4 distinct live store products across categories
   const manifestoProducts = useMemo(() => {
@@ -420,7 +452,7 @@ export default function Homepage() {
               </span>
               <span className="text-neutral-300">|</span>
               <span>
-                {products.length} {products.length === 1 ? 'Piece' : 'Pieces'} Available
+                {totalProductCount ?? products.length} {(totalProductCount ?? products.length) === 1 ? 'Piece' : 'Pieces'} Available
               </span>
             </div>
             <div className="flex items-center gap-4 text-neutral-600">
@@ -467,8 +499,10 @@ export default function Homepage() {
                     {(selectedHeroColor?.image || heroProduct.featuredImage?.url) && (
                       <div className="w-14 h-16 rounded-xl overflow-hidden bg-neutral-100 shrink-0 border border-[#E7E0D6]">
                         <img
-                          src={selectedHeroColor?.image || heroProduct.featuredImage.url}
+                          src={optimizeImageUrl(selectedHeroColor?.image || heroProduct.featuredImage.url, 160)}
                           alt={heroProduct.title}
+                          loading="eager"
+                          decoding="async"
                           className="w-full h-full object-cover object-top"
                         />
                       </div>
@@ -545,10 +579,11 @@ export default function Homepage() {
               <div className="relative aspect-[3/4] max-w-md mx-auto lg:max-w-none rounded-3xl overflow-hidden shadow-2xl border border-[#E7E0D6] bg-neutral-100 group">
                 {(selectedHeroColor?.image || heroProduct?.featuredImage?.url) ? (
                   <img
-                    src={selectedHeroColor?.image || heroProduct.featuredImage.url}
+                    src={optimizeImageUrl(selectedHeroColor?.image || heroProduct.featuredImage.url, 900)}
                     alt={selectedHeroColor?.alt || heroProduct?.title || 'CRUSH Featured Piece'}
                     className="w-full h-full object-cover object-top transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-103"
                     loading="eager"
+                    fetchPriority="high"
                   />
                 ) : (
                   <div className="w-full h-full bg-gradient-to-br from-[#292524] to-[#141210] flex flex-col items-center justify-center p-8 text-center text-[#FAF8F5]">
@@ -623,10 +658,11 @@ export default function Homepage() {
                         >
                           {item.featuredImage?.url && (
                             <img
-                              src={item.featuredImage.url}
+                              src={optimizeImageUrl(item.featuredImage.url, 220)}
                               alt={item.title}
                               className="w-full h-full object-cover object-top transition-transform duration-500 group-hover/tile:scale-105"
                               loading="eager"
+                              decoding="async"
                             />
                           )}
                           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
@@ -689,17 +725,17 @@ export default function Homepage() {
               to="/collections/all"
               className="font-display text-xs font-bold tracking-widest uppercase text-[#1C1917] hover:underline underline-offset-4 no-underline shrink-0"
             >
-              View Full Catalog ({products.length}) →
+              View Full Catalog ({totalProductCount ?? products.length}) →
             </Link>
           </div>
 
           {/* Interactive Category Filter Tabs */}
           <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-8 scrollbar-none">
             {[
-              {id: 'all', label: `All Pieces (${products.length})`},
+              {id: 'all', label: `All Pieces (${totalProductCount ?? products.length})`},
               ...ATELIER_CATEGORIES.map((c) => ({
                 id: c.id,
-                label: `${c.shortTitle} (${products.filter((p: any) => matchesCategory(p, c.id)).length})`,
+                label: `${c.shortTitle} (${categoryCounts?.[c.id] ?? products.filter((p: any) => matchesCategory(p, c.id)).length})`,
               })),
             ].map((tab) => (
               <button
@@ -799,10 +835,11 @@ export default function Homepage() {
                       {piece.featuredImage?.url && (
                         <div className="w-11 h-14 rounded-xl overflow-hidden bg-neutral-100 shrink-0 border border-[#E7E0D6]">
                           <img
-                            src={piece.featuredImage.url}
+                            src={optimizeImageUrl(piece.featuredImage.url, 160)}
                             alt={piece.title}
                             className="w-full h-full object-cover object-top"
                             loading="lazy"
+                            decoding="async"
                           />
                         </div>
                       )}
@@ -826,10 +863,11 @@ export default function Homepage() {
                 <div className="relative aspect-[4/5] rounded-3xl overflow-hidden bg-neutral-100 border border-[#E7E0D6] shadow-xl">
                   {activeStudioImage && (
                     <img
-                      src={activeStudioImage}
+                      src={optimizeImageUrl(activeStudioImage, 800)}
                       alt={selectedColor.alt}
                       className="w-full h-full object-cover object-top"
                       loading="lazy"
+                      decoding="async"
                     />
                   )}
                   <div className="absolute top-4 left-4 bg-white/95 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-[#E7E0D6] shadow-sm flex items-center gap-2">
@@ -860,10 +898,11 @@ export default function Homepage() {
                           aria-label={`View angle ${idx + 1} of ${studioProduct.title}`}
                         >
                           <img
-                            src={imgUrl}
+                            src={optimizeImageUrl(imgUrl, 240)}
                             alt={`${studioProduct.title} gallery view ${idx + 1}`}
                             className="w-full h-full object-cover object-top"
                             loading="lazy"
+                            decoding="async"
                           />
                         </button>
                       );
@@ -1026,10 +1065,11 @@ export default function Homepage() {
                 >
                   {cat.image ? (
                     <img
-                      src={cat.image}
+                      src={optimizeImageUrl(cat.image, 800)}
                       alt={cat.title}
                       className="w-full h-full object-cover object-top transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105 opacity-85 group-hover:opacity-95"
                       loading="lazy"
+                      decoding="async"
                     />
                   ) : (
                     <div className="w-full h-full bg-gradient-to-br from-[#292524] via-[#1C1917] to-[#141210]" />
@@ -1067,10 +1107,11 @@ export default function Homepage() {
                             className="w-10 h-12 rounded-lg overflow-hidden border border-white/70 shadow-md bg-neutral-900"
                           >
                             <img
-                              src={thumbUrl}
+                              src={optimizeImageUrl(thumbUrl, 120)}
                               alt={cat.shortTitle}
                               className="w-full h-full object-cover object-top"
                               loading="lazy"
+                              decoding="async"
                             />
                           </div>
                         ))}
@@ -1134,10 +1175,11 @@ export default function Homepage() {
                     >
                       {piece.featuredImage?.url && (
                         <img
-                          src={piece.featuredImage.url}
+                          src={optimizeImageUrl(piece.featuredImage.url, 480)}
                           alt={piece.title}
                           className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
                           loading="lazy"
+                          decoding="async"
                         />
                       )}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent pointer-events-none" />

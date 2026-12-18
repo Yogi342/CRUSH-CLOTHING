@@ -4,7 +4,7 @@ import {AppSession} from '~/lib/session';
 import {CART_QUERY_FRAGMENT} from '~/lib/fragments';
 import type {CartApiQueryFragment} from 'storefrontapi.generated';
 
-const ALLOWED_COUNTRIES = new Set<CountryCode>(['US', 'GB']);
+const ALLOWED_COUNTRIES = new Set<CountryCode>(['US', 'GB', 'CA']);
 
 function resolveCountryFromRequest(request: Request, sessionCountry?: string): CountryCode {
   if (sessionCountry && ALLOWED_COUNTRIES.has(sessionCountry as CountryCode)) {
@@ -17,8 +17,9 @@ function resolveCountryFromRequest(request: Request, sessionCountry?: string): C
   }
   // Oxygen provides an approximate country for first-time visitors.
   // A country chosen by the shopper always takes precedence.
-  if (request.headers.get('oxygen-buyer-country')?.toUpperCase() === 'GB') {
-    return 'GB';
+  const geoCountry = request.headers.get('oxygen-buyer-country')?.toUpperCase();
+  if (geoCountry && ALLOWED_COUNTRIES.has(geoCountry as CountryCode)) {
+    return geoCountry as CountryCode;
   }
   return 'US';
 }

@@ -28,11 +28,11 @@ export function MarketingAnalytics({initialCart}: Props) {
     subscribe('product_viewed', ({products, shop}) => {
       if (!active) return;
       const items = products.flatMap((product): GA4Item[] => {
-        const item_id = normalizeTikTokContentId(product.variantId || product.id);
+        const itemId = normalizeTikTokContentId(product.variantId || product.id);
         const price = Number(product.price);
-        if (!item_id || !Number.isFinite(price) || price < 0) return [];
+        if (!itemId || !Number.isFinite(price) || price < 0) return [];
         return [{
-          item_id,
+          item_id: itemId,
           item_name: product.title,
           item_brand: product.vendor || 'CRUSH CLOTHING',
           item_variant: product.variantTitle,

@@ -3,7 +3,7 @@ import type {CountryCode} from '@shopify/hydrogen/storefront-api-types';
 import type {Route} from './+types/locale';
 import {safeRedirect, validateSameOrigin} from '~/lib/security.server';
 
-const ALLOWED_COUNTRIES = new Set<CountryCode>(['US', 'GB']);
+const ALLOWED_COUNTRIES = new Set<CountryCode>(['US', 'GB', 'CA']);
 
 export async function loader() {
   return redirect('/');

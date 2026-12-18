@@ -114,11 +114,13 @@ export async function loader(args: Route.LoaderArgs) {
 
   const {storefront, env, session} = args.context;
   const rawGa4 = (env.PUBLIC_GA4_MEASUREMENT_ID || '').trim();
+  const rawGtm = (env.PUBLIC_GTM_ID || '').trim();
   const rawClarity = (env.PUBLIC_CLARITY_PROJECT_ID || '').trim();
   const rawTiktok = (
     env.PUBLIC_TIKTOK_PIXEL_ID || DEFAULT_TIKTOK_PIXEL_ID
   ).trim();
   const ga4Id = /^G-[A-Z0-9]+$/i.test(rawGa4) ? rawGa4 : null;
+  const gtmId = /^GTM-[A-Z0-9]+$/i.test(rawGtm) ? rawGtm : null;
   const clarityId = /^[a-z0-9]+$/i.test(rawClarity) ? rawClarity : null;
   const tiktokPixelId = /^[A-Z0-9]+$/i.test(rawTiktok) ? rawTiktok : null;
   const clientIp = getClientIp(args.request);
@@ -141,6 +143,7 @@ export async function loader(args: Route.LoaderArgs) {
     origin,
     publicStoreDomain: env.PUBLIC_STORE_DOMAIN,
     ga4Id,
+    gtmId,
     clarityId,
     tiktokPixelId,
     clientIp,
@@ -225,6 +228,7 @@ export function Layout({children}: {children?: React.ReactNode}) {
   const nonce = useNonce();
   const rootData = useRouteLoaderData<RootLoader>('root');
   const ga4Id = rootData?.ga4Id || null;
+  const gtmId = rootData?.gtmId || null;
   const clarityId = rootData?.clarityId || null;
   const tiktokPixelId = rootData?.tiktokPixelId || DEFAULT_TIKTOK_PIXEL_ID;
 
@@ -383,6 +387,21 @@ export function Layout({children}: {children?: React.ReactNode}) {
             }}
           />
         )}
+        {gtmId && (
+          <script
+            nonce={nonce}
+            suppressHydrationWarning
+            dangerouslySetInnerHTML={{
+              __html: `
+                (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+                new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+                j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+                'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+                })(window,document,'script','dataLayer','${gtmId}');
+              `,
+            }}
+          />
+        )}
         {ga4Id && (
           <>
             <script
@@ -436,6 +455,17 @@ export function Layout({children}: {children?: React.ReactNode}) {
         )}
       </head>
       <body>
+        {gtmId && (
+          <noscript>
+            <iframe
+              src={`https://www.googletagmanager.com/ns.html?id=${gtmId}`}
+              height="0"
+              width="0"
+              title="Google Tag Manager"
+              style={{display: 'none', visibility: 'hidden'}}
+            />
+          </noscript>
+        )}
         {children}
         <ScrollRestoration nonce={nonce} />
         <Scripts nonce={nonce} />

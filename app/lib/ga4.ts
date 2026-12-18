@@ -37,15 +37,48 @@ export function makeGA4Item(line: AnalyticsLine, quantity = line.quantity): GA4I
   };
 }
 
+function pushDataLayerEcommerce(
+  event: string,
+  ecommerce: Record<string, unknown>,
+) {
+  if (typeof window === 'undefined') return;
+  const win = window as Window & {dataLayer?: Array<Record<string, unknown>>};
+  win.dataLayer = win.dataLayer || [];
+  win.dataLayer.push({ecommerce: null});
+  win.dataLayer.push({event, ecommerce});
+}
+
 export function trackGA4(
   event: 'view_item' | 'add_to_cart' | 'remove_from_cart' | 'view_cart' | 'begin_checkout',
   currency: string | undefined,
   items: GA4Item[],
 ): boolean {
   if (typeof window === 'undefined' || !currency || !items.length) return false;
+  const value = Math.round(items.reduce((sum, item) => sum + item.price * item.quantity, 0) * 100) / 100;
+  pushDataLayerEcommerce(event, {currency, value, items});
   const gtag = (window as Window & {gtag?: (...args: unknown[]) => void}).gtag;
   if (typeof gtag !== 'function') return false;
-  const value = Math.round(items.reduce((sum, item) => sum + item.price * item.quantity, 0) * 100) / 100;
   gtag('event', event, {currency, value, items});
+  return true;
+}
+
+export function trackGA4Purchase(params: {
+  transactionId: string;
+  currency?: string;
+  value: number;
+  items: GA4Item[];
+}): boolean {
+  if (typeof window === 'undefined' || !params.transactionId) return false;
+  const currency = params.currency || 'USD';
+  const payload = {
+    transaction_id: params.transactionId,
+    currency,
+    value: params.value,
+    items: params.items,
+  };
+  pushDataLayerEcommerce('purchase', payload);
+  const gtag = (window as Window & {gtag?: (...args: unknown[]) => void}).gtag;
+  if (typeof gtag !== 'function') return false;
+  gtag('event', 'purchase', payload);
   return true;
 }

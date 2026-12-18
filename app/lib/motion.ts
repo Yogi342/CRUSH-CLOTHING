@@ -19,7 +19,13 @@ function prefersReducedMotion(): boolean {
  */
 export function useHeroMotion(containerRef: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
-    if (!containerRef.current || prefersReducedMotion()) return;
+    if (
+      !containerRef.current ||
+      prefersReducedMotion() ||
+      (typeof window !== 'undefined' && window.innerWidth < 768)
+    ) {
+      return;
+    }
 
     const ctx = gsap.context(() => {
       // Subtle editorial scale reveal on image without hiding text or buttons
@@ -39,24 +45,25 @@ export function useHeroMotion(containerRef: React.RefObject<HTMLElement | null>)
  */
 export function useScrollReveal(targetRef: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
-    if (!targetRef.current || prefersReducedMotion()) return;
+    if (
+      !targetRef.current ||
+      prefersReducedMotion() ||
+      (typeof window !== 'undefined' && window.innerWidth < 768)
+    ) {
+      return;
+    }
 
     const ctx = gsap.context(() => {
-      gsap.fromTo(
-        targetRef.current,
-        {opacity: 0, y: 35},
-        {
-          opacity: 1,
-          y: 0,
-          duration: 1.0,
-          ease: 'power3.out',
-          scrollTrigger: {
-            trigger: targetRef.current,
-            start: 'top 85%',
-            toggleActions: 'play none none none',
-          },
-        }
-      );
+      gsap.from(targetRef.current, {
+        y: 20,
+        duration: 0.7,
+        ease: 'power2.out',
+        scrollTrigger: {
+          trigger: targetRef.current,
+          start: 'top 90%',
+          toggleActions: 'play none none none',
+        },
+      });
     }, targetRef);
 
     return () => ctx.revert();

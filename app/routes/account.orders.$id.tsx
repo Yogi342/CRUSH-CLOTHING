@@ -6,6 +6,7 @@ import {
   trackTikTokPlaceAnOrder,
   trackTikTokPurchase,
 } from '~/lib/tiktok';
+import {trackGA4Purchase} from '~/lib/ga4';
 import {Money, Image} from '@shopify/hydrogen';
 import type {
   OrderLineItemFullFragment,
@@ -153,6 +154,18 @@ export default function OrderRoute() {
         contents,
         value: totalVal,
         currency: curr,
+      });
+      trackGA4Purchase({
+        transactionId: String(order.id || order.name || Date.now()),
+        currency: curr,
+        value: totalVal,
+        items: (lineItems || []).map((li: any) => ({
+          item_id: normalizeTikTokContentId(li?.variantId || li?.id) || li?.title || 'order-item',
+          item_name: li?.title || 'CRUSH Item',
+          item_brand: 'CRUSH CLOTHING',
+          price: Number(li?.price?.amount ?? totalVal) || 0,
+          quantity: Number(li?.quantity ?? 1) || 1,
+        })),
       });
     } catch {
       // Ignore storage failures cleanly

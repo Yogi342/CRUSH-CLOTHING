@@ -6,6 +6,7 @@ import {useAside} from '~/components/Aside';
 import {CartLineItem, type CartLine} from '~/components/CartLineItem';
 import {CartSummary} from './CartSummary';
 import {ShippingNotice} from './ShippingNotice';
+import {optimizeImageUrl} from '~/lib/catalog';
 
 export type CartLayout = 'page' | 'aside';
 
@@ -191,9 +192,10 @@ function CartUpsells({cart}: {cart: any}) {
               className="w-12 h-16 rounded-lg overflow-hidden bg-[#F5F1EB] shrink-0 border border-[#E7E0D6]"
             >
               <img
-                src={item.imageUrl}
+                src={optimizeImageUrl(item.imageUrl, 160)}
                 alt={item.altText}
                 loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover object-top"
               />
             </Link>

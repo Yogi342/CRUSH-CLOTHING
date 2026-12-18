@@ -19,8 +19,10 @@ declare global {
     BREVO_FROM_EMAIL?: string;
     OTP_EMAIL_WEBHOOK?: string;
     PUBLIC_GA4_MEASUREMENT_ID?: string;
+    PUBLIC_GTM_ID?: string;
     PUBLIC_CLARITY_PROJECT_ID?: string;
     PUBLIC_TIKTOK_PIXEL_ID?: string;
+    TIKTOK_EVENTS_API_TOKEN?: string;
     [key: string]: any;
   }
 }

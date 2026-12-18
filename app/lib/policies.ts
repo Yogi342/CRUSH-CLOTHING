@@ -204,7 +204,7 @@ export const ATELIER_POLICIES: Record<PolicySlug, AtelierPolicyDocument> = {
 
   'shipping-policy': {
     slug: 'shipping-policy',
-    badge: 'Fulfillment · US & UK',
+    badge: 'Fulfillment · US, UK & CA',
     title: 'Shipping & Delivery Policy',
     shortTitle: 'Shipping Policy',
     cardSummary:
@@ -240,7 +240,7 @@ export const ATELIER_POLICIES: Record<PolicySlug, AtelierPolicyDocument> = {
         number: '01',
         heading: 'Shipping Rates',
         paragraphs: [
-          'Shipping is calculated at checkout based on your delivery address and order weight. Standard shipping is available for United States and United Kingdom addresses.',
+          'Shipping is calculated at checkout based on your delivery address and order weight. Standard shipping is available for United States, United Kingdom, and Canada addresses.',
           'Enter your delivery address at checkout to see the available shipping rates before paying.',
         ],
       },

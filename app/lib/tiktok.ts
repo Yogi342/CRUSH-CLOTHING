@@ -29,7 +29,11 @@ declare global {
   interface Window {
     ttq?: {
       page: () => void;
-      track: (event: string, payload?: TikTokTrackPayload) => void;
+      track: (
+        event: string,
+        payload?: TikTokTrackPayload,
+        options?: {event_id?: string},
+      ) => void;
       identify: (data: {
         email?: string;
         phone_number?: string;
@@ -119,13 +123,41 @@ export function trackTikTokPageView(): void {
   }
 }
 
+const SERVER_FORWARDED_EVENTS = new Set([
+  'ViewContent',
+  'AddToWishlist',
+  'Search',
+  'AddToCart',
+  'InitiateCheckout',
+  'AddPaymentInfo',
+  'CompleteRegistration',
+  'PlaceAnOrder',
+  'Purchase',
+  'Contact',
+]);
+
 export function trackTikTokEvent(
   eventName: string,
   payload?: TikTokTrackPayload,
 ): void {
   const ttq = getTtq();
   if (!ttq) return;
-  ttq.track(eventName, payload);
+  const eventId = `crush_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  ttq.track(eventName, payload, {event_id: eventId});
+
+  if (typeof window !== 'undefined' && SERVER_FORWARDED_EVENTS.has(eventName)) {
+    void fetch('/api/tiktok-events', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      keepalive: true,
+      body: JSON.stringify({
+        event: eventName,
+        eventId,
+        url: window.location.href,
+        properties: payload || {},
+      }),
+    }).catch(() => {});
+  }
 }
 
 export function trackTikTokViewContent(params: {

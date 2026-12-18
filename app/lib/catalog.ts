@@ -459,6 +459,16 @@ export function resolveProductCategory(
  * Uses strict single-category resolution so dresses never leak into tops
  * and beachwear cover-up dresses stay exclusively in beachwear.
  */
+export function optimizeImageUrl(
+  url: string | null | undefined,
+  width: number = 600,
+): string {
+  if (!url) return '';
+  if (!url.includes('cdn.shopify.com')) return url;
+  if (/[?&]width=/.test(url)) return url;
+  return `${url}${url.includes('?') ? '&' : '?'}width=${width}`;
+}
+
 export function extractProductColors(product: CategorizableProduct | null | undefined): string[] {
   if (!product) return [];
   const colors = new Set<string>();
