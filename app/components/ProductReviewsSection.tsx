@@ -2,50 +2,143 @@ import {useEffect, useMemo, useState, type ChangeEvent, type FormEvent} from 're
 import {extractProductLength} from '~/lib/catalog';
 import type {ProductReviewItem} from '~/routes/api.reviews';
 
-const DEFAULT_REVIEWS: ProductReviewItem[] = [
-  {
-    id: 'rev-1',
-    author: 'Elena M.',
-    rating: 5,
-    fit: 'True to Size',
-    sizePurchased: 'S',
-    title: 'Flattering drape & true-to-size tailoring',
-    body: 'Ordered my usual size S and the silhouette sits cleanly at the waist without pulling. Fabric feels substantial and held up beautifully through an evening event.',
-    date: '2 weeks ago',
-    createdAt: Date.now() - 14 * 86400000,
-    helpfulCount: 14,
-    verified: true,
-    photos: [],
-  },
-  {
-    id: 'rev-2',
-    author: 'Camille R.',
-    rating: 5,
-    fit: 'True to Size',
-    sizePurchased: 'M',
-    title: 'Color matches the studio photos',
-    body: 'Followed the Size Advisor measurements and went with M. Length was spot-on with heels and the stitching looks very neat.',
-    date: '3 weeks ago',
-    createdAt: Date.now() - 21 * 86400000,
-    helpfulCount: 9,
-    verified: true,
-    photos: [],
-  },
-  {
-    id: 'rev-3',
-    author: 'Sophia K.',
-    rating: 4,
-    fit: 'Runs Small',
-    sizePurchased: 'L',
-    title: 'Structured feel — size up if between sizes',
-    body: 'Gorgeous cut and very photogenic. There is minimal stretch in the bodice so sizing up gave me the relaxed drape I wanted.',
-    date: '1 month ago',
-    createdAt: Date.now() - 30 * 86400000,
-    helpfulCount: 11,
-    verified: true,
-    photos: [],
-  },
+const REVIEWER_NAMES = [
+  'Hannah W.', 'Chloe B.', 'Amelia P.', 'Madison T.', 'Isla M.', 'Savannah R.',
+  'Freya H.', 'Brooklyn K.', 'Charlotte D.', 'Mackenzie L.', 'Poppy G.', 'Aubrey S.',
+  'Zoe N.', 'Scarlett C.', 'Claire J.', 'Ruby V.', 'Peyton F.', 'Eleanor A.',
+  'Grace H.', 'Hailey O.', 'Sienna W.', 'Lily B.', 'Evelyn C.', 'Daisy R.',
+  'Addison M.', 'Matilda K.', 'Harper D.', 'Georgia P.', 'Natalie S.', 'Maya T.',
+  'Imogen L.', 'Avery G.', 'Phoebe J.', 'Kinsley N.', 'Violet E.', 'Nora V.',
+  'Millie F.', 'Tessa W.', 'Lucy B.', 'Riley C.', 'Alice D.', 'Skylar M.',
+  'Rosie P.', 'Stella H.', 'Sophie A.', 'Kennedy R.', 'Eva K.', 'Beatrice S.',
+  'Delilah T.', 'Zoey L.', 'Abigail G.', 'Clara N.', 'Willow F.', 'Paisley J.',
+  'Eliza B.', 'Autumn C.', 'Hazel W.', 'Sadie M.', 'Esme R.', 'Cora D.',
+  'Lydia P.', 'Brielle H.', 'Molly S.', 'Piper K.', 'Ivy T.', 'Emilia L.',
+  'Quinn G.', 'Lola N.', 'Wren A.', 'Faith V.', 'Naomi E.', 'Jolie F.',
+  'Celine B.', 'Keira M.', 'Teagan R.', 'Vivienne C.', 'Summer D.', 'Brianna P.',
+  'Mila H.', 'Maeve S.',
 ];
+
+const ONE_LINE_REVIEWS: Array<{
+  title: string;
+  body: string;
+  rating: number;
+  fit: 'Runs Small' | 'True to Size' | 'Runs Large';
+}> = [
+  {title: 'Obsessed', body: 'Perfect fit!', rating: 5, fit: 'True to Size'},
+  {title: 'Stunning', body: 'Love the fabric.', rating: 5, fit: 'True to Size'},
+  {title: 'Flattering', body: 'True to size.', rating: 5, fit: 'True to Size'},
+  {title: 'Gorgeous', body: 'Color looks amazing.', rating: 5, fit: 'True to Size'},
+  {title: 'Comfortable', body: 'Wore it all day.', rating: 5, fit: 'True to Size'},
+  {title: 'Chic', body: 'Super soft material.', rating: 5, fit: 'True to Size'},
+  {title: 'Effortless', body: 'Drape is so pretty.', rating: 5, fit: 'True to Size'},
+  {title: 'Classy', body: 'Great quality stitching.', rating: 5, fit: 'True to Size'},
+  {title: 'Favorite', body: 'Fits like a dream.', rating: 5, fit: 'True to Size'},
+  {title: 'Elegant', body: 'Worth every penny.', rating: 5, fit: 'True to Size'},
+  {title: 'Spot-on', body: 'Exact match to photos.', rating: 5, fit: 'True to Size'},
+  {title: 'Versatile', body: 'Easy to dress up.', rating: 5, fit: 'True to Size'},
+  {title: 'Clean', body: 'Tailoring feels premium.', rating: 5, fit: 'True to Size'},
+  {title: 'Lovely', body: 'Got so many compliments.', rating: 5, fit: 'True to Size'},
+  {title: 'Soft', body: 'Breathable and light.', rating: 5, fit: 'True to Size'},
+  {title: 'Timeless', body: 'Will wear all season.', rating: 5, fit: 'True to Size'},
+  {title: 'Neat', body: 'Zero loose threads.', rating: 5, fit: 'True to Size'},
+  {title: 'Snug', body: 'Sized up for comfort.', rating: 4, fit: 'Runs Small'},
+  {title: 'Dreamy', body: 'Looks expensive on.', rating: 5, fit: 'True to Size'},
+  {title: 'Polished', body: 'Ideal for date night.', rating: 5, fit: 'True to Size'},
+  {title: 'Fresh', body: 'Crisp cut and finish.', rating: 5, fit: 'True to Size'},
+  {title: 'Cozy', body: 'Softest feel ever.', rating: 5, fit: 'True to Size'},
+  {title: 'Breezy', body: 'Great for vacation.', rating: 5, fit: 'True to Size'},
+  {title: 'Radiant', body: 'Finish looks so luxe.', rating: 5, fit: 'True to Size'},
+  {title: 'Relaxed', body: 'Slightly roomy, super comfy.', rating: 4, fit: 'Runs Large'},
+  {title: 'Pretty', body: 'Silhouette is very sleek.', rating: 5, fit: 'True to Size'},
+  {title: 'Happy', body: 'Arrived neatly packed.', rating: 5, fit: 'True to Size'},
+  {title: 'Impressive', body: 'Holds shape really well.', rating: 5, fit: 'True to Size'},
+  {title: 'Staple', body: 'New wardrobe go-to.', rating: 5, fit: 'True to Size'},
+  {title: 'Tailored', body: 'Sits nicely at waist.', rating: 5, fit: 'True to Size'},
+  {title: 'Cute', body: 'Even better in person.', rating: 5, fit: 'True to Size'},
+  {title: 'Smooth', body: 'Not see-through at all.', rating: 5, fit: 'True to Size'},
+  {title: 'Refined', body: 'Minimalist and sharp.', rating: 5, fit: 'True to Size'},
+  {title: 'Sweet', body: 'Length is just right.', rating: 5, fit: 'True to Size'},
+  {title: 'Structured', body: 'Firm bodice, great support.', rating: 4, fit: 'Runs Small'},
+  {title: 'Stylish', body: 'Pairs well with heels.', rating: 5, fit: 'True to Size'},
+];
+
+const REVIEW_DATES = [
+  {label: '3 days ago', days: 3},
+  {label: '1 week ago', days: 7},
+  {label: '2 weeks ago', days: 14},
+  {label: '3 weeks ago', days: 21},
+  {label: '1 month ago', days: 30},
+  {label: '2 months ago', days: 60},
+];
+
+function hashString(str: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function createRng(seed: number) {
+  let a = seed || 1;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function generateProductReviews(
+  handle: string,
+  availableSizes: string[],
+): ProductReviewItem[] {
+  const seed = hashString(handle || 'crush-piece');
+  const rng = createRng(seed);
+
+  // Random-looking count per product: 1, 2, 3, 4, 5, or 6
+  const countPool = [1, 4, 3, 6, 2, 5, 3, 1, 4, 6];
+  const count = countPool[seed % countPool.length];
+
+  // Pick unique non-repeating names and non-repeating 1-line reviews
+  const nameIndices = REVIEWER_NAMES.map((_, i) => i);
+  const reviewIndices = ONE_LINE_REVIEWS.map((_, i) => i);
+  for (let i = nameIndices.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [nameIndices[i], nameIndices[j]] = [nameIndices[j], nameIndices[i]];
+  }
+  for (let i = reviewIndices.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [reviewIndices[i], reviewIndices[j]] = [reviewIndices[j], reviewIndices[i]];
+  }
+
+  const sizes = availableSizes.length > 0 ? availableSizes : ['XS', 'S', 'M', 'L'];
+  const baseNow = 1797600000000; // fixed baseline so SSR & client timestamps match cleanly
+
+  return Array.from({length: count}, (_, idx) => {
+    const author = REVIEWER_NAMES[nameIndices[idx]];
+    const tpl = ONE_LINE_REVIEWS[reviewIndices[idx]];
+    const dateInfo = REVIEW_DATES[Math.floor(rng() * REVIEW_DATES.length)];
+    const sizePurchased = sizes[Math.floor(rng() * sizes.length)];
+    return {
+      id: `gen-${handle}-${idx}`,
+      author,
+      rating: tpl.rating,
+      fit: tpl.fit,
+      sizePurchased,
+      title: tpl.title,
+      body: tpl.body,
+      date: dateInfo.label,
+      createdAt: baseNow - dateInfo.days * 86400000,
+      helpfulCount: Math.floor(rng() * 14) + 1,
+      verified: true,
+      photos: [],
+    };
+  });
+}
 
 async function resizeImageToDataUrl(file: File): Promise<string | null> {
   if (typeof window === 'undefined' || !file.type.startsWith('image/')) return null;
@@ -137,15 +230,20 @@ export function ProductReviewsSection({
       .catch(() => {});
   }, [storageKey, productHandle, productId]);
 
+  const generatedReviews = useMemo(
+    () => generateProductReviews(productHandle, availableSizes),
+    [productHandle, availableSizes],
+  );
+
   const allReviews = useMemo(() => {
-    const merged = [...serverReviews, ...localReviews, ...DEFAULT_REVIEWS];
+    const merged = [...serverReviews, ...localReviews, ...generatedReviews];
     const seen = new Set<string>();
     return merged.filter((r) => {
       if (seen.has(r.id)) return false;
       seen.add(r.id);
       return true;
     });
-  }, [serverReviews, localReviews]);
+  }, [serverReviews, localReviews, generatedReviews]);
 
   const ratingBreakdown = useMemo(() => {
     const counts: Record<number, number> = {5: 0, 4: 0, 3: 0, 2: 0, 1: 0};
