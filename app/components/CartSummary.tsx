@@ -1,13 +1,13 @@
 import type {CartApiQueryFragment} from 'storefrontapi.generated';
 import type {CartLayout} from '~/components/CartMain';
-import {CartForm, Money, type OptimisticCart} from '@shopify/hydrogen';
+import {CartForm, Money, useAnalytics, type OptimisticCart} from '@shopify/hydrogen';
 import {useEffect, useId, useRef, useState} from 'react';
 import {useFetcher} from 'react-router';
 import {
   normalizeTikTokContentId,
-  trackTikTokAddPaymentInfo,
   trackTikTokInitiateCheckout,
 } from '~/lib/tiktok';
+import {makeGA4Item, trackGA4, type GA4Item} from '~/lib/ga4';
 
 type CartSummaryProps = {
   cart: OptimisticCart<CartApiQueryFragment | null>;
@@ -92,7 +92,6 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
               giftCardCodes={cart?.appliedGiftCards}
               giftCardHeadingId={giftCardHeadingId}
               giftCardInputId={giftCardInputId}
-              cart={cart}
             />
           </div>
         )}
@@ -110,6 +109,7 @@ function CartCheckoutActions({
   checkoutUrl?: string;
   cart?: OptimisticCart<CartApiQueryFragment | null>;
 }) {
+  const {canTrack, customerPrivacy} = useAnalytics();
   if (!checkoutUrl) {
     return (
       <div className="pt-1">
@@ -134,12 +134,14 @@ function CartCheckoutActions({
       content_type: 'product' as const,
       content_name: line?.merchandise?.product?.title || 'CRUSH Item',
       price: Number(line?.cost?.amountPerQuantity?.amount ?? 0) || 0,
+      num_items: line.quantity,
     }));
-    trackTikTokInitiateCheckout({
-      contents,
-      value: cart?.cost?.subtotalAmount?.amount,
-      currency: cart?.cost?.subtotalAmount?.currencyCode,
-    });
+    const currency = cart?.cost?.subtotalAmount?.currencyCode;
+    const ga4Items = lines.map((line) => makeGA4Item(line)).filter((item): item is GA4Item => item !== null);
+    if (canTrack()) trackGA4('begin_checkout', currency, ga4Items);
+    if (customerPrivacy?.marketingAllowed() && contents.length) {
+      trackTikTokInitiateCheckout({contents, value: cart?.cost?.subtotalAmount?.amount, currency});
+    }
   };
 
   return (
@@ -250,12 +252,10 @@ function CartGiftCard({
   giftCardCodes,
   giftCardHeadingId,
   giftCardInputId,
-  cart,
 }: {
   giftCardCodes: CartApiQueryFragment['appliedGiftCards'] | undefined;
   giftCardHeadingId: string;
   giftCardInputId: string;
-  cart?: OptimisticCart<CartApiQueryFragment | null>;
 }) {
   const giftCardCodeInput = useRef<HTMLInputElement>(null);
   const removeButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
@@ -348,26 +348,7 @@ function CartGiftCard({
             type="submit"
             disabled={giftCardAddFetcher.state !== 'idle'}
             aria-label="Apply gift card code"
-            onClick={() => {
-              const codeVal = giftCardCodeInput.current?.value?.trim();
-              if (!codeVal) return;
-              const lines = cart?.lines?.nodes || [];
-              const contents = lines.map((line: any) => ({
-                content_id:
-                  normalizeTikTokContentId(line?.merchandise?.id) ||
-                  line?.merchandise?.product?.title ||
-                  'item',
-                content_type: 'product' as const,
-                content_name: line?.merchandise?.product?.title || 'CRUSH Item',
-                price: Number(line?.cost?.amountPerQuantity?.amount ?? 0) || 0,
-              }));
-              trackTikTokAddPaymentInfo({
-                contents,
-                value: cart?.cost?.subtotalAmount?.amount,
-                currency: cart?.cost?.subtotalAmount?.currencyCode,
-                status: 'submitted',
-              });
-            }}
+
             className="px-4 py-1.5 rounded-full bg-neutral-900 hover:bg-neutral-800 hover:shadow-sm active:scale-95 text-white font-display text-[11px] font-semibold tracking-wider uppercase cursor-pointer transition-all shadow-xs active:scale-95 shrink-0 disabled:opacity-40"
           >
             Apply

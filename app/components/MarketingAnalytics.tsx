@@ -1,0 +1,78 @@
+import {useAnalytics} from '@shopify/hydrogen';
+import {useEffect, useRef} from 'react';
+import {makeGA4Item, trackGA4, type GA4Item} from '~/lib/ga4';
+import {normalizeTikTokContentId, trackTikTokAddToCart} from '~/lib/tiktok';
+
+type CartIdentity = {id: string; updatedAt: string};
+type Props = {initialCart: Promise<CartIdentity | null> | CartIdentity | null};
+
+/**
+ * Bridge Hydrogen's consent-aware, committed storefront events to GA4 and TikTok.
+ * Never treat an existing cart restored on a page load as a newly added item.
+ */
+export function MarketingAnalytics({initialCart}: Props) {
+  const {subscribe, register, customerPrivacy} = useAnalytics();
+  const {ready} = register('crush-marketing-analytics');
+  const privacyRef = useRef(customerPrivacy);
+  privacyRef.current = customerPrivacy;
+  const initialCartRef = useRef(initialCart);
+  const readyRef = useRef(ready);
+
+  useEffect(() => {
+    let active = true;
+    let baseline: {id?: string; updatedAt?: string} | null = null;
+    const initial = Promise.resolve(initialCartRef.current).then((cart) => {
+      if (cart) baseline = {id: cart.id, updatedAt: cart.updatedAt};
+    }).catch(() => {});
+
+    subscribe('product_viewed', ({products, shop}) => {
+      if (!active) return;
+      const items = products.flatMap((product): GA4Item[] => {
+        const item_id = normalizeTikTokContentId(product.variantId || product.id);
+        const price = Number(product.price);
+        if (!item_id || !Number.isFinite(price) || price < 0) return [];
+        return [{
+          item_id,
+          item_name: product.title,
+          item_brand: product.vendor || 'CRUSH CLOTHING',
+          item_variant: product.variantTitle,
+          item_category: product.productType,
+          price,
+          quantity: 1,
+        }];
+      });
+      trackGA4('view_item', shop?.currency, items);
+    });
+
+    subscribe('product_added_to_cart', ({cart, currentLine, prevLine, shop}) => {
+      if (!currentLine || !cart || !active) return;
+      if (!prevLine && cart.id === baseline?.id && cart.updatedAt === baseline?.updatedAt) return;
+      const quantity = currentLine.quantity - (prevLine?.quantity || 0);
+      const item = makeGA4Item(currentLine, quantity);
+      if (!item) return;
+      const currency = currentLine.cost?.amountPerQuantity?.currencyCode || shop?.currency;
+      trackGA4('add_to_cart', currency, [item]);
+      if (privacyRef.current?.marketingAllowed()) {
+        trackTikTokAddToCart({
+          contentId: item.item_id,
+          contentName: item.item_name,
+          price: item.price,
+          numItems: item.quantity,
+          currency,
+        });
+      }
+    });
+
+    subscribe('product_removed_from_cart', ({prevLine, currentLine, shop}) => {
+      if (!prevLine || !active) return;
+      const item = makeGA4Item(prevLine, prevLine.quantity - (currentLine?.quantity || 0));
+      if (item) trackGA4('remove_from_cart', prevLine.cost?.amountPerQuantity?.currencyCode || shop?.currency, [item]);
+    });
+
+    // Subscribe before releasing buffered Hydrogen analytics events.
+    void initial.then(() => {if (active) readyRef.current();});
+    return () => {active = false;};
+  }, [subscribe]);
+
+  return null;
+}

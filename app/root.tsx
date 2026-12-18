@@ -20,6 +20,7 @@ import resetStyles from '~/styles/reset.css?url';
 import appStyles from '~/styles/app.css?url';
 import tailwindCss from './styles/tailwind.css?url';
 import {PageLayout} from './components/PageLayout';
+import {MarketingAnalytics} from './components/MarketingAnalytics';
 import {
   DEFAULT_TIKTOK_PIXEL_ID,
   identifyTikTokUser,
@@ -476,12 +477,7 @@ export default function App() {
       isFirstRenderRef.current = false;
       return;
     }
-    const ga4Id = data?.ga4Id;
-    if (ga4Id && typeof window !== 'undefined' && typeof (window as any).gtag === 'function') {
-      (window as any).gtag('config', ga4Id, {
-        page_path: location.pathname + location.search,
-      });
-    }
+    // GA4 enhanced measurement handles history changes. Do not re-run config per navigation.
     trackTikTokPageView();
   }, [location.pathname, location.search, data?.ga4Id]);
 
@@ -495,6 +491,7 @@ export default function App() {
       shop={data.shop}
       consent={data.consent}
     >
+      <MarketingAnalytics initialCart={data.cart} />
       <PageLayout {...data}>
         <Outlet />
       </PageLayout>

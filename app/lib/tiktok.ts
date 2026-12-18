@@ -221,7 +221,6 @@ export function trackTikTokAddToCart(params: {
   const totalValue = Number((unitPrice * numItems).toFixed(2));
   const contentId =
     normalizeTikTokContentId(params.contentId) || params.contentName;
-  const ip = params.description || getTikTokClientIp();
   trackTikTokEvent('AddToCart', {
     contents: [
       {
@@ -234,7 +233,6 @@ export function trackTikTokAddToCart(params: {
     ],
     value: totalValue,
     currency: params.currency || 'USD',
-    ...(ip ? {description: ip} : {}),
   });
 }
 
@@ -245,12 +243,10 @@ export function trackTikTokAddPaymentInfo(params: {
   description?: string | null;
   status?: string;
 }): void {
-  const ip = params.description || getTikTokClientIp();
   trackTikTokEvent('AddPaymentInfo', {
     contents: params.contents,
     value: Number(params.value ?? 0) || 0,
     currency: params.currency || 'USD',
-    ...(ip ? {description: ip} : {}),
     status: params.status || 'submitted',
   });
 }
@@ -261,12 +257,10 @@ export function trackTikTokInitiateCheckout(params: {
   currency?: string | null;
   description?: string | null;
 }): void {
-  const ip = params.description || getTikTokClientIp();
   trackTikTokEvent('InitiateCheckout', {
     contents: params.contents,
     value: Number(params.value ?? 0) || 0,
     currency: params.currency || 'USD',
-    ...(ip ? {description: ip} : {}),
   });
 }
 

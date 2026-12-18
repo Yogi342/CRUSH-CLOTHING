@@ -6,7 +6,6 @@ import type {StorefrontCatalogProduct} from '~/lib/catalog.server';
 import {useVariantUrl} from '~/lib/variants';
 import {resolveColorHex, resolveProductCategory} from '~/lib/catalog';
 import {useAside} from '~/components/Aside';
-import {trackTikTokAddToCart} from '~/lib/tiktok';
 
 export function ProductItem({
   product,
@@ -167,13 +166,6 @@ export function ProductItem({
                         type="submit"
                         disabled={fetcher.state !== 'idle'}
                         onClick={() => {
-                          trackTikTokAddToCart({
-                            contentId: product.id,
-                            contentName: product.title,
-                            price: parseFloat(sz.priceAmount || '0'),
-                            numItems: 1,
-                            currency: sz.currencyCode || 'USD',
-                          });
                           open('cart');
                         }}
                         className="px-2 py-1 rounded-md bg-white/15 hover:bg-white text-white hover:text-[#1C1917] font-display text-[10px] font-semibold uppercase tracking-wider transition-colors cursor-pointer border-0"

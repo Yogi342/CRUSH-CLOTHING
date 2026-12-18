@@ -21,7 +21,6 @@ import {
 } from '~/lib/catalog';
 import {
   identifyTikTokUser,
-  trackTikTokAddToCart,
   trackTikTokAddToWishlist,
   trackTikTokViewContent,
 } from '~/lib/tiktok';
@@ -415,13 +414,6 @@ export default function ProductPage() {
 
   const handleAddToCart = () => {
     if (!activeVariant?.id || !isAvailable) return;
-    trackTikTokAddToCart({
-      contentId: activeVariant.id,
-      contentName: product.title,
-      price: price.amount,
-      numItems: quantity,
-      currency: price.currencyCode,
-    });
     open('cart');
     setAddedToast(true);
     setTimeout(() => setAddedToast(false), 3000);

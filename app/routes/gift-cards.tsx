@@ -3,7 +3,7 @@ import {Link, useFetcher, useLoaderData} from 'react-router';
 import {CartForm, Money} from '@shopify/hydrogen';
 import type {Route} from './+types/gift-cards';
 import {useAside} from '~/components/Aside';
-import {identifyTikTokUser, trackTikTokAddToCart} from '~/lib/tiktok';
+import {identifyTikTokUser} from '~/lib/tiktok';
 import {buildSeoMeta} from '~/lib/seo';
 
 export const meta: Route.MetaFunction = ({data}) =>
@@ -161,13 +161,6 @@ export default function GiftCardsPage() {
                     type="submit"
                     disabled={fetcher.state !== 'idle'}
                     onClick={() => {
-                      trackTikTokAddToCart({
-                        contentId: giftCardProduct.id,
-                        contentName: giftCardProduct.title,
-                        price: parseFloat(activeVariant.price?.amount || '50'),
-                        numItems: 1,
-                        currency: activeVariant.price?.currencyCode || 'USD',
-                      });
                       open('cart');
                     }}
                     className="crush-btn crush-btn-primary w-full"

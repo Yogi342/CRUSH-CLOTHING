@@ -6,7 +6,6 @@ import {useAside} from '~/components/Aside';
 import {CartLineItem, type CartLine} from '~/components/CartLineItem';
 import {CartSummary} from './CartSummary';
 import {ShippingNotice} from './ShippingNotice';
-import {trackTikTokAddToCart} from '~/lib/tiktok';
 
 export type CartLayout = 'page' | 'aside';
 
@@ -230,15 +229,7 @@ function CartUpsells({cart}: {cart: any}) {
                 <button
                   type="submit"
                   disabled={addFetcher.state !== 'idle'}
-                  onClick={() => {
-                    trackTikTokAddToCart({
-                      contentId: item.productId,
-                      contentName: item.title,
-                      price: parseFloat(item.priceAmount || '0'),
-                      numItems: 1,
-                      currency: item.currencyCode || 'USD',
-                    });
-                  }}
+
                   className="shrink-0 px-3 py-1.5 rounded-full bg-[#1C1917] hover:bg-neutral-800 text-white font-display text-[10px] font-semibold uppercase tracking-wider cursor-pointer border-0 transition-colors"
                 >
                   {addFetcher.state !== 'idle' ? '...' : '+ Add'}
