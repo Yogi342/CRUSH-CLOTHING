@@ -1521,6 +1521,7 @@ export default function ProductPage() {
         <ProductReviewsSection
           productId={product.id}
           productHandle={product.handle}
+          isLoggedIn={isLoggedIn}
           productTitle={product.title}
           descriptionText={product.description || ''}
           availableSizes={

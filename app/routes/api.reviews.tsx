@@ -112,6 +112,19 @@ export async function action({request, context}: Route.ActionArgs) {
 
   validateSameOrigin(request);
 
+  const sessionUser = context.session?.get('customUser') as
+    | {email?: string}
+    | undefined;
+  const isAuthenticated = Boolean(
+    sessionUser?.email || context.session?.get('isDemoClient'),
+  );
+  if (!isAuthenticated) {
+    return Response.json(
+      {error: 'Please sign in or create an account to submit a review.'},
+      {status: 401},
+    );
+  }
+
   try {
     const body = (await request.json()) as {
       handle?: string;
@@ -155,12 +168,7 @@ export async function action({request, context}: Route.ActionArgs) {
           .slice(0, 3)
       : [];
 
-    const sessionUser = context.session?.get('customUser') as
-      | {email?: string}
-      | undefined;
-    const isVerified = Boolean(
-      sessionUser?.email || context.session?.get('isDemoClient'),
-    );
+    const isVerified = true;
 
     const token = (context.env.JUDGEME_API_TOKEN || '').trim();
     const shopDomain = (
