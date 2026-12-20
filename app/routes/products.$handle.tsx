@@ -125,10 +125,187 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
 
   return {
     origin,
+    country: storefront.i18n.country,
     product: shopifyProduct,
     related,
     isLoggedIn,
     wishlistUserKey,
+  };
+}
+
+function extractShopifyNumericId(gid?: string | null): string {
+  if (!gid) return '';
+  const parts = String(gid).split('/');
+  return parts[parts.length - 1] || '';
+}
+
+function buildProductStructuredData({
+  origin,
+  country,
+  product,
+  variants,
+  meaningfulOptions,
+  rawImages,
+  images,
+  activeVariant,
+  price,
+  isAvailable,
+}: {
+  origin: string;
+  country: string;
+  product: any;
+  variants: any[];
+  meaningfulOptions: any[];
+  rawImages: any[];
+  images: any[];
+  activeVariant: any;
+  price: {amount: string; currencyCode: string};
+  isAvailable: boolean;
+}) {
+  const canonicalUrl = `${origin}/products/${product.handle}`;
+  const cleanDescription = (
+    product.description || 'CRUSH CLOTHING designer apparel.'
+  )
+    .replace(/\s+/g, ' ')
+    .trim();
+  const galleryUrls = Array.from(
+    new Set(images.map((img: any) => img?.url).filter(Boolean)),
+  ).slice(0, 8);
+  const returnPolicy = {
+    '@type': 'MerchantReturnPolicy',
+    applicableCountry: country || 'US',
+    returnPolicyCategory:
+      'https://schema.org/MerchantReturnFiniteReturnWindow',
+    merchantReturnDays: 7,
+    returnMethod: 'https://schema.org/ReturnByMail',
+    returnFees: 'https://schema.org/ReturnFeesCustomerResponsibility',
+  };
+
+  const colorOption = meaningfulOptions.find((o: any) =>
+    /colou?r/i.test(o.name),
+  );
+  const sizeOption = meaningfulOptions.find((o: any) => /size/i.test(o.name));
+  const variesBy: string[] = [];
+  if (colorOption) variesBy.push('https://schema.org/color');
+  if (sizeOption) variesBy.push('https://schema.org/size');
+
+  const hasVariantGroup =
+    variants.length > 0 && (variants.length > 1 || variesBy.length > 0);
+
+  if (!hasVariantGroup) {
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      '@id': `${canonicalUrl}#product`,
+      name: product.title,
+      description: cleanDescription,
+      sku:
+        activeVariant?.sku?.trim() ||
+        extractShopifyNumericId(activeVariant?.id) ||
+        product.handle,
+      url: canonicalUrl,
+      image: galleryUrls,
+      brand: {
+        '@type': 'Brand',
+        name: 'CRUSH CLOTHING',
+      },
+      offers: {
+        '@type': 'Offer',
+        url: canonicalUrl,
+        price: price.amount,
+        priceCurrency: price.currencyCode || 'USD',
+        itemCondition: 'https://schema.org/NewCondition',
+        availability: isAvailable
+          ? 'https://schema.org/InStock'
+          : 'https://schema.org/OutOfStock',
+        hasMerchantReturnPolicy: returnPolicy,
+      },
+    };
+  }
+
+  const productGroupID =
+    extractShopifyNumericId(product.id) || product.handle;
+
+  const hasVariant = variants.map((variant: any) => {
+    const selected = Array.isArray(variant.selectedOptions)
+      ? variant.selectedOptions
+      : [];
+    const params = new URLSearchParams();
+    let variantColor = '';
+    let variantSize = '';
+
+    for (const so of selected) {
+      if (!so?.name || !so?.value || so.value === 'Default Title') continue;
+      params.set(so.name, so.value);
+      if (/colou?r/i.test(so.name)) variantColor = so.value;
+      if (/size/i.test(so.name)) variantSize = so.value;
+    }
+
+    const query = params.toString();
+    const variantUrl = query ? `${canonicalUrl}?${query}` : canonicalUrl;
+    const resolvedVariantImg = variantColor
+      ? resolveColorImageUrl({
+          colorName: variantColor,
+          colorOptionName: colorOption?.name,
+          variants,
+          images: rawImages,
+          allColorValues: colorOption?.values || [],
+        })
+      : null;
+    const variantImage =
+      resolvedVariantImg || variant?.image?.url || galleryUrls[0] || undefined;
+    const variantTitle =
+      variant?.title && variant.title !== 'Default Title'
+        ? `${product.title} - ${variant.title}`
+        : product.title;
+    const variantPrice = variant?.price || price;
+
+    return {
+      '@type': 'Product',
+      '@id': `${variantUrl}#product`,
+      name: variantTitle,
+      description: cleanDescription,
+      sku:
+        variant?.sku?.trim() ||
+        extractShopifyNumericId(variant?.id) ||
+        product.handle,
+      url: variantUrl,
+      ...(variantImage ? {image: [variantImage]} : {}),
+      ...(variantColor ? {color: variantColor} : {}),
+      ...(variantSize ? {size: variantSize} : {}),
+      brand: {
+        '@type': 'Brand',
+        name: 'CRUSH CLOTHING',
+      },
+      offers: {
+        '@type': 'Offer',
+        url: variantUrl,
+        price: variantPrice.amount,
+        priceCurrency: variantPrice.currencyCode || price.currencyCode || 'USD',
+        itemCondition: 'https://schema.org/NewCondition',
+        availability: variant?.availableForSale
+          ? 'https://schema.org/InStock'
+          : 'https://schema.org/OutOfStock',
+        hasMerchantReturnPolicy: returnPolicy,
+      },
+    };
+  });
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ProductGroup',
+    '@id': `${canonicalUrl}#product-group`,
+    name: product.title,
+    description: cleanDescription,
+    url: canonicalUrl,
+    image: galleryUrls,
+    brand: {
+      '@type': 'Brand',
+      name: 'CRUSH CLOTHING',
+    },
+    productGroupID,
+    ...(variesBy.length > 0 ? {variesBy} : {}),
+    hasVariant,
   };
 }
 
@@ -147,7 +324,7 @@ function getSummaryExcerpt(description?: string | null): string {
 }
 
 export default function ProductPage() {
-  const {origin, product, related, isLoggedIn, wishlistUserKey} = useLoaderData<typeof loader>();
+  const {origin, country, product, related, isLoggedIn, wishlistUserKey} = useLoaderData<typeof loader>();
   const navigate = useNavigate();
   const {open} = useAside();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -453,45 +630,42 @@ export default function ProductPage() {
       !(opt.name.toLowerCase() === 'title' && opt.values?.[0] === 'Default Title'),
   );
 
+  const productStructuredData = useMemo(
+    () =>
+      buildProductStructuredData({
+        origin,
+        country,
+        product,
+        variants,
+        meaningfulOptions,
+        rawImages,
+        images,
+        activeVariant,
+        price,
+        isAvailable,
+      }),
+    [
+      origin,
+      country,
+      product,
+      variants,
+      meaningfulOptions,
+      rawImages,
+      images,
+      activeVariant,
+      price,
+      isAvailable,
+    ],
+  );
+
   return (
     <div className="crush-pdp bg-white text-neutral-900 min-h-screen py-6 sm:py-10">
-      {/* Structured Data for SEO: Product + BreadcrumbList */}
+      {/* Structured Data for SEO: ProductGroup / Product Variants + BreadcrumbList */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify([
-            {
-              '@context': 'https://schema.org',
-              '@type': 'Product',
-              name: product.title,
-              description: product.description || 'CRUSH CLOTHING designer apparel.',
-              sku: activeVariant?.sku || product.handle,
-              url: `${origin}/products/${product.handle}`,
-              image: images.slice(0, 4).map((img: any) => img.url).filter(Boolean),
-              brand: {
-                '@type': 'Brand',
-                name: 'CRUSH CLOTHING',
-              },
-              offers: {
-                '@type': 'Offer',
-                url: `${origin}/products/${product.handle}`,
-                price: price.amount,
-                priceCurrency: price.currencyCode || 'USD',
-                itemCondition: 'https://schema.org/NewCondition',
-                availability: isAvailable
-                  ? 'https://schema.org/InStock'
-                  : 'https://schema.org/OutOfStock',
-                hasMerchantReturnPolicy: {
-                  '@type': 'MerchantReturnPolicy',
-                  applicableCountry: 'US',
-                  returnPolicyCategory:
-                    'https://schema.org/MerchantReturnFiniteReturnWindow',
-                  merchantReturnDays: 7,
-                  returnMethod: 'https://schema.org/ReturnByMail',
-                  returnFees: 'https://schema.org/ReturnFeesCustomerResponsibility',
-                },
-              },
-            },
+            productStructuredData,
             {
               '@context': 'https://schema.org',
               '@type': 'BreadcrumbList',
@@ -784,7 +958,7 @@ export default function ProductPage() {
             <div className="border-b border-neutral-100 pb-6 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="font-display text-[10px] font-semibold tracking-[0.25em] uppercase text-neutral-400">
-                  CRUSH ATELIER · US
+                  CRUSH ATELIER · {country === 'GB' ? 'UK' : country === 'CA' ? 'CA' : 'US'}
                 </span>
                 <span
                   className={`font-display text-[10px] tracking-widest uppercase px-3 py-1 rounded-full border ${
@@ -1006,7 +1180,7 @@ export default function ProductPage() {
                     </div>
 
                     <div className="flex items-center justify-between text-[11px] font-body text-neutral-500 px-0.5">
-                      <span>✦ True to atelier sizing (Fits US 4 - 10)</span>
+                      <span>✦ True to size · Compare garment dimensions</span>
                       <a
                         href="#atelier-specifications"
                         className="font-display uppercase text-[10px] text-neutral-800 underline underline-offset-2 hover:text-black"

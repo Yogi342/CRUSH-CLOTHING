@@ -2,26 +2,28 @@ import {Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/collections._index';
 import {ATELIER_CATEGORIES, matchesCategory} from '~/lib/catalog';
 import {fetchAllCatalogProducts} from '~/lib/catalog.server';
+import {buildSeoMeta} from '~/lib/seo';
 
-export const meta: Route.MetaFunction = () => {
-  return [
-    {title: 'CRUSH CLOTHING | Collections Directory'},
-    {
-      name: 'description',
-      content:
-        'Explore the live collections of CRUSH CLOTHING organized by category: Dresses, Sets & Co-ords, Tops, Denim & Bottoms, Beachwear, and Party Wear.',
-    },
-  ];
-};
+export const meta: Route.MetaFunction = ({data}) =>
+  buildSeoMeta({
+    title: 'CRUSH CLOTHING | Collections Directory',
+    description:
+      'Explore the live collections of CRUSH CLOTHING organized by category: Dresses, Sets & Co-ords, Tops, Denim & Bottoms, Beachwear, and Party Wear.',
+    url: data?.origin ? `${data.origin}/collections` : undefined,
+    image: data?.previewImage || null,
+  });
 
-export async function loader({context}: Route.LoaderArgs) {
+export async function loader({context, request}: Route.LoaderArgs) {
   const {storefront} = context;
+  const origin = new URL(request.url).origin;
   const [collectionsRes, products] = await Promise.all([
     storefront.query(COLLECTIONS_DIRECTORY_QUERY).catch(() => null),
     fetchAllCatalogProducts(storefront),
   ]);
 
   return {
+    origin,
+    previewImage: products?.[0]?.featuredImage?.url || null,
     collections: collectionsRes?.collections?.nodes || [],
     products,
   };

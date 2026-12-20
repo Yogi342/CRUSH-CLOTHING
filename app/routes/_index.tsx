@@ -171,6 +171,7 @@ function collectProductGalleryUrls(product: any, activeColorImg?: string | null)
 
 export default function Homepage() {
   const {
+    origin,
     products,
     totalProductCount,
     categoryCounts,
@@ -432,6 +433,34 @@ export default function Homepage() {
 
   return (
     <div className="crush-homepage bg-white text-[#1C1917] overflow-x-hidden selection:bg-[#1C1917] selection:text-white">
+      {origin && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify([
+              {
+                '@context': 'https://schema.org',
+                '@type': 'Organization',
+                name: 'CRUSH CLOTHING',
+                url: `${origin}/`,
+                logo: `${origin}/images/crush-logo.png`,
+                email: 'hello@crushclothing.co',
+              },
+              {
+                '@context': 'https://schema.org',
+                '@type': 'WebSite',
+                name: 'CRUSH CLOTHING',
+                url: `${origin}/`,
+                potentialAction: {
+                  '@type': 'SearchAction',
+                  target: `${origin}/search?q={search_term_string}`,
+                  'query-input': 'required name=search_term_string',
+                },
+              },
+            ]),
+          }}
+        />
+      )}
       {/* ========================================================
           1. HAUTE EDITORIAL HERO SECTION (LIVE STOREFRONT DRIVEN)
          ======================================================== */}
@@ -701,6 +730,29 @@ export default function Homepage() {
               )}
             </div>
           </div>
+          <div className="mt-8 pt-6 border-t border-[#E7E0D6] flex flex-wrap items-center gap-2.5">
+            <span className="font-display text-[10px] font-bold tracking-[0.22em] uppercase text-neutral-500 mr-1">
+              Shop by Occasion &amp; Length:
+            </span>
+            {[
+              {label: 'Wedding Guest Dresses', to: '/collections/wedding-guest'},
+              {label: 'Maxi Dresses', to: '/collections/maxi-dresses'},
+              {label: 'Midi Dresses', to: '/collections/midi-dresses'},
+              {label: 'Mini Dresses', to: '/collections/mini-dresses'},
+              {label: 'Two-Piece Sets', to: '/collections/sets'},
+              {label: 'Cocktail & Party', to: '/collections/cocktail-party'},
+              {label: 'Partywear', to: '/collections/partywear'},
+              {label: 'Tops & Knitwear', to: '/collections/tops'},
+            ].map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="px-3.5 py-1.5 rounded-full bg-[#FAF8F5] border border-[#E7E0D6] hover:border-[#1C1917] text-[#1C1917] font-display text-[11px] uppercase tracking-wider no-underline transition-colors"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -783,6 +835,29 @@ export default function Homepage() {
               </button>
             </div>
           )}
+          <div className="mt-8 pt-6 border-t border-[#E7E0D6] flex flex-wrap items-center gap-2.5">
+            <span className="font-display text-[10px] font-bold tracking-[0.22em] uppercase text-neutral-500 mr-1">
+              Shop by Occasion &amp; Length:
+            </span>
+            {[
+              {label: 'Wedding Guest Dresses', to: '/collections/wedding-guest'},
+              {label: 'Maxi Dresses', to: '/collections/maxi-dresses'},
+              {label: 'Midi Dresses', to: '/collections/midi-dresses'},
+              {label: 'Mini Dresses', to: '/collections/mini-dresses'},
+              {label: 'Two-Piece Sets', to: '/collections/sets'},
+              {label: 'Cocktail & Party', to: '/collections/cocktail-party'},
+              {label: 'Partywear', to: '/collections/partywear'},
+              {label: 'Tops & Knitwear', to: '/collections/tops'},
+            ].map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="px-3.5 py-1.5 rounded-full bg-[#FAF8F5] border border-[#E7E0D6] hover:border-[#1C1917] text-[#1C1917] font-display text-[11px] uppercase tracking-wider no-underline transition-colors"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -1034,7 +1109,7 @@ export default function Homepage() {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 sm:mb-14">
             <div className="space-y-2">
               <span className="font-display text-[10px] font-bold tracking-[0.28em] text-neutral-400 uppercase block">
-                Atelier Taxonomy · 5 Core Disciplines
+                Atelier Taxonomy · 6 Core Disciplines
               </span>
               <h2 className="font-editorial text-[1.85rem] sm:text-4xl lg:text-[2.75rem] text-[#1C1917] m-0 font-semibold tracking-tight leading-[1.12]">
                 Curated Collections
@@ -1122,6 +1197,29 @@ export default function Homepage() {
               );
             })}
           </div>
+          <div className="mt-8 pt-6 border-t border-[#E7E0D6] flex flex-wrap items-center gap-2.5">
+            <span className="font-display text-[10px] font-bold tracking-[0.22em] uppercase text-neutral-500 mr-1">
+              Shop by Occasion &amp; Length:
+            </span>
+            {[
+              {label: 'Wedding Guest Dresses', to: '/collections/wedding-guest'},
+              {label: 'Maxi Dresses', to: '/collections/maxi-dresses'},
+              {label: 'Midi Dresses', to: '/collections/midi-dresses'},
+              {label: 'Mini Dresses', to: '/collections/mini-dresses'},
+              {label: 'Two-Piece Sets', to: '/collections/sets'},
+              {label: 'Cocktail & Party', to: '/collections/cocktail-party'},
+              {label: 'Partywear', to: '/collections/partywear'},
+              {label: 'Tops & Knitwear', to: '/collections/tops'},
+            ].map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="px-3.5 py-1.5 rounded-full bg-[#FAF8F5] border border-[#E7E0D6] hover:border-[#1C1917] text-[#1C1917] font-display text-[11px] uppercase tracking-wider no-underline transition-colors"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -1198,6 +1296,29 @@ export default function Homepage() {
                 </div>
               </div>
             )}
+          </div>
+          <div className="mt-8 pt-6 border-t border-[#E7E0D6] flex flex-wrap items-center gap-2.5">
+            <span className="font-display text-[10px] font-bold tracking-[0.22em] uppercase text-neutral-500 mr-1">
+              Shop by Occasion &amp; Length:
+            </span>
+            {[
+              {label: 'Wedding Guest Dresses', to: '/collections/wedding-guest'},
+              {label: 'Maxi Dresses', to: '/collections/maxi-dresses'},
+              {label: 'Midi Dresses', to: '/collections/midi-dresses'},
+              {label: 'Mini Dresses', to: '/collections/mini-dresses'},
+              {label: 'Two-Piece Sets', to: '/collections/sets'},
+              {label: 'Cocktail & Party', to: '/collections/cocktail-party'},
+              {label: 'Partywear', to: '/collections/partywear'},
+              {label: 'Tops & Knitwear', to: '/collections/tops'},
+            ].map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="px-3.5 py-1.5 rounded-full bg-[#FAF8F5] border border-[#E7E0D6] hover:border-[#1C1917] text-[#1C1917] font-display text-[11px] uppercase tracking-wider no-underline transition-colors"
+              >
+                {item.label}
+              </Link>
+            ))}
           </div>
         </div>
       </section>
@@ -1290,6 +1411,29 @@ export default function Homepage() {
                 hello@crushclothing.co
               </span>
             </div>
+          </div>
+          <div className="mt-8 pt-6 border-t border-[#E7E0D6] flex flex-wrap items-center gap-2.5">
+            <span className="font-display text-[10px] font-bold tracking-[0.22em] uppercase text-neutral-500 mr-1">
+              Shop by Occasion &amp; Length:
+            </span>
+            {[
+              {label: 'Wedding Guest Dresses', to: '/collections/wedding-guest'},
+              {label: 'Maxi Dresses', to: '/collections/maxi-dresses'},
+              {label: 'Midi Dresses', to: '/collections/midi-dresses'},
+              {label: 'Mini Dresses', to: '/collections/mini-dresses'},
+              {label: 'Two-Piece Sets', to: '/collections/sets'},
+              {label: 'Cocktail & Party', to: '/collections/cocktail-party'},
+              {label: 'Partywear', to: '/collections/partywear'},
+              {label: 'Tops & Knitwear', to: '/collections/tops'},
+            ].map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="px-3.5 py-1.5 rounded-full bg-[#FAF8F5] border border-[#E7E0D6] hover:border-[#1C1917] text-[#1C1917] font-display text-[11px] uppercase tracking-wider no-underline transition-colors"
+              >
+                {item.label}
+              </Link>
+            ))}
           </div>
         </div>
       </section>

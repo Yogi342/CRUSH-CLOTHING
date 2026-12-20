@@ -21,6 +21,10 @@ import {buildSeoMeta} from '~/lib/seo';
 const ITEMS_PER_PAGE = 24;
 
 const searchCopy = new Map([
+  ["wedding-guest", ["Wedding Guest Dresses | Mini, Midi & Maxi", "Shop wedding guest dresses in mini, midi and maxi lengths. Browse floral prints, satin styles and evening silhouettes for your next wedding."]],
+  ["cocktail-party", ["Women's Cocktail & Party Dresses", "Find cocktail and party dresses for dinners, celebrations and evenings out. Browse fitted, ruched and statement styles by size and colour."]],
+  ["tops", ["Women's Tops | Blouses, Tees & Knitwear", "Shop women's tops for work, weekends and evenings out. Browse blouses, tees and knitwear, then compare colours and sizes."]],
+  ["partywear", ["Women's Partywear | Evening & Occasion Outfits", "Shop women's partywear for nights out and special occasions. Browse dresses and statement looks, with sizes and colours shown on each product page."]],
   ['maxi-dresses', ["Women's Maxi Dresses", "Explore long dresses for holidays, weddings and evenings out. Compare necklines, colours and fits to find your maxi dress."]],
   ['mini-dresses', ["Women's Mini Dresses", "Shop short dresses for daytime plans, dinner dates and nights out. Browse mini dresses by colour and size."]],
   ['midi-dresses', ["Women's Midi Dresses", "Find a midi dress for work, weekends or a wedding. Explore below-the-knee styles and compare colours, sizes and silhouettes."]],
@@ -31,10 +35,98 @@ const searchCopy = new Map([
   ['beachwear', ["Women's Beachwear & Cover-Ups", "Pack for your next beach holiday with swimwear and cover-ups. Explore styles for pool days and seaside getaways."]],
 ]);
 
+const LANDING_GUIDES: Record<
+  string,
+  {
+    heading: string;
+    summary: string;
+    related: Array<{label: string; to: string}>;
+  }
+> = {
+  'wedding-guest': {
+    heading: 'Wedding Guest Dress Guide',
+    summary:
+      'Browse wedding guest dresses across mini, midi and maxi lengths, including satin slip silhouettes, floral prints, cowl necklines and tailored evening styles.',
+    related: [
+      {label: 'Maxi Dresses', to: '/collections/maxi-dresses'},
+      {label: 'Midi Dresses', to: '/collections/midi-dresses'},
+      {label: 'Cocktail & Party', to: '/collections/cocktail-party'},
+      {label: 'Partywear', to: '/collections/partywear'},
+    ],
+  },
+  'maxi-dresses': {
+    heading: 'Maxi Dress Fit & Occasion Guide',
+    summary:
+      'Compare floor-skimming maxi silhouettes for weddings, holidays and evening events, with fabric care and garment measurements listed on each product page.',
+    related: [
+      {label: 'Wedding Guest', to: '/collections/wedding-guest'},
+      {label: 'Midi Dresses', to: '/collections/midi-dresses'},
+      {label: 'All Dresses', to: '/collections/dresses'},
+      {label: 'Vacation & Resort', to: '/collections/vacation-resort'},
+    ],
+  },
+  sets: {
+    heading: 'Two-Piece Sets & Co-ords Guide',
+    summary:
+      'Shop matching two-piece outfits designed to wear together or mix as separates, from relaxed knit co-ords to tailored pant and skirt sets.',
+    related: [
+      {label: 'Tops & Knitwear', to: '/collections/tops'},
+      {label: 'Denim & Bottoms', to: '/collections/bottoms'},
+      {label: 'Work & Everyday', to: '/collections/work-casual'},
+      {label: 'All Dresses', to: '/collections/dresses'},
+    ],
+  },
+  partywear: {
+    heading: 'Partywear & Evening Guide',
+    summary:
+      'Explore sequin minis, satin evening silhouettes, velvet dresses and statement looks crafted for celebrations and nights out.',
+    related: [
+      {label: 'Cocktail & Party', to: '/collections/cocktail-party'},
+      {label: 'Wedding Guest', to: '/collections/wedding-guest'},
+      {label: 'Little Black Edit', to: '/collections/color-black'},
+      {label: 'Mini Dresses', to: '/collections/mini-dresses'},
+    ],
+  },
+  'cocktail-party': {
+    heading: 'Cocktail & Party Dress Guide',
+    summary:
+      'Discover fitted, ruched, sequin and velvet cocktail silhouettes with live color swatches and size options shown on every product page.',
+    related: [
+      {label: 'Partywear', to: '/collections/partywear'},
+      {label: 'Wedding Guest', to: '/collections/wedding-guest'},
+      {label: 'Mini Dresses', to: '/collections/mini-dresses'},
+      {label: 'Little Black Edit', to: '/collections/color-black'},
+    ],
+  },
+  dresses: {
+    heading: 'Dresses by Length & Occasion',
+    summary:
+      'Compare mini, midi and maxi silhouettes across everyday cotton, satin evening and occasion edits.',
+    related: [
+      {label: 'Maxi Dresses', to: '/collections/maxi-dresses'},
+      {label: 'Midi Dresses', to: '/collections/midi-dresses'},
+      {label: 'Mini Dresses', to: '/collections/mini-dresses'},
+      {label: 'Wedding Guest', to: '/collections/wedding-guest'},
+    ],
+  },
+  tops: {
+    heading: 'Tops, Blouses & Knitwear Guide',
+    summary:
+      'Pair tailored blouses, everyday tees and knit layers with denim, wide-leg trousers or matching co-ord separates.',
+    related: [
+      {label: 'Two-Piece Sets', to: '/collections/sets'},
+      {label: 'Denim & Bottoms', to: '/collections/bottoms'},
+      {label: 'Work & Everyday', to: '/collections/work-casual'},
+      {label: 'Best Sellers', to: '/collections/best-sellers'},
+    ],
+  },
+};
+
 export const meta: Route.MetaFunction = ({data}) => {
   const page = data?.page || 1;
-  const suffix = page > 1 ? ` - Page ${page}` : '';
-  const query = page > 1 ? `?page=${page}` : '';
+  const hasFacetParams = Boolean(data?.hasFacetParams);
+  const suffix = !hasFacetParams && page > 1 ? ` - Page ${page}` : '';
+  const query = !hasFacetParams && page > 1 ? `?page=${page}` : '';
   const copy = searchCopy.get(data?.handle || '');
   const title = copy?.[0] ?? data?.collection?.title ?? 'Collection';
   const description =
@@ -51,16 +143,26 @@ export const meta: Route.MetaFunction = ({data}) => {
     url: origin ? `${origin}/collections/${handle}${query}` : undefined,
     image: previewImage,
     type: 'website',
+    robots: hasFacetParams ? 'noindex, follow' : undefined,
   });
 };
 
 export async function loader({context, params, request}: Route.LoaderArgs) {
   const {handle} = params;
   const {storefront} = context;
-  const origin = new URL(request.url).origin;
+  const reqUrl = new URL(request.url);
+  const origin = reqUrl.origin;
 
   if (!handle) {
     throw redirect('/collections/all');
+  }
+
+  if (handle.toLowerCase() === 'two-piece-sets' || handle.toLowerCase() === 'two-piece') {
+    const pageParam = reqUrl.searchParams.get('page');
+    const target = pageParam && Number(pageParam) > 1
+      ? `/collections/sets?page=${encodeURIComponent(pageParam)}`
+      : '/collections/sets';
+    throw redirect(target, 301);
   }
 
   let collection: any = null;
@@ -102,12 +204,21 @@ export async function loader({context, params, request}: Route.LoaderArgs) {
     };
   }
 
-  const requestedPage = Number(new URL(request.url).searchParams.get('page'));
+  const requestedPage = Number(reqUrl.searchParams.get('page'));
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 1
     ? Math.min(requestedPage, Math.max(1, Math.ceil(shopifyProducts.length / ITEMS_PER_PAGE)))
     : 1;
+  const hasFacetParams = ['sort', 'size', 'color', 'length', 'price', 'inStock'].some(
+    (key) => Boolean(reqUrl.searchParams.get(key)),
+  );
+  const currencyCode =
+    shopifyProducts?.[0]?.priceRange?.minVariantPrice?.currencyCode ||
+    (storefront.i18n.country === 'GB' ? 'GBP' : storefront.i18n.country === 'CA' ? 'CAD' : 'USD');
+  const currencySymbol = currencyCode === 'GBP' ? '£' : currencyCode === 'CAD' ? 'CA$' : '$';
   return {
     page,
+    hasFacetParams,
+    currencySymbol,
     origin,
     collection,
     handle: curatedMeta?.handle || normalizedId || handle,
@@ -123,7 +234,7 @@ function formatHandle(handle: string) {
 }
 
 export default function CollectionHandle() {
-  const {origin, collection, handle, shopifyProducts} = useLoaderData<typeof loader>();
+  const {origin, collection, handle, shopifyProducts, currencySymbol} = useLoaderData<typeof loader>();
   const [searchParams, setSearchParams] = useSearchParams();
   const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -520,9 +631,9 @@ export default function CollectionHandle() {
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {[
-                    {id: 'under-35', label: 'Under $35'},
-                    {id: '35-55', label: '$35 – $55'},
-                    {id: '55-plus', label: '$55+'},
+                    {id: 'under-35', label: `Under ${currencySymbol}35`},
+                    {id: '35-55', label: `${currencySymbol}35 – ${currencySymbol}55`},
+                    {id: '55-plus', label: `${currencySymbol}55+`},
                   ].map((tier) => (
                     <button
                       key={tier.id}
@@ -696,6 +807,79 @@ export default function CollectionHandle() {
               onPageChange={handlePageChange}
             />
           </>
+        )}
+
+        {LANDING_GUIDES[handle] && currentPage === 1 && activeFilterCount === 0 && (
+          <section
+            aria-label={LANDING_GUIDES[handle].heading}
+            className="mt-14 sm:mt-20 pt-10 border-t border-[#E7E0D6]"
+          >
+            <div className="bg-white rounded-3xl border border-[#E7E0D6] p-6 sm:p-10 space-y-6">
+              <div className="space-y-2 max-w-3xl">
+                <span className="font-display text-[10px] font-bold tracking-[0.24em] uppercase text-[#78716C] block">
+                  Atelier Buying Guide
+                </span>
+                <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#1C1917] m-0">
+                  {LANDING_GUIDES[handle].heading}
+                </h2>
+                <p className="font-body text-sm sm:text-[15px] text-[#57534E] leading-relaxed m-0">
+                  {LANDING_GUIDES[handle].summary}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#EFE9DF] space-y-1.5">
+                  <span className="font-display text-[10px] font-bold tracking-[0.18em] uppercase text-[#78716C] block">
+                    Sizing &amp; Fit
+                  </span>
+                  <p className="font-body text-xs text-[#44403C] leading-relaxed m-0">
+                    {availableSizes.length > 0
+                      ? `Live styles in this collection include sizes ${availableSizes.join(', ')} (varies by garment). Use each product page's Size Advisor and garment dimensions table to compare measurements.`
+                      : 'Check each product page for live size availability, fabric composition, and garment dimensions.'}
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#EFE9DF] space-y-1.5">
+                  <span className="font-display text-[10px] font-bold tracking-[0.18em] uppercase text-[#78716C] block">
+                    US, UK &amp; CA Delivery
+                  </span>
+                  <p className="font-body text-xs text-[#44403C] leading-relaxed m-0">
+                    Shipping is calculated at checkout based on your delivery address and order weight, with 4–14 business day standard transit.{' '}
+                    <Link to="/policies/shipping-policy" className="text-[#1C1917] font-semibold underline">
+                      Shipping Policy
+                    </Link>
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#EFE9DF] space-y-1.5">
+                  <span className="font-display text-[10px] font-bold tracking-[0.18em] uppercase text-[#78716C] block">
+                    7-Day Returns
+                  </span>
+                  <p className="font-body text-xs text-[#44403C] leading-relaxed m-0">
+                    Eligible unworn pieces with original tags and garment packaging may be returned within 7 days of delivery for a refund in 5–7 business days (final sale exclusions apply).{' '}
+                    <Link to="/policies/refund-policy" className="text-[#1C1917] font-semibold underline">
+                      Return Policy
+                    </Link>
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#EFE9DF]">
+                <span className="font-display text-[10px] font-bold tracking-[0.18em] uppercase text-[#78716C] mr-1">
+                  Explore Related Edits:
+                </span>
+                {LANDING_GUIDES[handle].related.map((rel) => (
+                  <Link
+                    key={rel.to}
+                    to={rel.to}
+                    className="px-3.5 py-1.5 rounded-full bg-[#FAF8F5] border border-[#E7E0D6] hover:border-[#1C1917] text-[#1C1917] font-display text-[11px] uppercase tracking-wider no-underline transition-colors"
+                  >
+                    {rel.label} →
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </section>
         )}
       </main>
 

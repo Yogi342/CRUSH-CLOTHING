@@ -6,6 +6,7 @@ import {
   POLICY_CANONICAL_ORDER,
   resolveAtelierPolicy,
 } from '~/lib/policies';
+import {buildSeoMeta} from '~/lib/seo';
 
 type SelectedPolicies = keyof Pick<
   Shop,
@@ -14,25 +15,27 @@ type SelectedPolicies = keyof Pick<
 
 export const meta: Route.MetaFunction = ({data}) => {
   const title = data?.atelierPolicy?.title || data?.shopifyPolicy?.title || 'Policy';
-  return [
-    {title: `CRUSH CLOTHING | ${title}`},
-    {
-      name: 'description',
-      content:
-        data?.atelierPolicy?.subtitle ||
-        `${title} for CRUSH CLOTHING client orders, delivery, and protections.`,
-    },
-  ];
+  const slug = data?.atelierPolicy?.slug || data?.handle;
+  return buildSeoMeta({
+    title: `CRUSH CLOTHING | ${title}`,
+    description:
+      data?.atelierPolicy?.subtitle ||
+      `${title} for CRUSH CLOTHING client orders, delivery, and protections.`,
+    url: data?.origin && slug ? `${data.origin}/policies/${slug}` : undefined,
+  });
 };
 
-export async function loader({params, context}: Route.LoaderArgs) {
+export async function loader({params, context, request}: Route.LoaderArgs) {
   if (!params.handle) {
     throw new Response('No policy handle was provided', {status: 404});
   }
+  const origin = new URL(request.url).origin;
 
   const atelierPolicy = resolveAtelierPolicy(params.handle);
   if (atelierPolicy) {
     return {
+      origin,
+      handle: atelierPolicy.slug,
       atelierPolicy,
       shopifyPolicy: null,
     };
@@ -58,6 +61,8 @@ export async function loader({params, context}: Route.LoaderArgs) {
     const policy = data.shop?.[policyName];
     if (policy) {
       return {
+        origin,
+        handle: params.handle,
         atelierPolicy: null,
         shopifyPolicy: policy,
       };

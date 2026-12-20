@@ -3,12 +3,17 @@ import type {Route} from './+types/blogs._index';
 import {getPaginationVariables} from '@shopify/hydrogen';
 import {PaginatedResourceSection} from '~/components/PaginatedResourceSection';
 import type {BlogsQuery} from 'storefrontapi.generated';
+import {buildSeoMeta} from '~/lib/seo';
 
 type BlogNode = BlogsQuery['blogs']['nodes'][0];
 
-export const meta: Route.MetaFunction = () => {
-  return [{title: 'CRUSH CLOTHING | Journal & Stories'}];
-};
+export const meta: Route.MetaFunction = ({data}) =>
+  buildSeoMeta({
+    title: 'CRUSH CLOTHING | Journal & Stories',
+    description:
+      'Editorial stories, seasonal lookbooks, and wardrobe notes from CRUSH CLOTHING.',
+    url: data?.origin ? `${data.origin}/blogs` : undefined,
+  });
 
 export async function loader(args: Route.LoaderArgs) {
   // Start fetching non-critical data without blocking time to first byte
@@ -17,7 +22,7 @@ export async function loader(args: Route.LoaderArgs) {
   // Await the critical data required to render initial state of the page
   const criticalData = await loadCriticalData(args);
 
-  return {...deferredData, ...criticalData};
+  return {...deferredData, ...criticalData, origin: new URL(args.request.url).origin};
 }
 
 /**

@@ -2,18 +2,26 @@ import {Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/pages.$handle';
 import {ContactAtelierView} from '~/components/ContactAtelierView';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
+import {buildSeoMeta} from '~/lib/seo';
 
 export const meta: Route.MetaFunction = ({data}) => {
-  return [
-    {title: `CRUSH CLOTHING | ${data?.page?.title ?? 'Atelier'}`},
-    {
-      name: 'description',
-      content:
-        data?.isContactPage
-          ? 'Connect with the CRUSH CLOTHING Client Care desk for order tracking, sizing consultations, 7-day returns, and concierge assistance.'
-          : 'The House of CRUSH CLOTHING. Sculptural silhouettes, modern tailoring, and unapologetic presence designed for the contemporary woman.',
-    },
-  ];
+  const title = data?.page?.seo?.title?.trim() || `CRUSH CLOTHING | ${data?.page?.title ?? 'Atelier'}`;
+  const description =
+    data?.page?.seo?.description?.trim() ||
+    (data?.isContactPage
+      ? 'Connect with the CRUSH CLOTHING Client Care desk for order tracking, sizing consultations, 7-day returns, and concierge assistance.'
+      : 'The House of CRUSH CLOTHING. Sculptural silhouettes, modern tailoring, and unapologetic presence designed for the contemporary woman.');
+  const canonicalPath = data?.isContactPage
+    ? '/contact'
+    : data?.handle
+      ? `/pages/${data.handle}`
+      : undefined;
+
+  return buildSeoMeta({
+    title,
+    description,
+    url: data?.origin && canonicalPath ? `${data.origin}${canonicalPath}` : undefined,
+  });
 };
 
 export async function loader(args: Route.LoaderArgs) {
@@ -27,13 +35,17 @@ async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
     throw new Error('Missing page handle');
   }
 
+  const origin = new URL(request.url).origin;
   const normalizedHandle = params.handle.toLowerCase();
   if (normalizedHandle === 'contact' || normalizedHandle === 'contact-us') {
     return {
+      origin,
+      handle: params.handle,
       isContactPage: true,
       page: {
         title: 'Contact Us',
         body: '',
+        seo: null,
       },
     };
   }
@@ -55,6 +67,7 @@ async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
     if (params.handle === 'about') {
       page = {
         title: 'The House of CRUSH',
+        seo: null,
         body: `
           <div class="space-y-8 font-body text-base text-[var(--color-ink)]/80 leading-relaxed">
             <p class="font-display text-xl sm:text-2xl font-medium text-[var(--color-ink)] leading-snug">
@@ -87,6 +100,7 @@ async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
         .join(' ');
       page = {
         title: formattedTitle,
+        seo: null,
         body: `<p class="font-body text-base text-[var(--color-ink)]/80 leading-relaxed">Information regarding ${formattedTitle} at CRUSH CLOTHING. For bespoke inquiries or personal styling consultations, please connect with our client care team.</p>`,
       };
     }
@@ -97,7 +111,7 @@ async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
     });
   }
 
-  return {isContactPage: false, page};
+  return {origin, handle: params.handle, isContactPage: false, page};
 }
 
 function loadDeferredData({context: _context}: Route.LoaderArgs) {

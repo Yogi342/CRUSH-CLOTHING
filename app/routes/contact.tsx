@@ -3,17 +3,19 @@ import {
   ContactAtelierView,
   type ContactActionResult,
 } from '~/components/ContactAtelierView';
+import {buildSeoMeta} from '~/lib/seo';
 
-export const meta: Route.MetaFunction = () => {
-  return [
-    {title: 'CRUSH CLOTHING | Contact Us'},
-    {
-      name: 'description',
-      content:
-        'Connect with the CRUSH CLOTHING Client Care desk for order tracking, sizing consultations, 7-day returns, and concierge assistance.',
-    },
-  ];
-};
+export const meta: Route.MetaFunction = ({data}) =>
+  buildSeoMeta({
+    title: 'CRUSH CLOTHING | Contact Us',
+    description:
+      'Connect with the CRUSH CLOTHING Client Care desk for order tracking, sizing consultations, 7-day returns, and concierge assistance.',
+    url: data?.origin ? `${data.origin}/contact` : undefined,
+  });
+
+export async function loader({request}: Route.LoaderArgs) {
+  return {origin: new URL(request.url).origin};
+}
 
 export async function action({request}: Route.ActionArgs): Promise<ContactActionResult> {
   const formData = await request.formData();

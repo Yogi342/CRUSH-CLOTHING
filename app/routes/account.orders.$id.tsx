@@ -8,7 +8,10 @@ import type {
 import {CUSTOMER_ORDER_QUERY} from '~/graphql/customer-account/CustomerOrderQuery';
 
 export const meta: Route.MetaFunction = ({data}) => {
-  return [{title: `Order ${data?.order?.name || ''}`}];
+  return [
+    {title: `CRUSH CLOTHING | Order ${data?.order?.name || ''}`.trim()},
+    {name: 'robots', content: 'noindex, nofollow'},
+  ];
 };
 
 export function headers() {

@@ -5,23 +5,21 @@ import {
   POLICY_CANONICAL_ORDER,
   type AtelierPolicyDocument,
 } from '~/lib/policies';
+import {buildSeoMeta} from '~/lib/seo';
 
-export const meta: Route.MetaFunction = () => {
-  return [
-    {title: 'CRUSH CLOTHING | Store Policies & Legal'},
-    {
-      name: 'description',
-      content:
-        'Official CRUSH CLOTHING Refund & Return Policy, Shipping Policy, Terms & Conditions, and Privacy Policy.',
-    },
-  ];
-};
+export const meta: Route.MetaFunction = ({data}) =>
+  buildSeoMeta({
+    title: 'CRUSH CLOTHING | Store Policies & Legal',
+    description:
+      'Official CRUSH CLOTHING Refund & Return Policy, Shipping Policy, Terms & Conditions, and Privacy Policy.',
+    url: data?.origin ? `${data.origin}/policies` : undefined,
+  });
 
-export async function loader() {
+export async function loader({request}: Route.LoaderArgs) {
   const documents: AtelierPolicyDocument[] = POLICY_CANONICAL_ORDER.map(
     (slug) => ATELIER_POLICIES[slug],
   );
-  return {documents};
+  return {documents, origin: new URL(request.url).origin};
 }
 
 export default function Policies() {

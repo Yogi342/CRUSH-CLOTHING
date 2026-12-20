@@ -18,7 +18,10 @@ export type ActionResponse = {
 };
 
 export const meta: Route.MetaFunction = () => {
-  return [{title: 'Profile'}];
+  return [
+    {title: 'CRUSH CLOTHING | Profile'},
+    {name: 'robots', content: 'noindex, nofollow'},
+  ];
 };
 
 export function headers() {

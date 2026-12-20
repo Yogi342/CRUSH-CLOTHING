@@ -4,10 +4,14 @@ import type {CartQueryDataReturn} from '@shopify/hydrogen';
 import {CartForm} from '@shopify/hydrogen';
 import {CartMain} from '~/components/CartMain';
 import {validateSameOrigin, safeRedirect} from '~/lib/security.server';
+import {buildSeoMeta} from '~/lib/seo';
 
-export const meta: Route.MetaFunction = () => {
-  return [{title: 'CRUSH CLOTHING | Shopping Bag'}];
-};
+export const meta: Route.MetaFunction = () =>
+  buildSeoMeta({
+    title: 'CRUSH CLOTHING | Shopping Bag',
+    description: 'Review your CRUSH CLOTHING shopping bag before checkout.',
+    noIndex: true,
+  });
 
 export const headers: HeadersFunction = ({actionHeaders}) => actionHeaders;
 

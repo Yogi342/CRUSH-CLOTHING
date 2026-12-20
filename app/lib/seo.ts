@@ -8,6 +8,7 @@ export interface SeoMetaOptions {
   priceCurrency?: string | null;
   availability?: 'instock' | 'oos' | null;
   noIndex?: boolean;
+  robots?: string;
 }
 
 export function buildSeoMeta({
@@ -20,16 +21,20 @@ export function buildSeoMeta({
   priceCurrency,
   availability,
   noIndex = false,
+  robots,
 }: SeoMetaOptions) {
   const cleanDescription = (description || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+  const robotsContent =
+    robots ||
+    (noIndex
+      ? 'noindex, nofollow'
+      : 'index, follow, max-image-preview:large, max-snippet:-1');
   const tags: Array<Record<string, string>> = [
     {title},
     {name: 'description', content: cleanDescription},
     {
       name: 'robots',
-      content: noIndex
-        ? 'noindex, nofollow'
-        : 'index, follow, max-image-preview:large, max-snippet:-1',
+      content: robotsContent,
     },
     {property: 'og:site_name', content: 'CRUSH CLOTHING'},
     {property: 'og:locale', content: 'en_US'},

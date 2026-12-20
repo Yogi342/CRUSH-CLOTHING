@@ -2,10 +2,23 @@ import {useLoaderData} from 'react-router';
 import type {Route} from './+types/blogs.$blogHandle.$articleHandle';
 import {Image} from '@shopify/hydrogen';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
+import {buildSeoMeta} from '~/lib/seo';
 
-export const meta: Route.MetaFunction = ({data}) => {
-  return [{title: `CRUSH CLOTHING | ${data?.article.title ?? 'Article'}`}];
-};
+export const meta: Route.MetaFunction = ({data}) =>
+  buildSeoMeta({
+    title:
+      data?.article?.seo?.title?.trim() ||
+      `CRUSH CLOTHING | ${data?.article.title ?? 'Article'}`,
+    description:
+      data?.article?.seo?.description?.trim() ||
+      `${data?.article?.title ?? 'Article'} — Editorial story from CRUSH CLOTHING.`,
+    url:
+      data?.origin && data?.blogHandle && data?.article?.handle
+        ? `${data.origin}/blogs/${data.blogHandle}/${data.article.handle}`
+        : undefined,
+    image: data?.article?.image?.url || null,
+    type: 'article',
+  });
 
 export async function loader(args: Route.LoaderArgs) {
   // Start fetching non-critical data without blocking time to first byte
@@ -14,7 +27,12 @@ export async function loader(args: Route.LoaderArgs) {
   // Await the critical data required to render initial state of the page
   const criticalData = await loadCriticalData(args);
 
-  return {...deferredData, ...criticalData};
+  return {
+    ...deferredData,
+    ...criticalData,
+    origin: new URL(args.request.url).origin,
+    blogHandle: args.params.blogHandle,
+  };
 }
 
 /**

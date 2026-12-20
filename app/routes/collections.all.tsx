@@ -12,26 +12,48 @@ const ITEMS_PER_PAGE = 24;
 
 export const meta: Route.MetaFunction = ({data}) => {
   const page = data?.page || 1;
-  const suffix = page > 1 ? ` - Page ${page}` : '';
-  const query = page > 1 ? `?page=${page}` : '';
+  const hasFacetParams = Boolean(data?.hasFacetParams);
+  const suffix = !hasFacetParams && page > 1 ? ` - Page ${page}` : '';
+  const query = !hasFacetParams && page > 1 ? `?page=${page}` : '';
   return buildSeoMeta({
     title: `Shop All Women's Clothing${suffix} | CRUSH CLOTHING`,
     description: "Browse women's dresses, matching sets, tops, jeans and beachwear. Filter by category or price to find your next outfit.",
     url: data?.origin ? `${data.origin}/collections/all${query}` : undefined,
+    robots: hasFacetParams ? 'noindex, follow' : undefined,
   });
 };
 
 export async function loader({context, request}: Route.LoaderArgs) {
   const shopifyProducts = await fetchAllCatalogProducts(context.storefront);
-  const requestedPage = Number(new URL(request.url).searchParams.get('page'));
+  const reqUrl = new URL(request.url);
+  const requestedPage = Number(reqUrl.searchParams.get('page'));
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 1
     ? Math.min(requestedPage, Math.max(1, Math.ceil(shopifyProducts.length / ITEMS_PER_PAGE)))
     : 1;
-  return {shopifyProducts, page, origin: new URL(request.url).origin};
+  const hasFacetParams = ['sort', 'category', 'price'].some((key) => {
+    const val = reqUrl.searchParams.get(key);
+    return Boolean(val && val !== 'all' && val !== 'featured');
+  });
+  const currencyCode =
+    shopifyProducts?.[0]?.priceRange?.minVariantPrice?.currencyCode ||
+    (context.storefront.i18n.country === 'GB'
+      ? 'GBP'
+      : context.storefront.i18n.country === 'CA'
+        ? 'CAD'
+        : 'USD');
+  const currencySymbol =
+    currencyCode === 'GBP' ? '£' : currencyCode === 'CAD' ? 'CA$' : '$';
+  return {
+    shopifyProducts,
+    page,
+    hasFacetParams,
+    currencySymbol,
+    origin: reqUrl.origin,
+  };
 }
 
 export default function CollectionAll() {
-  const {shopifyProducts} = useLoaderData<typeof loader>();
+  const {shopifyProducts, currencySymbol} = useLoaderData<typeof loader>();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const sort = searchParams.get('sort') || 'featured';
@@ -217,9 +239,9 @@ export default function CollectionAll() {
               </span>
               {[
                 {id: 'all', label: 'All'},
-                {id: 'under-40', label: 'Under $40'},
-                {id: '40-65', label: '$40 – $65'},
-                {id: 'over-65', label: 'Over $65'},
+                {id: 'under-40', label: `Under ${currencySymbol}40`},
+                {id: '40-65', label: `${currencySymbol}40 – ${currencySymbol}65`},
+                {id: 'over-65', label: `Over ${currencySymbol}65`},
               ].map((tier) => (
                 <button
                   key={tier.id}

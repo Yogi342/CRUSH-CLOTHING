@@ -324,7 +324,13 @@ export function normalizeCategoryHandle(
     return 'partywear';
   }
   if (raw === 'dress' || raw === 'dresses') return 'dresses';
-  if (raw === 'set' || raw === 'sets' || raw === 'cordsets' || raw === 'two-piece') {
+  if (
+    raw === 'set' ||
+    raw === 'sets' ||
+    raw === 'cordsets' ||
+    raw === 'two-piece' ||
+    raw === 'two-piece-sets'
+  ) {
     return 'sets';
   }
   if (raw === 'top' || raw === 'tops') return 'tops';

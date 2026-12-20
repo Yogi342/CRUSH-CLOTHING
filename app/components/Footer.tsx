@@ -228,10 +228,13 @@ export function Footer({
               {[
                 {label: 'New Arrivals · SS 2026', url: '/collections/all'},
                 {label: 'Dresses & Gowns', url: '/collections/dresses'},
-                {label: 'Sets & Co-ords', url: '/collections/sets'},
+                {label: 'Wedding Guest Dresses', url: '/collections/wedding-guest'},
+                {label: 'Maxi Dresses', url: '/collections/maxi-dresses'},
+                {label: 'Two-Piece Sets & Co-ords', url: '/collections/sets'},
                 {label: 'Tops & Shirting', url: '/collections/tops'},
                 {label: 'Denim & Bottoms', url: '/collections/bottoms'},
-                {label: 'Party Wear', url: '/collections/partywear'},
+                {label: 'Partywear', url: '/collections/partywear'},
+                {label: 'Cocktail & Party', url: '/collections/cocktail-party'},
                 {
                   label: 'Interactive Size Advisor',
                   url: header?.featuredProducts?.nodes?.[0]?.handle

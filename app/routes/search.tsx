@@ -16,10 +16,14 @@ import type {
   RegularSearchQuery,
   PredictiveSearchQuery,
 } from 'storefrontapi.generated';
+import {buildSeoMeta} from '~/lib/seo';
 
-export const meta: Route.MetaFunction = () => {
-  return [{title: 'CRUSH CLOTHING | Search'}];
-};
+export const meta: Route.MetaFunction = () =>
+  buildSeoMeta({
+    title: 'CRUSH CLOTHING | Search',
+    description: 'Search CRUSH CLOTHING dresses, two-piece sets, tops, denim and evening wear.',
+    noIndex: true,
+  });
 
 export async function loader({request, context}: Route.LoaderArgs) {
   const url = new URL(request.url);

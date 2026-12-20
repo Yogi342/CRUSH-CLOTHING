@@ -65,7 +65,10 @@ const NO_STORE_HEADERS = {
 };
 
 export const meta: Route.MetaFunction = () => {
-  return [{title: 'CRUSH CLOTHING | Client Account'}];
+  return [
+    {title: 'CRUSH CLOTHING | Client Account'},
+    {name: 'robots', content: 'noindex, nofollow'},
+  ];
 };
 
 export function headers() {
