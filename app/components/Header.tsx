@@ -168,7 +168,7 @@ export function Header({
           {/* Centered Calm Luxury Banner */}
           <div className="flex-1 text-center font-display text-[9px] sm:text-[11px] tracking-[0.12em] sm:tracking-[0.2em] uppercase text-[#EFEAE2] leading-snug">
             <span>SHIPPING CALCULATED AT CHECKOUT</span>
-            <span className="mx-2 sm:mx-3 text-neutral-500">Â·</span>
+            <span className="mx-2 sm:mx-3 text-neutral-500">·</span>
             <span>7-DAY ATELIER RETURNS</span>
           </div>
 
@@ -179,7 +179,7 @@ export function Header({
             aria-label="Dismiss announcement"
             className="text-[#B8AFA3] hover:text-white transition-opacity text-xs pl-2 pr-1 cursor-pointer shrink-0 bg-transparent border-0"
           >
-            âœ•
+            ✕
           </button>
         </div>
       )}
@@ -213,7 +213,7 @@ export function Header({
             to="/"
             end
             className="group inline-flex items-center justify-center no-underline text-[#1C1917] focus-visible:outline-2 focus-visible:outline-[#1C1917] transition-transform active:scale-95"
-            aria-label="CRUSH CLOTHING â€” Atelier Home"
+            aria-label="CRUSH CLOTHING — Atelier Home"
           >
             <img
               src="/images/crush-logo.png"
@@ -328,7 +328,7 @@ export function Header({
                 >
                   <span>{item.title}</span>
                   {item.hasMega && (
-                    <span className="text-[8px] opacity-40 group-hover:opacity-100 transition-opacity">â–¾</span>
+                    <span className="text-[8px] opacity-40 group-hover:opacity-100 transition-opacity">▾</span>
                   )}
                 </NavLink>
               </div>
@@ -360,7 +360,7 @@ export function Header({
                     className="text-neutral-900 hover:text-black font-semibold flex items-center justify-between no-underline transition-transform hover:translate-x-1"
                   >
                     <span>All Dresses ({liveCategoryCounts.dresses})</span>
-                    <span className="text-[10px] text-neutral-400">â†’</span>
+                    <span className="text-[10px] text-neutral-400">→</span>
                   </Link>
                 </li>
                 {[
@@ -376,7 +376,7 @@ export function Header({
                       className="text-neutral-600 hover:text-black no-underline transition-transform hover:translate-x-1 flex items-center justify-between"
                     >
                       <span>{lenLink.label}</span>
-                      <span className="text-[10px] text-neutral-400">â†’</span>
+                      <span className="text-[10px] text-neutral-400">→</span>
                     </Link>
                   </li>
                 ))}
@@ -417,7 +417,7 @@ export function Header({
                   onClick={() => setActiveMegaMenu(null)}
                   className="crush-btn crush-btn-primary !py-2.5 !px-5 !text-[11px]"
                 >
-                  <span>Interactive Size Advisor â†’</span>
+                  <span>Interactive Size Advisor →</span>
                 </Link>
               </div>
             </div>
@@ -460,7 +460,7 @@ export function Header({
                   onClick={() => setActiveMegaMenu(null)}
                   className="inline-block font-display text-[10px] font-bold tracking-widest uppercase text-neutral-900 underline underline-offset-4 pt-1"
                 >
-                  View Details â†’
+                  View Details →
                 </Link>
               </div>
             </div>
@@ -488,7 +488,7 @@ export function Header({
                     className="text-neutral-900 hover:text-black font-semibold flex items-center justify-between no-underline transition-transform hover:translate-x-1"
                   >
                     <span>All Sets & Co-ords ({liveCategoryCounts.sets})</span>
-                    <span className="text-[10px] text-neutral-400">â†’</span>
+                    <span className="text-[10px] text-neutral-400">→</span>
                   </Link>
                 </li>
                 <li>
@@ -526,7 +526,7 @@ export function Header({
                   onClick={() => setActiveMegaMenu(null)}
                   className="crush-btn crush-btn-primary !py-2.5 !px-5 !text-[11px]"
                 >
-                  <span>Explore Sets Capsule â†’</span>
+                  <span>Explore Sets Capsule →</span>
                 </Link>
               </div>
             </div>
@@ -569,7 +569,7 @@ export function Header({
                   onClick={() => setActiveMegaMenu(null)}
                   className="inline-block font-display text-[10px] font-bold tracking-widest uppercase text-neutral-900 underline underline-offset-4 pt-1"
                 >
-                  {setsSpotlight ? 'View Piece â†’' : 'View Category â†’'}
+                  {setsSpotlight ? 'View Piece →' : 'View Category →'}
                 </Link>
               </div>
             </div>
@@ -597,7 +597,7 @@ export function Header({
                     className="text-neutral-900 hover:text-black font-semibold flex items-center justify-between no-underline transition-transform hover:translate-x-1"
                   >
                     <span>All Collections ({liveProducts.length})</span>
-                    <span className="text-[10px] text-neutral-400">â†’</span>
+                    <span className="text-[10px] text-neutral-400">→</span>
                   </Link>
                 </li>
                 {[
@@ -648,7 +648,7 @@ export function Header({
                         className="text-neutral-700 hover:text-black font-medium flex items-center justify-between no-underline transition-transform hover:translate-x-1"
                       >
                         <span>{occ.label}</span>
-                        <span className="text-[10px] text-neutral-400">â†’</span>
+                        <span className="text-[10px] text-neutral-400">→</span>
                       </Link>
                     </li>
                   ))}
@@ -688,7 +688,7 @@ export function Header({
                   onClick={() => setActiveMegaMenu(null)}
                   className="font-display text-[11px] font-semibold uppercase tracking-wider text-neutral-900 hover:underline no-underline"
                 >
-                  Digital Gift Cards â†’
+                  Digital Gift Cards →
                 </Link>
                 <Link
                   to={fitAdvisorHref}
@@ -721,7 +721,7 @@ export function Header({
                 <p className="font-body text-xs text-neutral-600 m-0">
                   {resolveProductCategory(flagshipProduct)?.title ||
                     flagshipProduct?.productType ||
-                    'Contemporary Womenâ€™s Wear'}
+                    'Contemporary Women’s Wear'}
                 </p>
                 <Link
                   to={
@@ -735,11 +735,11 @@ export function Header({
                   <span>Discover Piece</span>
                   {flagshipProduct?.priceRange?.minVariantPrice && (
                     <>
-                      <span>â€¢</span>
+                      <span>•</span>
                       <Money data={flagshipProduct.priceRange.minVariantPrice} />
                     </>
                   )}
-                  <span>â†’</span>
+                  <span>→</span>
                 </Link>
               </div>
             </div>
@@ -780,14 +780,14 @@ export function Header({
                 className="block p-3.5 bg-neutral-50 rounded-lg border border-neutral-200 hover:border-black no-underline text-neutral-900 transition-colors shadow-xs"
               >
                 <span className="font-bold block">Shipping Rates</span>
-                <span className="text-[10px] text-neutral-500 normal-case font-body">All orders Â· 24h atelier dispatch</span>
+                <span className="text-[10px] text-neutral-500 normal-case font-body">All orders · 24h atelier dispatch</span>
               </Link>
               <Link
                 to="/contact"
                 onClick={() => setActiveMegaMenu(null)}
                 className="block p-3.5 bg-neutral-900 rounded-lg border border-neutral-900 hover:bg-black no-underline text-white transition-colors shadow-xs"
               >
-                <span className="font-bold block">Contact Us Â· Concierge</span>
+                <span className="font-bold block">Contact Us · Concierge</span>
                 <span className="text-[10px] text-neutral-300 normal-case font-body">Orders, sizing &amp; 7-day returns</span>
               </Link>
             </div>
@@ -904,7 +904,7 @@ export function HeaderMenu({
             Live Atelier Drop
           </span>
           <span className="text-xs text-neutral-400 group-hover:text-white transition-colors">
-            Explore â†’
+            Explore →
           </span>
         </div>
         <div className="flex items-center justify-between gap-3">
@@ -960,7 +960,7 @@ export function HeaderMenu({
           >
             <span>{item.title}</span>
             <span className="text-[11px] font-body normal-case text-neutral-500 group-hover:text-neutral-900 transition-colors">
-              {item.tag} â†’
+              {item.tag} →
             </span>
           </NavLink>
         ))}
@@ -975,7 +975,7 @@ export function HeaderMenu({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <span className="w-7 h-7 rounded-full bg-emerald-800 text-white flex items-center justify-center text-xs font-bold shrink-0">
-              âœ¦
+              ✦
             </span>
             <div>
               <span className="font-display text-xs font-bold uppercase tracking-wider text-emerald-950 block">
@@ -987,7 +987,7 @@ export function HeaderMenu({
             </div>
           </div>
           <span className="font-display text-[10px] font-bold uppercase tracking-wider text-emerald-900 bg-white px-2.5 py-1 rounded-full border border-emerald-200 shrink-0">
-            Start â†’
+            Start →
           </span>
         </div>
       </Link>
@@ -1016,17 +1016,17 @@ export function HeaderMenu({
             <span style={{color: '#ffffff', fontWeight: 600}}>VIP Client Account</span>
           </div>
           {isLoggedIn ? (
-            <Suspense fallback={<span className="text-[10px] font-semibold" style={{color: '#e5e7eb'}}>Portal â†’</span>}>
+            <Suspense fallback={<span className="text-[10px] font-semibold" style={{color: '#e5e7eb'}}>Portal →</span>}>
               <Await resolve={isLoggedIn}>
                 {(loggedIn) => (
                   <span className="text-[10px] font-semibold" style={{color: loggedIn ? '#34d399' : '#e5e7eb'}}>
-                    {loggedIn ? `â— ${customerName || 'Account'} â†’` : 'Sign In â†’'}
+                    {loggedIn ? `● ${customerName || 'Account'} →` : 'Sign In →'}
                   </span>
                 )}
               </Await>
             </Suspense>
           ) : (
-            <span className="text-[10px] font-semibold" style={{color: '#e5e7eb'}}>Sign In â†’</span>
+            <span className="text-[10px] font-semibold" style={{color: '#e5e7eb'}}>Sign In →</span>
           )}
         </NavLink>
       </div>
@@ -1051,7 +1051,7 @@ export function HeaderMenu({
             className="p-2.5 rounded-lg bg-neutral-50 hover:bg-neutral-100 text-neutral-700 no-underline transition-colors block"
           >
             <span className="font-semibold block">7-Day Returns</span>
-            <span className="text-[9px] font-body normal-case text-neutral-400">5â€“7 day refund window</span>
+            <span className="text-[9px] font-body normal-case text-neutral-400">5–7 day refund window</span>
           </Link>
           <Link
             to="/contact"
@@ -1062,7 +1062,7 @@ export function HeaderMenu({
               <span className="font-semibold block">Contact Us</span>
               <span className="text-[9px] font-body normal-case text-neutral-300">Client Care &amp; Order Support</span>
             </span>
-            <span>â†’</span>
+            <span>→</span>
           </Link>
         </div>
       </div>

@@ -411,7 +411,7 @@ export function Footer({
         {/* 5. Bottom Copyright & Compliance */}
         <div className="border-t border-[var(--color-ivory)]/10 mt-6 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
           <p className="font-body text-xs text-[var(--color-ivory)]/50 m-0">
-            © {new Date().getFullYear()} CRUSH CLOTHING LLC. All rights reserved. Registered US Trademark.
+            © {new Date().getFullYear()} CRUSH CLOTHING LLC. All rights reserved.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-6">
             <NavLink

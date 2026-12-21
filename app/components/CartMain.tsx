@@ -77,6 +77,14 @@ export function CartMain({layout, cart: originalCart}: CartMainProps) {
                 : ''
             }
           >
+            {Array.isArray((cart as any)?.errors) && (cart as any).errors.length > 0 && (
+              <div
+                role="alert"
+                className="mb-3 p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 font-body text-xs"
+              >
+                {(cart as any).errors[0]?.message || 'Unable to update your bag. Please try again.'}
+              </div>
+            )}
             <ShippingNotice />
             <p id="cart-lines" className="sr-only">
               Line items
@@ -132,6 +140,22 @@ function CartEmpty({
       >
         Shop New Arrivals →
       </Link>
+      <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+        {[
+          {label: 'Dresses', to: '/collections/dresses'},
+          {label: 'Sets & Co-ords', to: '/collections/sets'},
+          {label: 'Best Sellers', to: '/collections/best-sellers'},
+        ].map((item) => (
+          <Link
+            key={item.to}
+            to={item.to}
+            onClick={close}
+            className="px-3 py-1 rounded-full border border-[#E7E0D6] bg-[#FAF8F5] text-[10px] font-display uppercase tracking-wider text-[#1C1917] no-underline hover:border-[#1C1917]"
+          >
+            {item.label}
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }

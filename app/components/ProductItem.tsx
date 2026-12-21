@@ -6,6 +6,7 @@ import type {StorefrontCatalogProduct} from '~/lib/catalog.server';
 import {useVariantUrl} from '~/lib/variants';
 import {optimizeImageUrl, resolveColorHex, resolveProductCategory} from '~/lib/catalog';
 import {useAside} from '~/components/Aside';
+import {trackGA4} from '~/lib/ga4';
 
 export function ProductItem({
   product,
@@ -103,6 +104,20 @@ export function ProductItem({
         <Link
           prefetch="intent"
           to={productUrl}
+          onClick={() => {
+            if (price?.amount) {
+              trackGA4('select_item', price.currencyCode || 'USD', [
+                {
+                  item_id: String(product.id).split('/').pop() || product.handle,
+                  item_name: product.title,
+                  item_brand: 'CRUSH CLOTHING',
+                  item_category: categoryLabel,
+                  price: Number(price.amount) || 0,
+                  quantity: 1,
+                },
+              ]);
+            }
+          }}
           aria-label={`${product.title} - View piece details`}
           className="block w-full h-full focus-visible:outline-2 focus-visible:outline-[#1C1917]"
         >

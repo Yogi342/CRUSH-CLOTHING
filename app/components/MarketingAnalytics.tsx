@@ -1,6 +1,6 @@
 import {useAnalytics} from '@shopify/hydrogen';
 import {useEffect, useRef} from 'react';
-import {makeGA4Item, trackGA4, type GA4Item} from '~/lib/ga4';
+import {makeGA4Item, trackGA4, trackGA4PageView, type GA4Item} from '~/lib/ga4';
 import {normalizeTikTokContentId, trackTikTokAddToCart} from '~/lib/tiktok';
 
 type CartIdentity = {id: string; updatedAt: string};
@@ -24,6 +24,25 @@ export function MarketingAnalytics({initialCart}: Props) {
     const initial = Promise.resolve(initialCartRef.current).then((cart) => {
       if (cart) baseline = {id: cart.id, updatedAt: cart.updatedAt};
     }).catch(() => {});
+
+    subscribe('page_viewed', ({url}) => {
+      if (!active) return;
+      trackGA4PageView(url);
+    });
+
+    subscribe('cart_viewed', ({cart, shop}) => {
+      if (!active || !cart?.lines?.nodes?.length) return;
+      const items = cart.lines.nodes
+        .map((line) => makeGA4Item(line))
+        .filter((item): item is GA4Item => item !== null);
+      if (items.length) {
+        trackGA4(
+          'view_cart',
+          cart?.cost?.subtotalAmount?.currencyCode || shop?.currency,
+          items,
+        );
+      }
+    });
 
     subscribe('product_viewed', ({products, shop}) => {
       if (!active) return;

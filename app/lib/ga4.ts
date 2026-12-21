@@ -54,8 +54,31 @@ function isGtmActive(): boolean {
   return Boolean(win.google_tag_manager);
 }
 
+export function trackGA4PageView(url?: string, title?: string): boolean {
+  if (typeof window === 'undefined') return false;
+  const pageLocation = url || window.location.href;
+  const pageTitle = title || document.title;
+  const win = window as Window & {
+    dataLayer?: Array<Record<string, unknown>>;
+    gtag?: (...args: unknown[]) => void;
+  };
+  win.dataLayer = win.dataLayer || [];
+  win.dataLayer.push({
+    event: 'page_view',
+    page_location: pageLocation,
+    page_title: pageTitle,
+  });
+  if (isGtmActive() || typeof win.gtag !== 'function') return true;
+  win.gtag('event', 'page_view', {
+    page_location: pageLocation,
+    page_title: pageTitle,
+    transport_type: 'beacon',
+  });
+  return true;
+}
+
 export function trackGA4(
-  event: 'view_item' | 'add_to_cart' | 'remove_from_cart' | 'view_cart' | 'begin_checkout',
+  event: 'view_item' | 'select_item' | 'add_to_cart' | 'remove_from_cart' | 'view_cart' | 'begin_checkout',
   currency: string | undefined,
   items: GA4Item[],
 ): boolean {
@@ -66,7 +89,7 @@ export function trackGA4(
   if (isGtmActive()) return true;
   const gtag = (window as Window & {gtag?: (...args: unknown[]) => void}).gtag;
   if (typeof gtag !== 'function') return false;
-  gtag('event', event, {currency, value, items});
+  gtag('event', event, {currency, value, items, transport_type: 'beacon'});
   return true;
 }
 
@@ -88,6 +111,6 @@ export function trackGA4Purchase(params: {
   if (isGtmActive()) return true;
   const gtag = (window as Window & {gtag?: (...args: unknown[]) => void}).gtag;
   if (typeof gtag !== 'function') return false;
-  gtag('event', 'purchase', payload);
+  gtag('event', 'purchase', {...payload, transport_type: 'beacon'});
   return true;
 }

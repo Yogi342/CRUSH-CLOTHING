@@ -14,6 +14,7 @@ import {ProductReviewsSection} from '~/components/ProductReviewsSection';
 import {SizeAdvisorModal} from '~/components/SizeAdvisorModal';
 import {
   matchesCategory,
+  optimizeImageUrl,
   orderGalleryByColor,
   resolveColorHex,
   resolveColorImageUrl,
@@ -326,7 +327,7 @@ function getSummaryExcerpt(description?: string | null): string {
 export default function ProductPage() {
   const {origin, country, product, related, isLoggedIn, wishlistUserKey} = useLoaderData<typeof loader>();
   const navigate = useNavigate();
-  const {open} = useAside();
+  const {open, type: asideType} = useAside();
   const [searchParams, setSearchParams] = useSearchParams();
 
   // All product variants and options from Shopify
@@ -403,7 +404,13 @@ export default function ProductPage() {
   const [isStickyVisible, setIsStickyVisible] = useState(false);
   const [isZoomModalOpen, setIsZoomModalOpen] = useState(false);
   const [isWishlisted, setIsWishlisted] = useState(false);
+  const [measureUnit, setMeasureUnit] = useState<'in' | 'cm'>('in');
+  const [reviewSummary, setReviewSummary] = useState<{avgRating: string | null; count: number}>({
+    avgRating: null,
+    count: 0,
+  });
   const mainCtaRef = useRef<HTMLDivElement>(null);
+  const sizeSelectorRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!product?.handle || !isLoggedIn || !wishlistUserKey) {
@@ -467,11 +474,9 @@ export default function ProductPage() {
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        setIsStickyVisible(
-          !entry.isIntersecting && entry.boundingClientRect.top < 0,
-        );
+        setIsStickyVisible(!entry.isIntersecting);
       },
-      {threshold: 0, rootMargin: '-60px 0px 0px 0px'},
+      {threshold: 0},
     );
 
     observer.observe(el);
@@ -659,7 +664,7 @@ export default function ProductPage() {
   );
 
   return (
-    <div className="crush-pdp bg-white text-neutral-900 min-h-screen py-6 sm:py-10">
+    <div className="crush-pdp bg-white text-neutral-900 min-h-screen py-3 sm:py-10">
       {/* Structured Data for SEO: ProductGroup / Product Variants + BreadcrumbList */}
       <script
         type="application/ld+json"
@@ -698,7 +703,7 @@ export default function ProductPage() {
         {/* Editorial Breadcrumb Navigation */}
         <nav
           aria-label="Breadcrumb"
-          className="mb-8 font-display text-[11px] tracking-[0.2em] uppercase text-neutral-400 flex flex-wrap items-center gap-2 border-b border-neutral-100 pb-3"
+          className="mb-3 sm:mb-8 font-display text-[10px] sm:text-[11px] tracking-[0.18em] uppercase text-neutral-400 flex flex-wrap items-center gap-2 border-b border-neutral-100 pb-2 sm:pb-3"
         >
           <Link to="/" className="hover:text-black no-underline transition-colors">
             Atelier Home
@@ -720,14 +725,14 @@ export default function ProductPage() {
             TOP SECTION: BALANCED 2-COLUMN HERO & PURCHASING CONSOLE
             Height is balanced between left and right columns!
            ======================================================== */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 xl:gap-16 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-8 lg:gap-12 xl:gap-16 items-start">
           
           {/* ========================================================
               LEFT COLUMN: CURATED EDITORIAL GALLERY & DETAIL GRID
              ======================================================== */}
-          <div className="lg:col-span-7 space-y-4">
+          <div className="lg:col-span-7 space-y-2.5 sm:space-y-4">
             {/* Main Stage Viewport with Next/Prev Arrows */}
-            <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl bg-neutral-100 border border-neutral-100 shadow-sm group select-none touch-pan-y" onTouchStart={handleGalleryTouchStart} onTouchMove={handleGalleryTouchMove} onTouchEnd={handleGalleryTouchEnd}>
+            <div className="relative aspect-[4/5] max-h-[52vh] sm:max-h-[60vh] lg:aspect-[3/4] lg:max-h-none w-full overflow-hidden rounded-2xl bg-neutral-100 border border-neutral-100 shadow-sm group select-none touch-pan-y" onTouchStart={handleGalleryTouchStart} onTouchMove={handleGalleryTouchMove} onTouchEnd={handleGalleryTouchEnd}>
               {images[activeImageIndex] ? (
                 <button
                   type="button"
@@ -736,10 +741,11 @@ export default function ProductPage() {
                   aria-label="Zoom product image"
                 >
                   <img
-                    src={images[activeImageIndex].url}
+                    src={optimizeImageUrl(images[activeImageIndex].url, 720)}
                     alt={images[activeImageIndex].altText || product.title}
                     className="w-full h-full object-cover object-top transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
                     loading="eager"
+                    fetchPriority="high"
                   />
                 </button>
               ) : (
@@ -826,9 +832,9 @@ export default function ProductPage() {
               </div>
             )}
 
-            {/* Editorial Thumbnail Strip */}
+            {/* Editorial Thumbnail Strip (Desktop) */}
             {images.length > 1 && (
-              <div className="space-y-1.5">
+              <div className="hidden lg:block space-y-1.5">
                 <div className="flex items-center justify-between text-[10px] font-display uppercase tracking-widest text-neutral-400 px-1">
                   <span>Atelier Angles ({images.length} High-Res Perspectives)</span>
                   <button
@@ -871,9 +877,9 @@ export default function ProductPage() {
               </div>
             )}
 
-            {/* Curated 2-Up Detail Shots Duo */}
+            {/* Curated 2-Up Detail Shots Duo (Desktop only so mobile stays purchase-focused) */}
             {images.length >= 3 && (
-              <div className="grid grid-cols-2 gap-3.5 pt-2">
+              <div className="hidden lg:grid grid-cols-2 gap-3.5 pt-2">
                 <button
                   type="button"
                   className="group relative aspect-[3/4] overflow-hidden rounded-2xl border border-neutral-100 bg-neutral-50 cursor-pointer shadow-xs text-left p-0"
@@ -920,8 +926,8 @@ export default function ProductPage() {
               </div>
             )}
 
-            {/* Atelier Key Highlights Strip */}
-            <div className="grid grid-cols-3 gap-2 sm:gap-3.5 pt-1">
+            {/* Atelier Key Highlights Strip (Desktop) */}
+            <div className="hidden lg:grid grid-cols-3 gap-2 sm:gap-3.5 pt-1">
               <div className="p-2.5 sm:p-3.5 bg-[#FAF8F5] rounded-2xl border border-[#E7E0D6] text-center">
                 <span className="font-display text-[9px] sm:text-[10px] font-bold tracking-[0.1em] sm:tracking-[0.16em] uppercase text-[#1C1917] block">
                   {resolvedCategory?.shortTitle || 'Atelier Edit'}
@@ -952,10 +958,10 @@ export default function ProductPage() {
           {/* ========================================================
               RIGHT COLUMN: PURCHASING CONSOLE (Sleek, focused & perfectly balanced!)
              ======================================================== */}
-          <div className="lg:col-span-5 lg:sticky lg:top-28 h-fit space-y-6">
+          <div className="lg:col-span-5 lg:sticky lg:top-28 h-fit space-y-4 sm:space-y-6">
             
             {/* Header: Eyebrow, Title, Reviews, Price */}
-            <div className="border-b border-neutral-100 pb-6 space-y-3">
+            <div className="border-b border-neutral-100 pb-4 sm:pb-6 space-y-2 sm:space-y-3">
               <div className="flex items-center justify-between">
                 <span className="font-display text-[10px] font-semibold tracking-[0.25em] uppercase text-neutral-400">
                   CRUSH ATELIER · {country === 'GB' ? 'UK' : country === 'CA' ? 'CA' : 'US'}
@@ -967,31 +973,30 @@ export default function ProductPage() {
                       : 'text-neutral-500 bg-neutral-100 border-neutral-200'
                   }`}
                 >
-                  {isAvailable ? '● In Stock · Ships Today' : '✕ Out of Stock'}
+                  {isAvailable ? '● In Stock' : '✕ Out of Stock'}
                 </span>
               </div>
 
               {/* Title: Classic High-Fashion Serif */}
-              <h1 className="font-serif font-normal text-3xl sm:text-4xl lg:text-[42px] tracking-tight text-neutral-900 m-0 leading-[1.12]">
+              <h1 className="font-serif font-normal text-2xl sm:text-4xl lg:text-[42px] tracking-tight text-neutral-900 m-0 leading-[1.12]">
                 {product.title}
               </h1>
 
-              {/* Rating & Social Proof */}
+              {/* Rating & Social Proof (synced dynamically with authentic reviews) */}
               <div className="flex flex-wrap items-center gap-3 pt-0.5">
                 <a
                   href="#atelier-reviews"
                   className="inline-flex items-center gap-2 no-underline hover:underline text-neutral-600"
                 >
                   <span className="flex text-amber-500 text-xs tracking-tight">
-                    ★★★★★
+                    {reviewSummary.count > 0 ? '★★★★★' : '☆☆☆☆☆'}
                   </span>
                   <span className="font-display text-[11px] font-medium tracking-wider">
-                    4.9 <span className="text-neutral-300">•</span> Atelier Fit & Reviews
+                    {reviewSummary.count > 0 && reviewSummary.avgRating
+                      ? `${reviewSummary.avgRating} (${reviewSummary.count} ${reviewSummary.count === 1 ? 'Review' : 'Reviews'})`
+                      : 'Customer Reviews'}
                   </span>
                 </a>
-                <span className="font-display text-[10px] tracking-wider uppercase px-2.5 py-0.5 rounded-full bg-[#FAF8F5] border border-[#E7E0D6] text-neutral-700">
-                  Fits True to Size
-                </span>
               </div>
 
               {/* Price & Installments Row */}
@@ -1119,7 +1124,7 @@ export default function ProductPage() {
               // SIZE SELECTOR: Modern rounded tiles with Smart Size Advisor trigger
               if (isSizeOption(optName)) {
                 return (
-                  <div key={opt.id || optName} className="space-y-3">
+                  <div ref={sizeSelectorRef} key={opt.id || optName} className="space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="font-display text-xs font-semibold tracking-wide uppercase text-neutral-800">
                         Select {optName}:{' '}
@@ -1408,9 +1413,9 @@ export default function ProductPage() {
               </div>
               <div className="flex items-center gap-3">
                 <svg width="16" height="16" className="w-4 h-4 text-neutral-900 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" style={{width: 16, height: 16}}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
-                <span>Delivered In Signature Archival Breathable Dust Bag</span>
+                <span>Tracked Delivery · Estimated 4–14 Business Days (US, UK &amp; CA)</span>
               </div>
             </div>
 
@@ -1669,17 +1674,59 @@ export default function ProductPage() {
                 </table>
               </div>
 
-              {/* Sizing Advisor Promo Card */}
+              {/* Sizing Advisor & Unit Toggle Card */}
               <div className="lg:col-span-4 p-6 bg-[#FAF8F5] rounded-2xl border border-[#E7E0D6] space-y-3.5 shadow-xs">
-                <span className="font-display text-[10px] font-bold tracking-widest uppercase text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
-                  Smart Sizing Assistant
-                </span>
-                <h3 className="font-serif text-2xl text-neutral-900 m-0">
-                  Unsure About Your Size?
-                </h3>
-                <p className="font-body text-xs text-neutral-600 leading-relaxed m-0">
-                  Use our interactive 4-step Size Advisor to calculate your exact fit based on height, weight, body shape, and personal fit preference.
-                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-display text-[10px] font-bold tracking-widest uppercase text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                    Size Reference
+                  </span>
+                  <div className="inline-flex rounded-full border border-[#E7E0D6] bg-white p-0.5 text-[10px] font-display font-bold uppercase">
+                    <button
+                      type="button"
+                      onClick={() => setMeasureUnit('in')}
+                      className={`px-2.5 py-0.5 rounded-full border-0 cursor-pointer ${
+                        measureUnit === 'in' ? 'bg-[#1C1917] text-white' : 'bg-transparent text-neutral-600'
+                      }`}
+                    >
+                      in
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMeasureUnit('cm')}
+                      className={`px-2.5 py-0.5 rounded-full border-0 cursor-pointer ${
+                        measureUnit === 'cm' ? 'bg-[#1C1917] text-white' : 'bg-transparent text-neutral-600'
+                      }`}
+                    >
+                      cm
+                    </button>
+                  </div>
+                </div>
+                <table className="w-full text-left text-[11px] font-body border-collapse">
+                  <thead>
+                    <tr className="border-b border-[#E7E0D6] text-neutral-500 font-display text-[10px] uppercase">
+                      <th className="py-1.5">Size</th>
+                      <th className="py-1.5">Bust</th>
+                      <th className="py-1.5">Waist</th>
+                      <th className="py-1.5">Hips</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E7E0D6]/60 text-neutral-800">
+                    {[
+                      {s: 'XS (0-2)', b: [32, 81], w: [25, 64], h: [35, 89]},
+                      {s: 'S (4-6)', b: [34, 86], w: [27, 69], h: [37, 94]},
+                      {s: 'M (8-10)', b: [36, 91], w: [29, 74], h: [39, 99]},
+                      {s: 'L (12-14)', b: [39, 99], w: [32, 81], h: [42, 107]},
+                      {s: 'XL (16)', b: [42, 107], w: [35, 89], h: [45, 114]},
+                    ].map((row) => (
+                      <tr key={row.s}>
+                        <td className="py-1.5 font-semibold">{row.s}</td>
+                        <td className="py-1.5">{measureUnit === 'in' ? `${row.b[0]}"` : `${row.b[1]} cm`}</td>
+                        <td className="py-1.5">{measureUnit === 'in' ? `${row.w[0]}"` : `${row.w[1]} cm`}</td>
+                        <td className="py-1.5">{measureUnit === 'in' ? `${row.h[0]}"` : `${row.h[1]} cm`}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
                 <button
                   type="button"
                   onClick={() => setSizeGuideOpen(true)}
@@ -1704,6 +1751,7 @@ export default function ProductPage() {
               ?.optionValues?.map((v: any) => v.name)
               .filter(Boolean) || []
           }
+          onSummaryChange={setReviewSummary}
         />
 
         {/* ========================================================
@@ -1853,44 +1901,50 @@ export default function ProductPage() {
       />
 
       {/* ========================================================
-          STICKY QUICK-ADD FLOATING BAR
+          STICKY QUICK-ADD FLOATING BAR (sits cleanly above MobileBottomNav & hides when drawers open)
          ======================================================== */}
       <div
-        className={`fixed bottom-0 inset-x-0 z-50 bg-white/95 backdrop-blur-xl border-t border-[#E7E0D6] py-2.5 sm:py-3 px-3 sm:px-8 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          isStickyVisible
+        className={`fixed bottom-[calc(58px+env(safe-area-inset-bottom))] md:bottom-0 inset-x-0 z-25 bg-white/95 backdrop-blur-xl border-t border-[#E7E0D6] py-2.5 sm:py-3 px-3 sm:px-8 md:pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          isStickyVisible && asideType === 'closed' && !isZoomModalOpen && !sizeGuideOpen
             ? 'translate-y-0 opacity-100'
             : 'translate-y-full opacity-0 pointer-events-none'
         }`}
-        aria-hidden={!isStickyVisible}
+        aria-hidden={!isStickyVisible || asideType !== 'closed' || isZoomModalOpen || sizeGuideOpen}
       >
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5 min-w-0">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 sm:gap-4">
+          <div className="flex items-center gap-3 min-w-0">
             {images[activeImageIndex] && (
-              <div className="w-10 h-13 rounded-lg bg-neutral-100 shrink-0 overflow-hidden border border-neutral-200">
+              <div className="hidden sm:block w-10 h-13 rounded-lg bg-neutral-100 shrink-0 overflow-hidden border border-neutral-200">
                 <img
-                  src={images[activeImageIndex].url}
+                  src={optimizeImageUrl(images[activeImageIndex].url, 120)}
                   alt={product.title}
                   className="w-full h-full object-cover object-top"
                 />
               </div>
             )}
             <div className="min-w-0">
-              <h4 className="font-serif text-sm sm:text-base font-normal tracking-normal text-neutral-900 m-0 truncate">
+              <h4 className="hidden sm:block font-serif text-base font-normal tracking-normal text-neutral-900 m-0 truncate">
                 {product.title}
               </h4>
-              <div className="font-display text-[11px] tracking-wide text-neutral-500 m-0 flex items-center gap-2">
-                <span className="font-bold text-neutral-900">
+              <div className="font-display text-xs sm:text-[11px] tracking-wide text-neutral-500 m-0 flex items-center gap-2">
+                <span className="font-bold text-neutral-900 text-sm sm:text-xs">
                   <Money data={price} />
                 </span>
                 <span className="text-neutral-300">•</span>
-                <span className="text-neutral-700 uppercase font-semibold">
-                  {Object.values(selectedOptions).join(' / ')}
-                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    sizeSelectorRef.current?.scrollIntoView({behavior: 'smooth', block: 'center'})
+                  }
+                  className="text-neutral-800 uppercase font-semibold bg-[#FAF8F5] border border-[#E7E0D6] rounded-full px-2.5 py-0.5 text-[10px] cursor-pointer hover:border-neutral-900"
+                >
+                  {Object.values(selectedOptions).join(' / ') || 'Select Size'}
+                </button>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+          <div className="flex-1 sm:flex-none flex items-center justify-end gap-2 sm:gap-4">
             <AddToCartButton
               disabled={!isAvailable}
               onClick={handleAddToCart}
@@ -1903,7 +1957,7 @@ export default function ProductPage() {
               ]}
             >
               <span
-                className={`rounded-full py-2.5 px-5 sm:py-3 sm:px-8 text-xs font-bold tracking-widest uppercase shadow-md transition-all flex items-center justify-center ${
+                className={`w-full sm:w-auto rounded-full py-2.5 px-5 sm:py-3 sm:px-8 text-xs font-bold tracking-widest uppercase shadow-md transition-all flex items-center justify-center ${
                   isAvailable ? 'bg-neutral-900 group-hover:bg-neutral-800 text-white group-hover:shadow-lg active:scale-95 cursor-pointer'
                     : 'bg-neutral-200 text-neutral-400 cursor-not-allowed'
                 }`}
