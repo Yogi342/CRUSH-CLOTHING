@@ -74,16 +74,25 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
 
   const selectedOptions = getSelectedProductOptions(request);
 
-  let shopifyProduct: any = null;
-  try {
-    const res = await storefront.query(PRODUCT_QUERY, {
-      variables: {handle, selectedOptions},
-    });
-    shopifyProduct = res?.product;
-  } catch (error) {
-    console.error('Error fetching product from Storefront API:', error);
-    shopifyProduct = null;
-  }
+  const [productResult, relatedResult] = await Promise.all([
+    storefront
+      .query(PRODUCT_QUERY, {
+        cache: storefront.CacheShort(),
+        variables: {handle, selectedOptions},
+      })
+      .catch((error: unknown) => {
+        console.error('Error fetching product from Storefront API:', error);
+        return null;
+      }),
+    storefront
+      .query(RELATED_PRODUCTS_QUERY, {
+        cache: storefront.CacheLong(),
+        variables: {first: 24},
+      })
+      .catch(() => null),
+  ]);
+
+  const shopifyProduct: any = productResult?.product ?? null;
 
   if (!shopifyProduct?.id) {
     throw redirect('/collections/all');
@@ -99,29 +108,22 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
     }
   }
 
-  // Related pieces query (prioritize same category first)
+  // Related pieces prioritization (same category first)
   let related: any[] = [];
-  try {
-    const resolvedCat = resolveProductCategory(shopifyProduct);
-    const relRes = await storefront.query(RELATED_PRODUCTS_QUERY, {
-      variables: {first: 50},
-    });
-    const candidates = (relRes?.products?.nodes || []).filter(
-      (p: any) => p.handle !== handle,
+  const resolvedCat = resolveProductCategory(shopifyProduct);
+  const candidates = (relatedResult?.products?.nodes || []).filter(
+    (p: any) => p.handle !== handle,
+  );
+  if (resolvedCat) {
+    const sameCategory = candidates.filter((p: any) =>
+      matchesCategory(p, resolvedCat.id),
     );
-    if (resolvedCat) {
-      const sameCategory = candidates.filter((p: any) =>
-        matchesCategory(p, resolvedCat.id),
-      );
-      const others = candidates.filter(
-        (p: any) => !matchesCategory(p, resolvedCat.id),
-      );
-      related = [...sameCategory, ...others].slice(0, 4);
-    } else {
-      related = candidates.slice(0, 4);
-    }
-  } catch {
-    related = [];
+    const others = candidates.filter(
+      (p: any) => !matchesCategory(p, resolvedCat.id),
+    );
+    related = [...sameCategory, ...others].slice(0, 4);
+  } else {
+    related = candidates.slice(0, 4);
   }
 
   return {
@@ -865,10 +867,11 @@ export default function ProductPage() {
                         aria-label={`View photo angle ${idx + 1}`}
                       >
                         <img
-                          src={img.url}
+                          src={optimizeImageUrl(img.url, 180)}
                           alt={img.altText || `Angle ${idx + 1}`}
                           className="w-full h-full object-cover object-top"
                           loading="lazy"
+                          decoding="async"
                         />
                       </button>
                     );
@@ -890,10 +893,11 @@ export default function ProductPage() {
                   aria-label="View Detail Perspective"
                 >
                   <img
-                    src={images[1].url}
+                    src={optimizeImageUrl(images[1].url, 560)}
                     alt={`${product.title} detail view`}
                     className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                     loading="lazy"
+                    decoding="async"
                   />
                   <div className="absolute bottom-3 left-3 right-3 bg-white/90 backdrop-blur-md py-1.5 px-3 rounded-full border border-neutral-200/60 text-center shadow-xs">
                     <span className="font-display text-[9px] uppercase tracking-wider text-neutral-900 font-bold">
@@ -912,10 +916,11 @@ export default function ProductPage() {
                   aria-label="View Silhouette & Fit Angle"
                 >
                   <img
-                    src={images[2].url}
+                    src={optimizeImageUrl(images[2].url, 560)}
                     alt={`${product.title} silhouette view`}
                     className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                     loading="lazy"
+                    decoding="async"
                   />
                   <div className="absolute bottom-3 left-3 right-3 bg-white/90 backdrop-blur-md py-1.5 px-3 rounded-full border border-neutral-200/60 text-center shadow-xs">
                     <span className="font-display text-[9px] uppercase tracking-wider text-neutral-900 font-bold">
@@ -1094,10 +1099,11 @@ export default function ProductPage() {
                           >
                             {swatchImgUrl ? (
                               <img
-                                src={swatchImgUrl}
+                                src={optimizeImageUrl(swatchImgUrl, 160)}
                                 alt={val}
                                 className="w-full h-full object-cover object-top rounded-md bg-[#F5F1EB]"
-                                loading="eager"
+                                loading="lazy"
+                                decoding="async"
                               />
                             ) : (
                               <div
@@ -1762,10 +1768,11 @@ export default function ProductPage() {
             <div className="md:col-span-5 aspect-[3/4] overflow-hidden rounded-2xl border border-[#E7E0D6] shadow-md bg-white">
               {(images[1] || images[0]) ? (
                 <img
-                  src={(images[1] || images[0]).url}
+                  src={optimizeImageUrl((images[1] || images[0]).url, 640)}
                   alt={product.title}
                   className="w-full h-full object-cover object-top"
                   loading="lazy"
+                  decoding="async"
                 />
               ) : (
                 <div className="w-full h-full bg-[#F5F1EB] flex items-center justify-center font-display text-xs uppercase tracking-widest text-black/40">
@@ -1919,6 +1926,8 @@ export default function ProductPage() {
                   src={optimizeImageUrl(images[activeImageIndex].url, 120)}
                   alt={product.title}
                   className="w-full h-full object-cover object-top"
+                  loading="lazy"
+                  decoding="async"
                 />
               </div>
             )}
@@ -2010,7 +2019,7 @@ export default function ProductPage() {
                   aria-label="Close zoom preview"
                 >
                   <img
-                    src={images[activeImageIndex].url}
+                    src={optimizeImageUrl(images[activeImageIndex].url, 1400)}
                     alt={product.title}
                     className="max-h-[78vh] w-auto object-contain"
                   />

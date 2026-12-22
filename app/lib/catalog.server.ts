@@ -66,48 +66,90 @@ export interface StorefrontCatalogProduct {
   };
 }
 
+const CATALOG_CACHE_TTL_MS = 5 * 60 * 1000;
+const catalogMemoryCache = new Map<
+  string,
+  {expiresAt: number; products: StorefrontCatalogProduct[]}
+>();
+const inflightCatalogQueries = new Map<
+  string,
+  Promise<StorefrontCatalogProduct[]>
+>();
+
 /**
  * Fetches all live products across Shopify Storefront API pages (250 per page)
- * so category filters, counts, sorting, and pagination work accurately across all 420+ products.
+ * with in-isolate TTL caching and inflight deduplication per market locale
+ * so category filters, counts, sorting, and pagination stay fast across 400+ products.
  */
 export async function fetchAllCatalogProducts(
   storefront: HydrogenRouterContextProvider['storefront'],
   maxPages: number = 4,
   includeVariants: boolean = true,
 ): Promise<StorefrontCatalogProduct[]> {
-  const allProducts: StorefrontCatalogProduct[] = [];
-  let cursor: string | null = null;
-  const query = includeVariants
-    ? ALL_PRODUCTS_PAGINATED_QUERY
-    : ALL_PRODUCTS_LIGHT_QUERY;
+  const country = storefront?.i18n?.country || 'US';
+  const language = storefront?.i18n?.language || 'EN';
+  const cacheKey = `${country}:${language}:${includeVariants ? 'full' : 'light'}:${maxPages}`;
 
-  for (let page = 0; page < maxPages; page++) {
-    try {
-      const res: any = await storefront.query(query, {
-        cache: storefront.CacheLong(),
-        variables: {
-          first: 250,
-          after: cursor,
-        },
-      });
-
-      const connection = res?.products;
-      const nodes: StorefrontCatalogProduct[] = connection?.nodes || [];
-      allProducts.push(...nodes);
-
-      if (!connection?.pageInfo?.hasNextPage || !connection?.pageInfo?.endCursor) {
-        break;
-      }
-      cursor = connection.pageInfo.endCursor;
-    } catch (error) {
-      console.error('Error fetching paginated Storefront catalog:', error);
-      break;
-    }
+  const now = Date.now();
+  const cached = catalogMemoryCache.get(cacheKey);
+  if (cached && cached.expiresAt > now && cached.products.length > 0) {
+    return cached.products;
   }
 
-  return allProducts.filter((p) =>
-    Boolean(p?.featuredImage?.url || p?.images?.nodes?.[0]?.url),
-  );
+  const inflight = inflightCatalogQueries.get(cacheKey);
+  if (inflight) {
+    return inflight;
+  }
+
+  const loadPromise = (async () => {
+    const allProducts: StorefrontCatalogProduct[] = [];
+    let cursor: string | null = null;
+    const query = includeVariants
+      ? ALL_PRODUCTS_PAGINATED_QUERY
+      : ALL_PRODUCTS_LIGHT_QUERY;
+
+    for (let page = 0; page < maxPages; page++) {
+      try {
+        const res: any = await storefront.query(query, {
+          cache: storefront.CacheLong(),
+          variables: {
+            first: 250,
+            after: cursor,
+          },
+        });
+
+        const connection = res?.products;
+        const nodes: StorefrontCatalogProduct[] = connection?.nodes || [];
+        allProducts.push(...nodes);
+
+        if (!connection?.pageInfo?.hasNextPage || !connection?.pageInfo?.endCursor) {
+          break;
+        }
+        cursor = connection.pageInfo.endCursor;
+      } catch (error) {
+        console.error('Error fetching paginated Storefront catalog:', error);
+        break;
+      }
+    }
+
+    const filtered = allProducts.filter((p) =>
+      Boolean(p?.featuredImage?.url || p?.images?.nodes?.[0]?.url),
+    );
+    if (filtered.length > 0) {
+      catalogMemoryCache.set(cacheKey, {
+        expiresAt: Date.now() + CATALOG_CACHE_TTL_MS,
+        products: filtered,
+      });
+    }
+    return filtered;
+  })();
+
+  inflightCatalogQueries.set(cacheKey, loadPromise);
+  try {
+    return await loadPromise;
+  } finally {
+    inflightCatalogQueries.delete(cacheKey);
+  }
 }
 
 const ALL_PRODUCTS_PAGINATED_QUERY = `#graphql

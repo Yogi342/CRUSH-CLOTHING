@@ -1,6 +1,6 @@
 import {Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/collections._index';
-import {ATELIER_CATEGORIES, matchesCategory} from '~/lib/catalog';
+import {ATELIER_CATEGORIES, matchesCategory, optimizeImageUrl} from '~/lib/catalog';
 import {fetchAllCatalogProducts} from '~/lib/catalog.server';
 import {buildSeoMeta} from '~/lib/seo';
 
@@ -17,21 +17,11 @@ export async function loader({context, request}: Route.LoaderArgs) {
   const {storefront} = context;
   const origin = new URL(request.url).origin;
   const [collectionsRes, products] = await Promise.all([
-    storefront.query(COLLECTIONS_DIRECTORY_QUERY).catch(() => null),
-    fetchAllCatalogProducts(storefront),
+    storefront.query(COLLECTIONS_DIRECTORY_QUERY, {cache: storefront.CacheLong()}).catch(() => null),
+    fetchAllCatalogProducts(storefront, 4, false),
   ]);
 
-  return {
-    origin,
-    previewImage: products?.[0]?.featuredImage?.url || null,
-    collections: collectionsRes?.collections?.nodes || [],
-    products,
-  };
-}
-
-export default function CollectionsIndex() {
-  const {collections, products} = useLoaderData<typeof loader>();
-
+  const collections = collectionsRes?.collections?.nodes || [];
   const categories = ATELIER_CATEGORIES.map((cat) => {
     const matchedCollection = collections.find(
       (c: any) =>
@@ -53,6 +43,18 @@ export default function CollectionsIndex() {
       url: `/collections/${cat.id}`,
     };
   });
+
+  return {
+    origin,
+    previewImage: products?.[0]?.featuredImage?.url || null,
+    collections,
+    categories,
+    totalProductCount: products.length,
+  };
+}
+
+export default function CollectionsIndex() {
+  const {collections, categories, totalProductCount} = useLoaderData<typeof loader>();
 
   // Include any additional live custom Shopify collections beyond core categories
   const customCollections = collections.filter(
@@ -83,7 +85,7 @@ export default function CollectionsIndex() {
               to="/collections/all"
               className="crush-btn crush-btn-primary shrink-0"
             >
-              View All Live Products ({products.length}) →
+              View All Live Products ({totalProductCount}) →
             </Link>
           </div>
         </div>
@@ -100,10 +102,11 @@ export default function CollectionsIndex() {
             >
               {cat.image ? (
                 <img
-                  src={cat.image}
+                  src={optimizeImageUrl(cat.image, 720)}
                   alt={cat.title}
                   className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700 opacity-85 group-hover:opacity-95"
                   loading="lazy"
+                  decoding="async"
                 />
               ) : (
                 <div className="w-full h-full bg-gradient-to-br from-[#292524] via-[#1C1917] to-[#141210]" />

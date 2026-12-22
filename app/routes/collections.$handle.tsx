@@ -1,5 +1,5 @@
-import {useMemo, useState} from 'react';
-import {redirect, useLoaderData, Link, useSearchParams} from 'react-router';
+import {useState} from 'react';
+import {redirect, useLoaderData, Link, useSearchParams, useNavigation} from 'react-router';
 import type {Route} from './+types/collections.$handle';
 import {Analytics} from '@shopify/hydrogen';
 import {ProductItem} from '~/components/ProductItem';
@@ -135,7 +135,7 @@ export const meta: Route.MetaFunction = ({data}) => {
     `Explore the ${title} collection by CRUSH CLOTHING with shipping calculated at checkout.`;
   const origin = data?.origin || '';
   const handle = data?.handle || 'all';
-  const previewImage = data?.shopifyProducts?.[0]?.featuredImage?.url || null;
+  const previewImage = data?.previewImage || null;
 
   return buildSeoMeta({
     title: `${title}${suffix} | CRUSH CLOTHING`,
@@ -170,6 +170,7 @@ export async function loader({context, params, request}: Route.LoaderArgs) {
 
   try {
     const response = await storefront.query(COLLECTION_QUERY, {
+      cache: storefront.CacheLong(),
       variables: {handle},
     });
     collection = response?.collection;
@@ -187,27 +188,119 @@ export async function loader({context, params, request}: Route.LoaderArgs) {
 
   const normalizedId = normalizeCategoryHandle(handle);
   const curatedMeta = getCuratedCollectionMeta(handle);
-  if (!collection) {
-    const knownCat = ATELIER_CATEGORIES.find(
-      (c) => c.id === (normalizedId || handle.toLowerCase()),
-    );
-    const formattedTitle = curatedMeta?.title || knownCat?.title || formatHandle(handle);
-    collection = {
-      id: `gid://shopify/Collection/${curatedMeta?.handle || normalizedId || handle}`,
-      handle: curatedMeta?.handle || normalizedId || handle,
-      title: formattedTitle,
-      description:
-        curatedMeta?.tagline ||
-        knownCat?.tagline ||
-        `Curated ${formattedTitle} collection designed for the modern silhouette.`,
-      products: {nodes: shopifyProducts},
-    };
+  const knownCat = ATELIER_CATEGORIES.find(
+    (c) => c.id === (normalizedId || handle.toLowerCase()),
+  );
+  const formattedTitle = curatedMeta?.title || knownCat?.title || formatHandle(handle);
+  const collectionSummary = {
+    id: collection?.id || `gid://shopify/Collection/${curatedMeta?.handle || normalizedId || handle}`,
+    handle: collection?.handle || curatedMeta?.handle || normalizedId || handle,
+    title: collection?.title || formattedTitle,
+    description:
+      collection?.description ||
+      curatedMeta?.tagline ||
+      knownCat?.tagline ||
+      `Curated ${formattedTitle} collection designed for the modern silhouette.`,
+  };
+
+  // Extract dynamic filter options on the server so only the active 24 products serialize into SSR HTML
+  const sizeOrder = ['XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', 'ONE SIZE'];
+  const sizeSet = new Set<string>();
+  const colorCounts = new Map<string, number>();
+  const lengthSet = new Set<string>();
+
+  for (const p of shopifyProducts) {
+    for (const s of extractProductSizes(p)) {
+      if (s && s !== 'DEFAULT TITLE') sizeSet.add(s);
+    }
+    for (const c of extractProductColors(p)) {
+      colorCounts.set(c, (colorCounts.get(c) || 0) + 1);
+    }
+    const len = extractProductLength(p);
+    if (len) lengthSet.add(len);
   }
 
+  const availableSizes = Array.from(sizeSet).sort((a, b) => {
+    const ia = sizeOrder.indexOf(a);
+    const ib = sizeOrder.indexOf(b);
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return a.localeCompare(b);
+  });
+  const availableColors = Array.from(colorCounts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 14)
+    .map(([name]) => name);
+  const availableLengths = ['Mini', 'Midi', 'Maxi'].filter((l) => lengthSet.has(l));
+
+  const sort = reqUrl.searchParams.get('sort') || 'featured';
+  const filterSize = reqUrl.searchParams.get('size') || '';
+  const filterColor = reqUrl.searchParams.get('color') || '';
+  const filterLength = reqUrl.searchParams.get('length') || '';
+  const filterPrice = reqUrl.searchParams.get('price') || '';
+  const filterInStock = reqUrl.searchParams.get('inStock') === 'true';
+
+  let filtered = [...shopifyProducts];
+  if (filterSize) {
+    const targetSize = filterSize.toUpperCase();
+    filtered = filtered.filter((p) => extractProductSizes(p).includes(targetSize));
+  }
+  if (filterColor) {
+    const targetColor = filterColor.toLowerCase();
+    filtered = filtered.filter((p) =>
+      extractProductColors(p).some((c) => c.toLowerCase() === targetColor),
+    );
+  }
+  if (filterLength) {
+    filtered = filtered.filter((p) => extractProductLength(p) === filterLength);
+  }
+  if (filterPrice) {
+    filtered = filtered.filter((p) => {
+      const amt = parseFloat(p.priceRange?.minVariantPrice?.amount || '0');
+      if (filterPrice === 'under-35') return amt < 35;
+      if (filterPrice === '35-55') return amt >= 35 && amt <= 55;
+      if (filterPrice === '55-plus') return amt > 55;
+      return true;
+    });
+  }
+  if (filterInStock) {
+    filtered = filtered.filter((p) => {
+      const variants = p?.variants?.nodes || [];
+      if (variants.length > 0) {
+        return variants.some((v: any) => v.availableForSale);
+      }
+      return p?.availableForSale !== false;
+    });
+  }
+
+  if (sort === 'price-low') {
+    filtered.sort(
+      (a, b) =>
+        parseFloat(a.priceRange?.minVariantPrice?.amount || '0') -
+        parseFloat(b.priceRange?.minVariantPrice?.amount || '0'),
+    );
+  } else if (sort === 'price-high') {
+    filtered.sort(
+      (a, b) =>
+        parseFloat(b.priceRange?.minVariantPrice?.amount || '0') -
+        parseFloat(a.priceRange?.minVariantPrice?.amount || '0'),
+    );
+  }
+
+  const totalCount = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(totalCount / ITEMS_PER_PAGE));
   const requestedPage = Number(reqUrl.searchParams.get('page'));
-  const page = Number.isSafeInteger(requestedPage) && requestedPage > 1
-    ? Math.min(requestedPage, Math.max(1, Math.ceil(shopifyProducts.length / ITEMS_PER_PAGE)))
-    : 1;
+  const page =
+    Number.isSafeInteger(requestedPage) && requestedPage > 1
+      ? Math.min(requestedPage, totalPages)
+      : 1;
+  const start = (page - 1) * ITEMS_PER_PAGE;
+  const paginatedProducts = filtered.slice(start, start + ITEMS_PER_PAGE).map((p) => ({
+    ...p,
+    images: p?.images?.nodes ? {nodes: p.images.nodes.slice(0, 2)} : p?.images,
+  }));
+
   const hasFacetParams = ['sort', 'size', 'color', 'length', 'price', 'inStock'].some(
     (key) => Boolean(reqUrl.searchParams.get(key)),
   );
@@ -215,14 +308,22 @@ export async function loader({context, params, request}: Route.LoaderArgs) {
     shopifyProducts?.[0]?.priceRange?.minVariantPrice?.currencyCode ||
     (storefront.i18n.country === 'GB' ? 'GBP' : storefront.i18n.country === 'CA' ? 'CAD' : 'USD');
   const currencySymbol = currencyCode === 'GBP' ? '£' : currencyCode === 'CAD' ? 'CA$' : '$';
+  const previewImage = paginatedProducts[0]?.featuredImage?.url || shopifyProducts[0]?.featuredImage?.url || null;
+
   return {
     page,
+    totalPages,
+    totalCount,
     hasFacetParams,
     currencySymbol,
     origin,
-    collection,
+    previewImage,
+    collection: collectionSummary,
     handle: curatedMeta?.handle || normalizedId || handle,
-    shopifyProducts,
+    availableSizes,
+    availableColors,
+    availableLengths,
+    paginatedProducts,
   };
 }
 
@@ -234,8 +335,22 @@ function formatHandle(handle: string) {
 }
 
 export default function CollectionHandle() {
-  const {origin, collection, handle, shopifyProducts, currencySymbol} = useLoaderData<typeof loader>();
+  const {
+    origin,
+    collection,
+    handle,
+    page: currentPage,
+    totalPages,
+    totalCount: productCount,
+    availableSizes,
+    availableColors,
+    availableLengths,
+    paginatedProducts,
+    currencySymbol,
+  } = useLoaderData<typeof loader>();
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigation = useNavigation();
+  const isUpdating = navigation.state === 'loading';
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const sort = searchParams.get('sort') || 'featured';
@@ -244,47 +359,6 @@ export default function CollectionHandle() {
   const filterLength = searchParams.get('length') || '';
   const filterPrice = searchParams.get('price') || '';
   const filterInStock = searchParams.get('inStock') === 'true';
-  const rawPage = parseInt(searchParams.get('page') || '1', 10);
-
-  // Extract dynamic filter options from products in this collection
-  const {availableSizes, availableColors, availableLengths} = useMemo(() => {
-    const sizeOrder = ['XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', 'ONE SIZE'];
-    const sizeSet = new Set<string>();
-    const colorCounts = new Map<string, number>();
-    const lengthSet = new Set<string>();
-
-    for (const p of shopifyProducts || []) {
-      for (const s of extractProductSizes(p)) {
-        if (s && s !== 'DEFAULT TITLE') sizeSet.add(s);
-      }
-      for (const c of extractProductColors(p)) {
-        colorCounts.set(c, (colorCounts.get(c) || 0) + 1);
-      }
-      const len = extractProductLength(p);
-      if (len) lengthSet.add(len);
-    }
-
-    const sortedSizes = Array.from(sizeSet).sort((a, b) => {
-      const ia = sizeOrder.indexOf(a);
-      const ib = sizeOrder.indexOf(b);
-      if (ia !== -1 && ib !== -1) return ia - ib;
-      if (ia !== -1) return -1;
-      if (ib !== -1) return 1;
-      return a.localeCompare(b);
-    });
-
-    const topColors = Array.from(colorCounts.entries())
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 14)
-      .map(([name]) => name);
-
-    const sortedLengths = ['Mini', 'Midi', 'Maxi'].filter((l) => lengthSet.has(l));
-    return {
-      availableSizes: sortedSizes,
-      availableColors: topColors,
-      availableLengths: sortedLengths,
-    };
-  }, [shopifyProducts]);
 
   const activeFilterCount =
     (filterSize ? 1 : 0) +
@@ -312,82 +386,6 @@ export default function CollectionHandle() {
     setSearchParams(params);
   };
 
-  const filteredAndSortedProducts = useMemo(() => {
-    let list = [...(shopifyProducts || [])];
-
-    if (filterSize) {
-      list = list.filter((p: any) =>
-        extractProductSizes(p).includes(filterSize.toUpperCase()),
-      );
-    }
-    if (filterColor) {
-      const targetColor = filterColor.toLowerCase();
-      list = list.filter((p: any) =>
-        extractProductColors(p).some((c) => c.toLowerCase() === targetColor),
-      );
-    }
-    if (filterLength) {
-      list = list.filter(
-        (p: any) => extractProductLength(p) === filterLength,
-      );
-    }
-    if (filterPrice) {
-      list = list.filter((p: any) => {
-        const amt = parseFloat(p.priceRange?.minVariantPrice?.amount || '0');
-        if (filterPrice === 'under-35') return amt < 35;
-        if (filterPrice === '35-55') return amt >= 35 && amt <= 55;
-        if (filterPrice === '55-plus') return amt > 55;
-        return true;
-      });
-    }
-    if (filterInStock) {
-      list = list.filter((p: any) => {
-        const variants = p?.variants?.nodes || [];
-        if (variants.length > 0) {
-          return variants.some((v: any) => v.availableForSale);
-        }
-        return p?.availableForSale !== false;
-      });
-    }
-
-    if (sort === 'price-low') {
-      list.sort(
-        (a: any, b: any) =>
-          parseFloat(a.priceRange?.minVariantPrice?.amount || '0') -
-          parseFloat(b.priceRange?.minVariantPrice?.amount || '0'),
-      );
-    } else if (sort === 'price-high') {
-      list.sort(
-        (a: any, b: any) =>
-          parseFloat(b.priceRange?.minVariantPrice?.amount || '0') -
-          parseFloat(a.priceRange?.minVariantPrice?.amount || '0'),
-      );
-    }
-
-    return list;
-  }, [
-    shopifyProducts,
-    sort,
-    filterSize,
-    filterColor,
-    filterLength,
-    filterPrice,
-    filterInStock,
-  ]);
-
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredAndSortedProducts.length / ITEMS_PER_PAGE),
-  );
-  const currentPage = Number.isFinite(rawPage)
-    ? Math.min(Math.max(1, rawPage), totalPages)
-    : 1;
-
-  const paginatedProducts = useMemo(() => {
-    const start = (currentPage - 1) * ITEMS_PER_PAGE;
-    return filteredAndSortedProducts.slice(start, start + ITEMS_PER_PAGE);
-  }, [filteredAndSortedProducts, currentPage]);
-
   const handleSortChange = (newSort: string) => {
     const params = new URLSearchParams(searchParams);
     if (newSort === 'featured') {
@@ -408,8 +406,6 @@ export default function CollectionHandle() {
     }
     setSearchParams(params);
   };
-
-  const productCount = filteredAndSortedProducts.length;
 
   return (
     <div className="crush-collection-page bg-[var(--color-ivory)] text-[var(--color-ink)] min-h-screen">
@@ -789,8 +785,12 @@ export default function CollectionHandle() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
-              {paginatedProducts.map((product, index) => (
+            <div
+              className={`grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8 transition-opacity duration-200 ${
+                isUpdating ? 'opacity-60' : 'opacity-100'
+              }`}
+            >
+              {paginatedProducts.map((product: any, index: number) => (
                 <ProductItem
                   key={product.id}
                   product={product}
@@ -802,7 +802,7 @@ export default function CollectionHandle() {
             <PaginationBar
               currentPage={currentPage}
               totalPages={totalPages}
-              totalItems={filteredAndSortedProducts.length}
+              totalItems={productCount}
               pageSize={ITEMS_PER_PAGE}
               onPageChange={handlePageChange}
             />

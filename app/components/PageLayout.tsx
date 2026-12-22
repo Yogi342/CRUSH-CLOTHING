@@ -1,4 +1,4 @@
-import {Await, Link} from 'react-router';
+import {Await, Link, useNavigation} from 'react-router';
 import {Suspense, useId} from 'react';
 import type {
   CartApiQueryFragment,
@@ -35,8 +35,21 @@ export function PageLayout({
   customerName,
   publicStoreDomain,
 }: PageLayoutProps) {
+  const navigation = useNavigation();
+  const isNavigating = navigation.state !== 'idle';
+
   return (
     <Aside.Provider>
+      {isNavigating && (
+        <div
+          className="crush-nav-progress"
+          role="progressbar"
+          aria-label="Loading page"
+          aria-valuetext="Loading"
+        >
+          <div className="crush-nav-progress__bar" />
+        </div>
+      )}
       <CartAside cart={cart} />
       <SearchAside />
       <MobileMenuAside

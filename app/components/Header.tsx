@@ -8,7 +8,7 @@ import {
 } from '@shopify/hydrogen';
 import type {HeaderQuery, CartApiQueryFragment} from 'storefrontapi.generated';
 import {useAside} from '~/components/Aside';
-import {matchesCategory, resolveColorHex, resolveProductCategory} from '~/lib/catalog';
+import {matchesCategory, optimizeImageUrl, resolveColorHex, resolveProductCategory} from '~/lib/catalog';
 
 interface HeaderProps {
   header: HeaderQuery;
@@ -427,9 +427,11 @@ export function Header({
               {dressesSpotlight?.featuredImage?.url ? (
                 <div className="w-20 aspect-[3/4] overflow-hidden rounded-lg bg-neutral-200 shrink-0 border border-neutral-200">
                   <img
-                    src={dressesSpotlight.featuredImage.url}
+                    src={optimizeImageUrl(dressesSpotlight.featuredImage.url, 240)}
                     alt={dressesSpotlight.featuredImage.altText || dressesSpotlight.title}
                     className="w-full h-full object-cover object-top"
+                    loading="lazy"
+                    decoding="async"
                   />
                 </div>
               ) : (
@@ -536,9 +538,11 @@ export function Header({
               {(setsSpotlight?.featuredImage?.url || setsCollectionImage) ? (
                 <div className="w-20 aspect-[3/4] overflow-hidden rounded-lg bg-neutral-200 shrink-0 border border-neutral-200">
                   <img
-                    src={setsSpotlight?.featuredImage?.url || setsCollectionImage || ''}
+                    src={optimizeImageUrl(setsSpotlight?.featuredImage?.url || setsCollectionImage || '', 240)}
                     alt={setsSpotlight?.title || 'Sets & Co-ords'}
                     className="w-full h-full object-cover object-top"
+                    loading="lazy"
+                    decoding="async"
                   />
                 </div>
               ) : (

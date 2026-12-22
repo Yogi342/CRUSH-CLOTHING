@@ -1,5 +1,4 @@
-import {useMemo} from 'react';
-import {useLoaderData, useSearchParams} from 'react-router';
+import {useLoaderData, useNavigation, useSearchParams} from 'react-router';
 import type {Route} from './+types/collections.all';
 import {ProductItem} from '~/components/ProductItem';
 import {PaginationBar} from '~/components/PaginationBar';
@@ -26,10 +25,63 @@ export const meta: Route.MetaFunction = ({data}) => {
 export async function loader({context, request}: Route.LoaderArgs) {
   const shopifyProducts = await fetchAllCatalogProducts(context.storefront);
   const reqUrl = new URL(request.url);
+  const sort = reqUrl.searchParams.get('sort') || 'featured';
+  const categoryFilter = reqUrl.searchParams.get('category') || 'all';
+  const priceFilter = reqUrl.searchParams.get('price') || 'all';
+
+  const categoryCounts: Record<string, number> = {all: shopifyProducts.length};
+  for (const cat of ATELIER_CATEGORIES) {
+    categoryCounts[cat.id] = shopifyProducts.filter((p) =>
+      matchesCategory(p, cat.id),
+    ).length;
+  }
+
+  let filtered = [...shopifyProducts];
+  if (categoryFilter !== 'all') {
+    filtered = filtered.filter((p) => matchesCategory(p, categoryFilter));
+  }
+  if (priceFilter === 'under-40') {
+    filtered = filtered.filter(
+      (p) => parseFloat(p.priceRange?.minVariantPrice?.amount || '0') < 40,
+    );
+  } else if (priceFilter === '40-65') {
+    filtered = filtered.filter((p) => {
+      const amt = parseFloat(p.priceRange?.minVariantPrice?.amount || '0');
+      return amt >= 40 && amt <= 65;
+    });
+  } else if (priceFilter === 'over-65') {
+    filtered = filtered.filter(
+      (p) => parseFloat(p.priceRange?.minVariantPrice?.amount || '0') > 65,
+    );
+  }
+
+  if (sort === 'price-low') {
+    filtered.sort(
+      (a, b) =>
+        parseFloat(a.priceRange?.minVariantPrice?.amount || '0') -
+        parseFloat(b.priceRange?.minVariantPrice?.amount || '0'),
+    );
+  } else if (sort === 'price-high') {
+    filtered.sort(
+      (a, b) =>
+        parseFloat(b.priceRange?.minVariantPrice?.amount || '0') -
+        parseFloat(a.priceRange?.minVariantPrice?.amount || '0'),
+    );
+  }
+
+  const productCount = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(productCount / ITEMS_PER_PAGE));
   const requestedPage = Number(reqUrl.searchParams.get('page'));
-  const page = Number.isSafeInteger(requestedPage) && requestedPage > 1
-    ? Math.min(requestedPage, Math.max(1, Math.ceil(shopifyProducts.length / ITEMS_PER_PAGE)))
-    : 1;
+  const page =
+    Number.isSafeInteger(requestedPage) && requestedPage > 1
+      ? Math.min(requestedPage, totalPages)
+      : 1;
+  const start = (page - 1) * ITEMS_PER_PAGE;
+  const paginatedProducts = filtered.slice(start, start + ITEMS_PER_PAGE).map((p) => ({
+    ...p,
+    images: p?.images?.nodes ? {nodes: p.images.nodes.slice(0, 2)} : p?.images,
+  }));
+
   const hasFacetParams = ['sort', 'category', 'price'].some((key) => {
     const val = reqUrl.searchParams.get(key);
     return Boolean(val && val !== 'all' && val !== 'featured');
@@ -43,8 +95,13 @@ export async function loader({context, request}: Route.LoaderArgs) {
         : 'USD');
   const currencySymbol =
     currencyCode === 'GBP' ? '£' : currencyCode === 'CAD' ? 'CA$' : '$';
+
   return {
-    shopifyProducts,
+    totalCatalogCount: shopifyProducts.length,
+    productCount,
+    categoryCounts,
+    paginatedProducts,
+    totalPages,
     page,
     hasFacetParams,
     currencySymbol,
@@ -53,80 +110,27 @@ export async function loader({context, request}: Route.LoaderArgs) {
 }
 
 export default function CollectionAll() {
-  const {shopifyProducts, currencySymbol} = useLoaderData<typeof loader>();
+  const {
+    totalCatalogCount,
+    productCount,
+    categoryCounts,
+    paginatedProducts,
+    totalPages,
+    page: currentPage,
+    currencySymbol,
+  } = useLoaderData<typeof loader>();
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigation = useNavigation();
+  const isUpdating = navigation.state === 'loading';
 
   const sort = searchParams.get('sort') || 'featured';
   const categoryFilter = searchParams.get('category') || 'all';
   const priceFilter = searchParams.get('price') || 'all';
-  const rawPage = parseInt(searchParams.get('page') || '1', 10);
 
   const hasActiveFilters =
     categoryFilter !== 'all' ||
     priceFilter !== 'all' ||
     sort !== 'featured';
-
-  const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = {all: shopifyProducts.length};
-    for (const cat of ATELIER_CATEGORIES) {
-      counts[cat.id] = shopifyProducts.filter((p) =>
-        matchesCategory(p, cat.id),
-      ).length;
-    }
-    return counts;
-  }, [shopifyProducts]);
-
-  const filteredProducts = useMemo(() => {
-    let list = [...(shopifyProducts || [])];
-
-    if (categoryFilter !== 'all') {
-      list = list.filter((p) => matchesCategory(p, categoryFilter));
-    }
-
-    if (priceFilter === 'under-40') {
-      list = list.filter(
-        (p) => parseFloat(p.priceRange?.minVariantPrice?.amount || '0') < 40,
-      );
-    } else if (priceFilter === '40-65') {
-      list = list.filter((p) => {
-        const amt = parseFloat(p.priceRange?.minVariantPrice?.amount || '0');
-        return amt >= 40 && amt <= 65;
-      });
-    } else if (priceFilter === 'over-65') {
-      list = list.filter(
-        (p) => parseFloat(p.priceRange?.minVariantPrice?.amount || '0') > 65,
-      );
-    }
-
-    if (sort === 'price-low') {
-      list.sort(
-        (a, b) =>
-          parseFloat(a.priceRange?.minVariantPrice?.amount || '0') -
-          parseFloat(b.priceRange?.minVariantPrice?.amount || '0'),
-      );
-    } else if (sort === 'price-high') {
-      list.sort(
-        (a, b) =>
-          parseFloat(b.priceRange?.minVariantPrice?.amount || '0') -
-          parseFloat(a.priceRange?.minVariantPrice?.amount || '0'),
-      );
-    }
-
-    return list;
-  }, [shopifyProducts, sort, categoryFilter, priceFilter]);
-
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredProducts.length / ITEMS_PER_PAGE),
-  );
-  const currentPage = Number.isFinite(rawPage)
-    ? Math.min(Math.max(1, rawPage), totalPages)
-    : 1;
-
-  const paginatedProducts = useMemo(() => {
-    const start = (currentPage - 1) * ITEMS_PER_PAGE;
-    return filteredProducts.slice(start, start + ITEMS_PER_PAGE);
-  }, [filteredProducts, currentPage]);
 
   const updateParam = (key: string, val: string) => {
     const params = new URLSearchParams(searchParams);
@@ -155,8 +159,6 @@ export default function CollectionAll() {
     setSearchParams(new URLSearchParams());
   };
 
-  const productCount = filteredProducts.length;
-
   return (
     <div className="crush-catalog-all bg-[var(--color-ivory)] text-[var(--color-ink)] min-h-screen">
       {/* Editorial Header */}
@@ -171,7 +173,7 @@ export default function CollectionAll() {
                 All Collections
               </h1>
               <p className="font-body text-sm sm:text-base text-[var(--color-ink)]/75 max-w-2xl leading-relaxed m-0 pt-1">
-                Explore {shopifyProducts.length} live pieces curated across Dresses, Sets &amp; Co-ords, Tops, Denim &amp; Bottoms, Beachwear, and Party Wear.
+                Explore {totalCatalogCount} live pieces curated across Dresses, Sets &amp; Co-ords, Tops, Denim &amp; Bottoms, Beachwear, and Party Wear.
               </p>
             </div>
 
@@ -291,8 +293,12 @@ export default function CollectionAll() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
-              {paginatedProducts.map((product, index) => (
+            <div
+              className={`grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8 transition-opacity duration-200 ${
+                isUpdating ? 'opacity-60' : 'opacity-100'
+              }`}
+            >
+              {paginatedProducts.map((product: any, index: number) => (
                 <ProductItem
                   key={product.id}
                   product={product}
@@ -304,7 +310,7 @@ export default function CollectionAll() {
             <PaginationBar
               currentPage={currentPage}
               totalPages={totalPages}
-              totalItems={filteredProducts.length}
+              totalItems={productCount}
               pageSize={ITEMS_PER_PAGE}
               onPageChange={handlePageChange}
             />

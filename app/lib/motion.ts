@@ -1,72 +1,64 @@
-import {useEffect, useRef} from 'react';
-import {gsap} from 'gsap';
-import {ScrollTrigger} from 'gsap/ScrollTrigger';
+import {useEffect} from 'react';
 
-if (typeof window !== 'undefined') {
-  gsap.registerPlugin(ScrollTrigger);
-}
-
-/**
- * Checks if user prefers reduced motion
- */
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined') return true;
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 /**
- * Hook for hero entrance animations with GSAP context cleanup
+ * Lightweight zero-dependency hero entrance hook (CSS-driven, zero GSAP bundle cost).
  */
 export function useHeroMotion(containerRef: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
-    if (
-      !containerRef.current ||
-      prefersReducedMotion() ||
-      (typeof window !== 'undefined' && window.innerWidth < 768)
-    ) {
+    const el = containerRef.current;
+    if (!el || prefersReducedMotion() || window.innerWidth < 768) {
       return;
     }
 
-    const ctx = gsap.context(() => {
-      // Subtle editorial scale reveal on image without hiding text or buttons
-      gsap.from('.crush-hero-bg', {
-        scale: 1.04,
-        duration: 1.2,
-        ease: 'power2.out',
-      });
-    }, containerRef);
+    const bg = el.querySelector<HTMLElement>('.crush-hero-bg');
+    if (!bg) return;
 
-    return () => ctx.revert();
+    bg.style.willChange = 'transform';
+    bg.style.transform = 'scale(1.03)';
+    bg.style.transition = 'transform 900ms cubic-bezier(0.16, 1, 0.3, 1)';
+    const raf = requestAnimationFrame(() => {
+      bg.style.transform = 'scale(1)';
+    });
+
+    return () => cancelAnimationFrame(raf);
   }, [containerRef]);
 }
 
 /**
- * Hook for scroll-triggered editorial section reveal
+ * Lightweight zero-dependency scroll-triggered reveal using native IntersectionObserver.
  */
 export function useScrollReveal(targetRef: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
-    if (
-      !targetRef.current ||
-      prefersReducedMotion() ||
-      (typeof window !== 'undefined' && window.innerWidth < 768)
-    ) {
+    const el = targetRef.current;
+    if (!el || prefersReducedMotion() || window.innerWidth < 768) {
       return;
     }
+    if (typeof IntersectionObserver === 'undefined') return;
 
-    const ctx = gsap.context(() => {
-      gsap.from(targetRef.current, {
-        y: 20,
-        duration: 0.7,
-        ease: 'power2.out',
-        scrollTrigger: {
-          trigger: targetRef.current,
-          start: 'top 90%',
-          toggleActions: 'play none none none',
-        },
-      });
-    }, targetRef);
+    el.style.transition = 'transform 550ms cubic-bezier(0.16, 1, 0.3, 1)';
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            el.style.transform = 'translateY(0)';
+            observer.disconnect();
+          }
+        }
+      },
+      {threshold: 0.08},
+    );
 
-    return () => ctx.revert();
+    const rect = el.getBoundingClientRect();
+    if (rect.top > window.innerHeight) {
+      el.style.transform = 'translateY(14px)';
+    }
+    observer.observe(el);
+
+    return () => observer.disconnect();
   }, [targetRef]);
 }
-

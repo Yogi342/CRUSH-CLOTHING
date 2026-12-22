@@ -70,12 +70,29 @@ export async function loader(args: Route.LoaderArgs) {
     }
   }
 
+  const trimForHome = (p: any, keepFullGallery: boolean) => ({
+    ...p,
+    description: keepFullGallery ? p.description : undefined,
+    images: p?.images?.nodes
+      ? {nodes: p.images.nodes.slice(0, keepFullGallery ? 6 : 2)}
+      : p?.images,
+    variants: p?.variants?.nodes
+      ? {nodes: p.variants.nodes.slice(0, keepFullGallery ? 30 : 12)}
+      : p?.variants,
+  });
+
   const compactMap = new Map<string, any>();
-  for (const p of detailedNodes) compactMap.set(p.id, p);
-  for (const p of fullCatalog.slice(0, 12)) compactMap.set(p.id, p);
-  for (const bucket of perCategoryBuckets.values()) {
-    for (const p of bucket) compactMap.set(p.id, p);
+  detailedNodes.slice(0, 10).forEach((p: any) => compactMap.set(p.id, trimForHome(p, true)));
+  for (const p of fullCatalog.slice(0, 8)) {
+    if (!compactMap.has(p.id)) compactMap.set(p.id, trimForHome(p, false));
   }
+  for (const bucket of perCategoryBuckets.values()) {
+    for (const p of bucket) {
+      if (!compactMap.has(p.id)) compactMap.set(p.id, trimForHome(p, false));
+    }
+  }
+
+  const flagshipRaw = detailedNodes[0] || fullCatalog[0] || null;
 
   return {
     origin,
@@ -83,7 +100,12 @@ export async function loader(args: Route.LoaderArgs) {
     products: Array.from(compactMap.values()),
     totalProductCount: fullCatalog.length,
     categoryCounts,
-    flagshipProduct: detailedNodes[0] || fullCatalog[0] || null,
+    flagshipProduct: flagshipRaw
+      ? {
+          id: flagshipRaw.id,
+          featuredImage: flagshipRaw.featuredImage || null,
+        }
+      : null,
     collections: res?.collections?.nodes || [],
   };
 }
@@ -1460,7 +1482,7 @@ const HOMEPAGE_CATALOG_QUERY = `#graphql
         }
       }
     }
-    products(first: 30, sortKey: UPDATED_AT, reverse: true) {
+    products(first: 20, sortKey: UPDATED_AT, reverse: true) {
       nodes {
         id
         title
@@ -1499,7 +1521,7 @@ const HOMEPAGE_CATALOG_QUERY = `#graphql
           width
           height
         }
-        images(first: 12) {
+        images(first: 6) {
           nodes {
             id
             url
@@ -1508,7 +1530,7 @@ const HOMEPAGE_CATALOG_QUERY = `#graphql
             height
           }
         }
-        variants(first: 80) {
+        variants(first: 30) {
           nodes {
             id
             availableForSale

@@ -124,16 +124,20 @@ export function ProductItem({
           {image ? (
             <>
               <img
-                src={optimizeImageUrl(image.url, 540)}
+                src={optimizeImageUrl(image.url, 480)}
                 alt={image.altText || product.title}
+                width={480}
+                height={640}
                 loading={loading || 'lazy'}
                 decoding="async"
                 className="w-full h-full object-cover object-top transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105"
               />
               {hoverImage?.url && (
                 <img
-                  src={optimizeImageUrl(hoverImage.url, 540)}
+                  src={optimizeImageUrl(hoverImage.url, 480)}
                   alt={hoverImage.altText || `${product.title} alternate view`}
+                  width={480}
+                  height={640}
                   loading="lazy"
                   decoding="async"
                   className="hidden md:block absolute inset-0 w-full h-full object-cover object-top opacity-0 group-hover:opacity-100 transition-opacity duration-500 ease-out"
