@@ -507,6 +507,14 @@ export default function Homepage() {
               </span>
             </div>
             <div className="flex items-center gap-4 text-neutral-600">
+              <a
+                href="#holiday-poster"
+                className="inline-flex items-center gap-1.5 text-amber-900 hover:text-[#1C1917] font-semibold transition-colors"
+              >
+                <span aria-hidden="true">✦</span>
+                <span>Holiday VIP Offers</span>
+              </a>
+              <span>·</span>
               <span>New York Atelier</span>
               <span>·</span>
               <span>7-Day Returns</span>
@@ -774,6 +782,133 @@ export default function Homepage() {
                 {item.label}
               </Link>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ========================================================
+          1B. HOLIDAY POSTER BANNER (MERRY CHRISTMAS & HAPPY NEW YEAR)
+         ======================================================== */}
+      <section
+        id="holiday-poster"
+        className="relative bg-white py-8 sm:py-12 border-b border-neutral-100"
+        aria-label="Merry Christmas and Happy New Year Holiday Banner"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#181311] via-[#16221B] to-[#231815] text-white border border-[#C5A059]/35 shadow-xl">
+            {/* Subtle Festive Champagne Glow & Sparkle Accents */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-24 -left-24 w-80 h-80 rounded-full bg-[#C5A059]/18 blur-3xl"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-24 right-10 w-80 h-80 rounded-full bg-emerald-900/25 blur-3xl"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-3 rounded-2xl border border-[#C5A059]/20"
+            />
+
+            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-6 sm:p-10 lg:p-14">
+              {/* Left Copy & Sign-In Engagement CTAs */}
+              <div className="lg:col-span-7 space-y-5 sm:space-y-6">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-[#C5A059]/40 backdrop-blur-xs">
+                  <span className="text-[#E6C785] text-[10px] font-bold uppercase tracking-[0.24em]">
+                    ✦ Holiday Edition · Season&apos;s Greetings
+                  </span>
+                </div>
+
+                <div className="space-y-3">
+                  <h2 className="font-editorial text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight leading-[1.08] text-white m-0">
+                    Merry Christmas &amp;{' '}
+                    <span className="italic font-normal text-[#E6C785]">
+                      Happy New Year
+                    </span>
+                  </h2>
+                  <p className="font-body text-sm sm:text-base text-neutral-300 max-w-xl leading-relaxed">
+                    Wishing you a radiant holiday season from CRUSH CLOTHING.
+                    Sign in or create your free Atelier account to unlock
+                    upcoming VIP holiday offers, early festive drops &amp;
+                    member-only perks.
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+                  <Link
+                    to="/account?tab=login"
+                    className="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-full bg-[#E6C785] text-[#1C1917] font-display text-xs font-bold uppercase tracking-[0.18em] hover:bg-[#F2D9A0] transition-colors shadow-lg"
+                  >
+                    <span>Sign In for Special Offers</span>
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                  <Link
+                    to="/account?tab=signup"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-white/10 text-white border border-white/25 font-display text-xs font-semibold uppercase tracking-[0.16em] hover:bg-white/20 transition-colors"
+                  >
+                    <span>Create Free Account</span>
+                  </Link>
+                  <Link
+                    to="/collections/dresses"
+                    className="inline-flex items-center justify-center px-3 py-2 font-display text-[11px] uppercase tracking-[0.16em] text-[#E6C785] hover:text-white transition-colors"
+                  >
+                    Shop Festive Edit →
+                  </Link>
+                </div>
+
+                <p className="font-display text-[10px] uppercase tracking-[0.18em] text-neutral-400">
+                  Member Access · Early Drops · Priority Seasonal Perks
+                </p>
+              </div>
+
+              {/* Right Visual Editorial Poster Card */}
+              <div className="lg:col-span-5">
+                {(() => {
+                  const posterPiece =
+                    heroProducts[1] || heroProducts[0] || loaderFlagship;
+                  const posterImg = posterPiece?.featuredImage?.url;
+                  return (
+                    <Link
+                      to={
+                        posterPiece?.handle
+                          ? `/products/${posterPiece.handle}`
+                          : '/collections/dresses'
+                      }
+                      className="group block relative aspect-[4/5] sm:aspect-[16/10] lg:aspect-[4/4.3] rounded-2xl overflow-hidden border border-[#C5A059]/30 bg-black/30 shadow-2xl"
+                    >
+                      {posterImg ? (
+                        <img
+                          src={optimizeImageUrl(posterImg, 720)}
+                          alt={
+                            posterPiece?.title ||
+                            'CRUSH CLOTHING Holiday Collection'
+                          }
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-[#2A201B] to-[#131C16]" />
+                      )}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                      <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3">
+                        <div>
+                          <span className="block font-display text-[10px] uppercase tracking-[0.22em] text-[#E6C785]">
+                            Holiday Edit 2026
+                          </span>
+                          <span className="block font-editorial text-lg text-white leading-snug line-clamp-1">
+                            {posterPiece?.title || 'Festive Evening Silhouettes'}
+                          </span>
+                        </div>
+                        <span className="shrink-0 w-9 h-9 rounded-full bg-white/15 backdrop-blur-xs border border-white/25 flex items-center justify-center text-white text-sm group-hover:bg-[#E6C785] group-hover:text-[#1C1917] transition-colors">
+                          →
+                        </span>
+                      </div>
+                    </Link>
+                  );
+                })()}
+              </div>
+            </div>
           </div>
         </div>
       </section>
