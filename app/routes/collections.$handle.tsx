@@ -407,9 +407,24 @@ export default function CollectionHandle() {
     setSearchParams(params);
   };
 
+  const collectionFaqs = [
+    {
+      q: `What sizes are available in ${collection.title}?`,
+      a: 'Most styles in this edit range from S to 2XL, with exact bust, waist, hip, and length measurements plus an interactive Size Advisor on every product page.',
+    },
+    {
+      q: 'Where does CRUSH CLOTHING deliver and how long does shipping take?',
+      a: 'We deliver across the USA, UK, and Canada with 4–14 business day standard transit and $5 flat-rate shipping calculated at checkout.',
+    },
+    {
+      q: 'What is the return policy on unworn items?',
+      a: 'Eligible unworn pieces with original tags and garment packaging may be returned within 7 days of delivery for a refund in 5–7 business days.',
+    },
+  ];
+
   return (
     <div className="crush-collection-page bg-[var(--color-ivory)] text-[var(--color-ink)] min-h-screen">
-      {/* Structured Data for Collection & Breadcrumb SEO */}
+      {/* Structured Data for Collection, ItemList, FAQPage & Breadcrumb SEO */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -438,6 +453,34 @@ export default function CollectionHandle() {
                   item: `${origin}/collections/${handle}`,
                 },
               ],
+            },
+            ...(paginatedProducts.length > 0
+              ? [
+                  {
+                    '@context': 'https://schema.org',
+                    '@type': 'ItemList',
+                    name: collection.title,
+                    numberOfItems: paginatedProducts.length,
+                    itemListElement: paginatedProducts.slice(0, 12).map((p: any, idx: number) => ({
+                      '@type': 'ListItem',
+                      position: idx + 1,
+                      url: `${origin}/products/${p.handle}`,
+                      name: p.title,
+                    })),
+                  },
+                ]
+              : []),
+            {
+              '@context': 'https://schema.org',
+              '@type': 'FAQPage',
+              mainEntity: collectionFaqs.map((item) => ({
+                '@type': 'Question',
+                name: item.q,
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: item.a,
+                },
+              })),
             },
           ]),
         }}
@@ -881,6 +924,33 @@ export default function CollectionHandle() {
             </div>
           </section>
         )}
+
+        {/* Collapsible Collection Style, Sizing & Delivery FAQ */}
+        <section
+          aria-label="Collection Frequently Asked Questions"
+          className="mt-10 pt-8 border-t border-[var(--color-stone)]"
+        >
+          <div className="rounded-2xl border border-[var(--color-stone)] bg-white p-5 sm:p-7 space-y-3">
+            <h2 className="font-editorial text-lg sm:text-xl font-semibold text-[var(--color-ink)] m-0">
+              {collection.title} — Sizing &amp; Delivery FAQ
+            </h2>
+            <div className="divide-y divide-[var(--color-stone)]">
+              {collectionFaqs.map((item) => (
+                <details key={item.q} className="group py-3">
+                  <summary className="flex items-center justify-between gap-4 cursor-pointer list-none font-display text-xs sm:text-sm font-medium text-[var(--color-ink)]">
+                    <span>{item.q}</span>
+                    <span className="text-xs opacity-60 group-open:rotate-45 transition-transform">
+                      +
+                    </span>
+                  </summary>
+                  <p className="font-body text-xs sm:text-sm text-[var(--color-stone-dark)] mt-2 mb-0 leading-relaxed">
+                    {item.a}
+                  </p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
       </main>
 
       <Analytics.CollectionView

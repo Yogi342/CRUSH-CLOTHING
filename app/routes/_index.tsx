@@ -27,7 +27,7 @@ export const meta: Route.MetaFunction = ({data}) => {
   return buildSeoMeta({
     title: "Women's Dresses, Two-Piece Sets & Tops | CRUSH CLOTHING",
     description:
-      "Shop women's mini, midi and maxi dresses, matching co-ords, tops and denim at CRUSH CLOTHING. Explore styles for US and UK delivery.",
+      "Shop women's mini, midi and maxi dresses, matching co-ords, tops and denim at CRUSH CLOTHING. Explore styles for US, UK & Canada delivery.",
     url: origin ? `${origin}/` : undefined,
     image: flagshipImage,
     type: 'website',
