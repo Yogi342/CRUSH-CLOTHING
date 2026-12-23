@@ -5,6 +5,7 @@ import type {Route} from './+types/_index';
 import {useHeroMotion, useScrollReveal} from '~/lib/motion';
 import {ProductItem} from '~/components/ProductItem';
 import {HolidayFramerBanner} from '~/components/HolidayFramerBanner';
+import {isHolidaySeasonActive} from '~/lib/holidaySchedule';
 import {
   ATELIER_CATEGORIES,
   matchesCategory,
@@ -508,14 +509,18 @@ export default function Homepage() {
               </span>
             </div>
             <div className="flex items-center gap-4 text-neutral-600">
-              <a
-                href="#holiday-poster"
-                className="inline-flex items-center gap-1.5 text-amber-900 hover:text-[#1C1917] font-semibold transition-colors"
-              >
-                <span aria-hidden="true">✦</span>
-                <span>Holiday VIP Offers</span>
-              </a>
-              <span>·</span>
+              {isHolidaySeasonActive() && (
+                <>
+                  <a
+                    href="#holiday-poster"
+                    className="inline-flex items-center gap-1.5 text-amber-900 hover:text-[#1C1917] font-semibold transition-colors"
+                  >
+                    <span aria-hidden="true">✦</span>
+                    <span>Holiday VIP Offers</span>
+                  </a>
+                  <span>·</span>
+                </>
+              )}
               <span>New York Atelier</span>
               <span>·</span>
               <span>7-Day Returns</span>
@@ -790,9 +795,7 @@ export default function Homepage() {
       {/* ========================================================
           1B. FRAMER MOTION CHRISTMAS & NEW YEAR BANNER
          ======================================================== */}
-      <HolidayFramerBanner
-        featuredProduct={heroProducts[1] || heroProducts[0] || loaderFlagship}
-      />
+      <HolidayFramerBanner featuredProducts={heroProducts} />
 
       {/* ========================================================
           2. CATEGORY-WISE LIVE CATALOG SHOWCASE

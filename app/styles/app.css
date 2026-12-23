@@ -1245,3 +1245,54 @@ button, input, select, a {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* ==========================================================================
+   DARK / WHITE THEME TOGGLE (MIDNIGHT ATELIER DARK MODE)
+   ========================================================================== */
+html[data-theme='dark'],
+html[data-theme='dark'] body {
+  background-color: #0b0c10 !important;
+  color: #f3efe8 !important;
+}
+
+html[data-theme='dark'] header {
+  background-color: rgba(11, 12, 16, 0.92) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #f3efe8 !important;
+}
+
+html[data-theme='dark'] .bg-white,
+html[data-theme='dark'] .bg-\[\#FAF8F5\] {
+  background-color: #101218 !important;
+  color: #f3efe8 !important;
+}
+
+html[data-theme='dark'] .bg-neutral-50,
+html[data-theme='dark'] .bg-neutral-100,
+html[data-theme='dark'] .bg-\[\#F5F1EB\] {
+  background-color: #181b22 !important;
+}
+
+html[data-theme='dark'] .text-neutral-900,
+html[data-theme='dark'] .text-\[\#1C1917\],
+html[data-theme='dark'] .text-black {
+  color: #f5f1ea !important;
+}
+
+html[data-theme='dark'] .text-neutral-700,
+html[data-theme='dark'] .text-neutral-600,
+html[data-theme='dark'] .text-neutral-500,
+html[data-theme='dark'] .text-\[\#57534E\] {
+  color: #b8b3aa !important;
+}
+
+html[data-theme='dark'] .border-neutral-100,
+html[data-theme='dark'] .border-neutral-200,
+html[data-theme='dark'] .border-\[\#E7E0D6\] {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+html[data-theme='dark'] footer {
+  background-color: #08090c !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}

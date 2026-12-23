@@ -230,6 +230,7 @@ export function Header({
 
         {/* Right: Actions */}
         <div className="flex items-center gap-2 sm:gap-3.5 lg:gap-4 flex-1 justify-end">
+          <ThemeToggle />
           <SearchToggle />
 
           <NavLink
@@ -1090,6 +1091,47 @@ function HeaderMenuMobileToggle() {
       </div>
       <span className="font-display text-[11px] font-bold tracking-[0.2em] uppercase text-neutral-900 select-none">
         Menu
+      </span>
+    </button>
+  );
+}
+
+function ThemeToggle() {
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem('crush_theme');
+      const initial = saved === 'dark' ? 'dark' : 'light';
+      setTheme(initial);
+      document.documentElement.dataset.theme = initial;
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const toggle = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    try {
+      window.localStorage.setItem('crush_theme', next);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label={`Switch to ${theme === 'dark' ? 'white' : 'dark'} theme`}
+      title={`Switch to ${theme === 'dark' ? 'White' : 'Dark'} Mode`}
+      className="inline-flex items-center gap-1.5 py-1.5 px-2.5 sm:px-3 rounded-full text-neutral-700 hover:text-black hover:bg-neutral-100 transition-all text-[10px] sm:text-[11px] font-display font-medium tracking-wider uppercase border border-neutral-200 bg-transparent cursor-pointer"
+    >
+      <span aria-hidden="true">{theme === 'dark' ? '☀️' : '🌙'}</span>
+      <span className="hidden sm:inline">
+        {theme === 'dark' ? 'White' : 'Dark'}
       </span>
     </button>
   );

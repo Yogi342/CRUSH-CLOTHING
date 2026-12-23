@@ -1,26 +1,70 @@
 import {useEffect, useRef} from 'react';
+import {isHolidaySeasonActive} from '~/lib/holidaySchedule';
 
-interface Flake3D {
+interface CrystalFlake3D {
   x: number;
   y: number;
   z: number;
   vx: number;
   vy: number;
   vz: number;
-  baseRadius: number;
+  size: number;
+  rot: number;
+  rotSpeed: number;
+  tilt: number;
+  tiltSpeed: number;
   wobblePhase: number;
   wobbleSpeed: number;
+  isCrystal: boolean;
+}
+
+function drawCrystal(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  rot: number,
+  tilt: number,
+  strokeColor: string,
+  glowColor: string,
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  // 3D foreshortening via vertical cosine tilt
+  ctx.scale(1, Math.max(0.32, Math.abs(Math.cos(tilt))));
+
+  ctx.strokeStyle = strokeColor;
+  ctx.lineWidth = Math.max(0.8, r * 0.16);
+  ctx.lineCap = 'round';
+  ctx.shadowColor = glowColor;
+  ctx.shadowBlur = r * 0.7;
+
+  for (let i = 0; i < 6; i++) {
+    ctx.rotate(Math.PI / 3);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -r);
+    // Tiny crystalline side branches
+    ctx.moveTo(0, -r * 0.55);
+    ctx.lineTo(-r * 0.24, -r * 0.78);
+    ctx.moveTo(0, -r * 0.55);
+    ctx.lineTo(r * 0.24, -r * 0.78);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 /**
- * Site-wide 3D perspective snowfall overlay.
- * Uses 3D depth projection (x, y, z) with soft bokeh foreground flakes,
- * zero pointer interception, and automatic pause on hidden tabs or reduced motion.
+ * Scheduled 3D rotating crystal snowfall overlay.
+ * Automatically visible in BOTH Dark Mode (ice-white/champagne) and White Mode (icy-slate/blue),
+ * and automatically disables after Jan 1.
  */
 export function Snowfall3D() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
+    if (!isHolidaySeasonActive()) return;
     const canvas = canvasRef.current;
     if (!canvas || typeof window === 'undefined') return;
 
@@ -34,14 +78,14 @@ export function Snowfall3D() {
 
     const FOV = 340;
     const MAX_Z = 420;
-    const MIN_Z = 18;
+    const MIN_Z = 24;
     let width = window.innerWidth;
     let height = window.innerHeight;
     let rafId = 0;
 
-    const flakes: Flake3D[] = [];
+    const flakes: CrystalFlake3D[] = [];
 
-    const createFlake = (randomY: boolean): Flake3D => {
+    const createFlake = (randomY: boolean, idx: number): CrystalFlake3D => {
       const z = MIN_Z + Math.random() * (MAX_Z - MIN_Z);
       return {
         x: (Math.random() - 0.5) * width * 1.4,
@@ -51,10 +95,15 @@ export function Snowfall3D() {
         z,
         vx: (Math.random() - 0.5) * 0.35,
         vy: 0.45 + Math.random() * 0.85,
-        vz: (Math.random() - 0.5) * 0.2,
-        baseRadius: 1.3 + Math.random() * 2.1,
+        vz: (Math.random() - 0.5) * 0.18,
+        size: idx % 3 === 0 ? 5.2 + Math.random() * 4.5 : 1.7 + Math.random() * 2.2,
+        rot: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 0.025,
+        tilt: Math.random() * Math.PI,
+        tiltSpeed: 0.01 + Math.random() * 0.018,
         wobblePhase: Math.random() * Math.PI * 2,
         wobbleSpeed: 0.012 + Math.random() * 0.02,
+        isCrystal: idx % 3 === 0,
       };
     };
 
@@ -66,16 +115,16 @@ export function Snowfall3D() {
       canvas.height = height * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const targetCount = width < 768 ? 38 : 68;
+      const targetCount = width < 768 ? 36 : 64;
       if (flakes.length === 0) {
         for (let i = 0; i < targetCount; i++) {
-          flakes.push(createFlake(true));
+          flakes.push(createFlake(true, i));
         }
       } else if (flakes.length > targetCount) {
         flakes.length = targetCount;
       } else {
         while (flakes.length < targetCount) {
-          flakes.push(createFlake(true));
+          flakes.push(createFlake(true, flakes.length));
         }
       }
     };
@@ -88,6 +137,7 @@ export function Snowfall3D() {
         return;
       }
 
+      const isDark = document.documentElement.dataset.theme === 'dark';
       ctx.clearRect(0, 0, width, height);
       const halfW = width * 0.5;
       const halfH = height * 0.5;
@@ -95,9 +145,11 @@ export function Snowfall3D() {
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i];
         f.wobblePhase += f.wobbleSpeed;
-        f.x += f.vx + Math.sin(f.wobblePhase) * 0.28;
+        f.x += f.vx + Math.sin(f.wobblePhase) * 0.3;
         f.y += f.vy;
         f.z += f.vz;
+        f.rot += f.rotSpeed;
+        f.tilt += f.tiltSpeed;
 
         if (f.z < MIN_Z) f.z = MAX_Z;
         if (f.z > MAX_Z) f.z = MIN_Z;
@@ -107,38 +159,32 @@ export function Snowfall3D() {
         const screenY = halfH + f.y * scale;
 
         if (
-          screenY > height + 30 ||
+          screenY > height + 36 ||
           screenX < -50 ||
           screenX > width + 50
         ) {
-          flakes[i] = createFlake(false);
+          flakes[i] = createFlake(false, i);
           continue;
         }
 
-        const radius = f.baseRadius * scale;
-        const depthAlpha = Math.min(0.8, Math.max(0.16, scale * 0.72));
+        const r = f.size * scale;
+        const alpha = Math.min(0.88, Math.max(0.24, scale * 0.78));
 
-        // Soft 3D bokeh glow for closer snowflakes
-        if (radius > 2.2) {
-          const grad = ctx.createRadialGradient(
-            screenX,
-            screenY,
-            0,
-            screenX,
-            screenY,
-            radius * 2.1,
-          );
-          grad.addColorStop(0, `rgba(255, 255, 255, ${depthAlpha})`);
-          grad.addColorStop(0.55, `rgba(255, 250, 240, ${depthAlpha * 0.45})`);
-          grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(screenX, screenY, radius * 2.1, 0, Math.PI * 2);
-          ctx.fill();
+        if (f.isCrystal && r >= 2.2) {
+          const strokeColor = isDark
+            ? `rgba(248, 250, 252, ${alpha})`
+            : `rgba(100, 116, 139, ${Math.min(0.7, alpha)})`;
+          const glowColor = isDark
+            ? 'rgba(253, 230, 138, 0.55)'
+            : 'rgba(147, 197, 253, 0.65)';
+          drawCrystal(ctx, screenX, screenY, r, f.rot, f.tilt, strokeColor, glowColor);
         } else {
-          ctx.fillStyle = `rgba(255, 255, 255, ${depthAlpha})`;
+          const fill = isDark
+            ? `rgba(255, 255, 255, ${alpha})`
+            : `rgba(148, 163, 184, ${Math.min(0.65, alpha)})`;
+          ctx.fillStyle = fill;
           ctx.beginPath();
-          ctx.arc(screenX, screenY, radius, 0, Math.PI * 2);
+          ctx.arc(screenX, screenY, Math.max(1, r), 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -154,6 +200,8 @@ export function Snowfall3D() {
       window.removeEventListener('resize', resize);
     };
   }, []);
+
+  if (!isHolidaySeasonActive()) return null;
 
   return (
     <canvas
