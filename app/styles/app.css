@@ -712,9 +712,10 @@ button.reset:hover:not(:has(> *)) {
 }
 
 .predictive-search-form {
-  background: var(--color-light);
+  background: transparent;
   position: sticky;
   top: 0;
+  z-index: 5;
 }
 
 .predictive-search-result {
