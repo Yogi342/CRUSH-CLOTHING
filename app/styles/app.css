@@ -1247,52 +1247,134 @@ button, input, select, a {
 }
 
 /* ==========================================================================
-   DARK / WHITE THEME TOGGLE (MIDNIGHT ATELIER DARK MODE)
+   DARK / WHITE THEME TOGGLE (UNIFORM MIDNIGHT DARK MODE)
    ========================================================================== */
 html[data-theme='dark'],
 html[data-theme='dark'] body {
   background-color: #0b0c10 !important;
-  color: #f3efe8 !important;
-}
-
-html[data-theme='dark'] header {
-  background-color: rgba(11, 12, 16, 0.92) !important;
-  border-color: rgba(255, 255, 255, 0.1) !important;
-  color: #f3efe8 !important;
-}
-
-html[data-theme='dark'] .bg-white,
-html[data-theme='dark'] .bg-\[\#FAF8F5\] {
-  background-color: #101218 !important;
-  color: #f3efe8 !important;
-}
-
-html[data-theme='dark'] .bg-neutral-50,
-html[data-theme='dark'] .bg-neutral-100,
-html[data-theme='dark'] .bg-\[\#F5F1EB\] {
-  background-color: #181b22 !important;
-}
-
-html[data-theme='dark'] .text-neutral-900,
-html[data-theme='dark'] .text-\[\#1C1917\],
-html[data-theme='dark'] .text-black {
   color: #f5f1ea !important;
 }
 
-html[data-theme='dark'] .text-neutral-700,
-html[data-theme='dark'] .text-neutral-600,
-html[data-theme='dark'] .text-neutral-500,
-html[data-theme='dark'] .text-\[\#57534E\] {
+/* Invert dark CRUSH brand logo to crisp white in Dark Mode */
+html[data-theme='dark'] img[src*='crush-logo'] {
+  filter: brightness(0) invert(1) !important;
+}
+
+/* Header, nav bars, sticky bars, modals, drawers & footer */
+html[data-theme='dark'] header,
+html[data-theme='dark'] nav,
+html[data-theme='dark'] footer,
+html[data-theme='dark'] aside,
+html[data-theme='dark'] dialog,
+html[data-theme='dark'] [role='dialog'] {
+  background-color: #0e1016 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #f5f1ea !important;
+}
+
+/* Override ALL white, cream & light-grey surface classes (including opacity variants like bg-white/95) */
+html[data-theme='dark'] [class*='bg-white'],
+html[data-theme='dark'] [class*='bg-[#FAF8F5]'],
+html[data-theme='dark'] [class*='bg-[#faf8f5]'],
+html[data-theme='dark'] [class*='bg-[#FCFBF9]'] {
+  background-color: #12141b !important;
+  color: #f5f1ea !important;
+}
+
+html[data-theme='dark'] [class*='bg-neutral-50'],
+html[data-theme='dark'] [class*='bg-neutral-100'],
+html[data-theme='dark'] [class*='bg-neutral-200'],
+html[data-theme='dark'] [class*='bg-stone-50'],
+html[data-theme='dark'] [class*='bg-stone-100'],
+html[data-theme='dark'] [class*='bg-[#F5F1EB]'],
+html[data-theme='dark'] [class*='bg-[#f5f1eb]'] {
+  background-color: #191c25 !important;
+  color: #f5f1ea !important;
+}
+
+/* Tables (Specifications & Garment Dimensions, Size Guide, Orders) */
+html[data-theme='dark'] table,
+html[data-theme='dark'] thead,
+html[data-theme='dark'] tbody,
+html[data-theme='dark'] tr,
+html[data-theme='dark'] th,
+html[data-theme='dark'] td {
+  background-color: #12141b !important;
+  color: #f5f1ea !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+html[data-theme='dark'] thead th {
+  background-color: #191c25 !important;
+  color: #e6c785 !important;
+}
+
+/* Uniform crisp light typography across sections, lists & dark-text utilities */
+html[data-theme='dark'] main,
+html[data-theme='dark'] section,
+html[data-theme='dark'] p,
+html[data-theme='dark'] li,
+html[data-theme='dark'] dt,
+html[data-theme='dark'] dd,
+html[data-theme='dark'] label,
+html[data-theme='dark'] h1,
+html[data-theme='dark'] h2,
+html[data-theme='dark'] h3,
+html[data-theme='dark'] h4 {
+  color: #f5f1ea;
+}
+
+html[data-theme='dark'] [class*='text-neutral-9'],
+html[data-theme='dark'] [class*='text-neutral-8'],
+html[data-theme='dark'] [class*='text-neutral-7'],
+html[data-theme='dark'] [class*='text-stone-9'],
+html[data-theme='dark'] [class*='text-stone-8'],
+html[data-theme='dark'] [class*='text-stone-7'],
+html[data-theme='dark'] .text-black,
+html[data-theme='dark'] .text-\[\#1C1917\],
+html[data-theme='dark'] .text-\[\#141210\] {
+  color: #f5f1ea !important;
+}
+
+html[data-theme='dark'] [class*='text-neutral-6'],
+html[data-theme='dark'] [class*='text-neutral-5'],
+html[data-theme='dark'] [class*='text-neutral-4'],
+html[data-theme='dark'] [class*='text-stone-6'],
+html[data-theme='dark'] [class*='text-stone-5'],
+html[data-theme='dark'] .text-\[\#57534E\],
+html[data-theme='dark'] .text-\[\#78716C\] {
   color: #b8b3aa !important;
 }
 
-html[data-theme='dark'] .border-neutral-100,
-html[data-theme='dark'] .border-neutral-200,
-html[data-theme='dark'] .border-\[\#E7E0D6\] {
-  border-color: rgba(255, 255, 255, 0.1) !important;
+/* Preserve dark text inside gold CTA buttons */
+html[data-theme='dark'] [class*='from-[#E6C785]'],
+html[data-theme='dark'] [class*='from-[#E6C785]'] * {
+  color: #1c1917 !important;
 }
 
-html[data-theme='dark'] footer {
-  background-color: #08090c !important;
-  border-color: rgba(255, 255, 255, 0.1) !important;
+/* Keep primary dark action buttons distinct with subtle border in Dark Mode */
+html[data-theme='dark'] button[class*='bg-[#1C1917]'],
+html[data-theme='dark'] a[class*='bg-[#1C1917]'],
+html[data-theme='dark'] button[class*='bg-neutral-900'],
+html[data-theme='dark'] a[class*='bg-neutral-900'],
+html[data-theme='dark'] button[class*='bg-black'],
+html[data-theme='dark'] a[class*='bg-black'] {
+  background-color: #1f2430 !important;
+  color: #f5f1ea !important;
+  border: 1px solid rgba(230, 199, 133, 0.4) !important;
+}
+
+/* Borders & form inputs */
+html[data-theme='dark'] [class*='border-neutral-'],
+html[data-theme='dark'] [class*='border-stone-'],
+html[data-theme='dark'] .border-\[\#E7E0D6\] {
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+html[data-theme='dark'] input,
+html[data-theme='dark'] select,
+html[data-theme='dark'] textarea {
+  background-color: #161922 !important;
+  color: #f5f1ea !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
 }

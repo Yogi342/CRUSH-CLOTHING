@@ -460,6 +460,12 @@ export function Layout({children}: {children?: React.ReactNode}) {
             }}
           />
         )}
+        <script
+          nonce={nonce}
+          dangerouslySetInnerHTML={{
+            __html: `try{var t=localStorage.getItem('crush_theme');if(t==='dark'){document.documentElement.dataset.theme='dark';}}catch(e){}`,
+          }}
+        />
       </head>
       <body>
         {gtmId && (
