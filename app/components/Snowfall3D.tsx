@@ -60,7 +60,11 @@ export function Snowfall3D() {
     if (!isHolidaySeasonActive()) return;
     const canvas = canvasRef.current;
     if (!canvas || typeof window === 'undefined') return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const reducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    const speedFactor = reducedMotion ? 0.45 : 1;
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -130,12 +134,12 @@ export function Snowfall3D() {
 
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i];
-        f.wobblePhase += f.wobbleSpeed;
-        f.x += f.vx + Math.sin(f.wobblePhase) * 0.28;
-        f.y += f.vy;
-        f.z += f.vz;
-        f.rot += f.rotSpeed;
-        f.tilt += f.tiltSpeed;
+        f.wobblePhase += f.wobbleSpeed * speedFactor;
+        f.x += (f.vx + Math.sin(f.wobblePhase) * 0.28) * speedFactor;
+        f.y += f.vy * speedFactor;
+        f.z += f.vz * speedFactor;
+        f.rot += f.rotSpeed * speedFactor;
+        f.tilt += f.tiltSpeed * speedFactor;
 
         if (f.z < MIN_Z) f.z = MAX_Z;
         if (f.z > MAX_Z) f.z = MIN_Z;
@@ -189,7 +193,7 @@ export function Snowfall3D() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-30 h-full w-full"
+      className="pointer-events-none fixed inset-0 z-40 h-full w-full"
     />
   );
 }

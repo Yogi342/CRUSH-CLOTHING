@@ -1266,19 +1266,28 @@ html[data-theme='dark'] body {
   color: #f5f1ea !important;
 }
 
-/* Invert dark CRUSH brand logo to crisp white in Dark Mode */
-html[data-theme='dark'] img[src*='crush-logo'] {
+/* Invert dark CRUSH brand logo to crisp white in Dark Mode (keep crush-logo-white.png white) */
+html[data-theme='dark'] img[src*='crush-logo.png'] {
   filter: brightness(0) invert(1) !important;
 }
 
 /* Header, main nav bars, sticky bars, modals, drawers & footer */
 html[data-theme='dark'] header,
 html[data-theme='dark'] header nav,
-html[data-theme='dark'] footer,
 html[data-theme='dark'] aside,
 html[data-theme='dark'] dialog,
 html[data-theme='dark'] [role='dialog'] {
   background-color: #0e1016 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #f5f1ea !important;
+}
+
+html[data-theme='dark'] footer,
+html[data-theme='dark'] footer.crush-footer {
+  --color-ivory: #f5f1ea;
+  --color-stone: #d6d1c8;
+  --color-stone-dark: #a8a29e;
+  background-color: #08090c !important;
   border-color: rgba(255, 255, 255, 0.1) !important;
   color: #f5f1ea !important;
 }
