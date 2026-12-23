@@ -490,14 +490,14 @@ export default function Homepage() {
          ======================================================== */}
       <section
         ref={heroRef}
-        className="crush-hero relative bg-[#FAF8F5] border-b border-[#E7E0D6] pt-6 sm:pt-12 pb-14 sm:pb-24 overflow-hidden"
+        className="crush-hero relative bg-[#FAF8F5] border-b border-[#E7E0D6] pt-3 sm:pt-12 pb-12 sm:pb-24 overflow-hidden"
         aria-label="Atelier Campaign Hero"
       >
         <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(212,197,176,0.18),transparent_70%)]" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           {/* Micro Top Status Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-6 sm:pb-8 border-b border-[#E7E0D6] text-[11px] font-display uppercase tracking-widest text-neutral-500">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 sm:pb-8 border-b border-[#E7E0D6] text-[10px] sm:text-[11px] font-display uppercase tracking-widest text-neutral-500">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               <span className="font-semibold text-[#1C1917]">
@@ -505,33 +505,33 @@ export default function Homepage() {
               </span>
               <span className="text-neutral-300">|</span>
               <span>
-                {totalProductCount ?? products.length} {(totalProductCount ?? products.length) === 1 ? 'Piece' : 'Pieces'} Available
+                {totalProductCount ?? products.length} {(totalProductCount ?? products.length) === 1 ? 'Piece' : 'Pieces'}
               </span>
             </div>
-            <div className="flex items-center gap-4 text-neutral-600">
+            <div className="flex items-center gap-3 text-neutral-600">
               {isHolidaySeasonActive() && (
                 <>
                   <a
                     href="#holiday-poster"
-                    className="inline-flex items-center gap-1.5 text-amber-900 hover:text-[#1C1917] font-semibold transition-colors"
+                    className="inline-flex items-center gap-1 text-amber-900 hover:text-[#1C1917] font-semibold transition-colors"
                   >
                     <span aria-hidden="true">✦</span>
-                    <span>Holiday VIP Offers</span>
+                    <span>Holiday VIP</span>
                   </a>
-                  <span>·</span>
+                  <span className="hidden sm:inline">·</span>
                 </>
               )}
-              <span>New York Atelier</span>
-              <span>·</span>
-              <span>7-Day Returns</span>
+              <span className="hidden sm:inline">New York Atelier</span>
+              <span className="hidden sm:inline">·</span>
+              <span className="hidden sm:inline">US, UK &amp; Canada</span>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center pt-8 sm:pt-12">
-            {/* Left Column: Monumental Typography & Live Flagship Callout */}
-            <div className="lg:col-span-7 space-y-6 sm:space-y-8">
-              <div className="space-y-4">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-[#E7E0D6] shadow-2xs">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 lg:gap-14 items-center pt-4 sm:pt-12">
+            {/* Left Column (Desktop Left, Mobile Below Hero Photo): Monumental Typography & CTAs */}
+            <div className="order-2 lg:order-1 lg:col-span-7 space-y-4 sm:space-y-8">
+              <div className="space-y-2.5 sm:space-y-4">
+                <div className="hidden lg:inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-[#E7E0D6] shadow-2xs">
                   <span className="text-amber-800 text-[10px] font-bold uppercase tracking-[0.2em]">
                     ★ {heroCategory?.title || 'SS26 Atelier Drop'}
                   </span>
@@ -545,21 +545,21 @@ export default function Homepage() {
                   )}
                 </div>
 
-                <h1 className="crush-hero-title font-editorial font-semibold text-[2.25rem] sm:text-5xl lg:text-6xl xl:text-[4.25rem] tracking-[-0.03em] text-[#1C1917] m-0 leading-[1.06]">
+                <h1 className="crush-hero-title font-editorial font-semibold text-[1.75rem] sm:text-5xl lg:text-6xl xl:text-[4.25rem] tracking-[-0.03em] text-[#1C1917] m-0 leading-[1.08]">
                   Silhouettes Of
-                  <span className="block text-[#78716C] font-medium mt-1.5">
+                  <span className="block text-[#78716C] font-medium mt-1">
                     Sculptural Grace.
                   </span>
                 </h1>
               </div>
 
-              <p className="crush-hero-sub font-body text-[15px] sm:text-[17px] text-[#57534E] max-w-xl leading-[1.68] m-0">
+              <p className="crush-hero-sub font-body text-[13px] sm:text-[17px] text-[#57534E] max-w-xl leading-[1.5] sm:leading-[1.68] m-0 line-clamp-2 sm:line-clamp-none">
                 Contemporary women’s luxury wardrobe engineered for effortless movement and sculptural presence. Explore live ready-to-wear curated by category.
               </p>
 
-              {/* Live Flagship Garment Callout Capsule */}
+              {/* Live Flagship Garment Callout Capsule (Desktop; mobile already highlights piece in visual hero above) */}
               {heroProduct && (
-                <div className="p-4 sm:p-5 rounded-2xl bg-white border border-[#E7E0D6] shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 max-w-xl">
+                <div className="hidden lg:flex p-4 sm:p-5 rounded-2xl bg-white border border-[#E7E0D6] shadow-sm flex-col sm:flex-row items-start sm:items-center justify-between gap-4 max-w-xl">
                   <div className="flex items-center gap-3.5 min-w-0">
                     {(selectedHeroColor?.image || heroProduct.featuredImage?.url) && (
                       <div className="w-14 h-16 rounded-xl overflow-hidden bg-neutral-100 shrink-0 border border-[#E7E0D6]">
@@ -606,46 +606,48 @@ export default function Homepage() {
               )}
 
               {/* Dual Action CTAs */}
-              <div className="crush-hero-ctas flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+              <div className="crush-hero-ctas grid grid-cols-2 sm:flex sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1 sm:pt-2">
                 <Link
                   to="/collections/all"
-                  className="crush-btn crush-btn-primary text-center"
+                  className="crush-btn crush-btn-primary text-center whitespace-nowrap !px-3.5 sm:!px-7 !text-[11px] sm:!text-xs"
                 >
-                  <span>Explore Live Catalog</span>
+                  <span>Shop Catalog</span>
                   <span className="group-hover-arrow ml-1">→</span>
                 </Link>
                 <Link
                   to="/collections"
-                  className="crush-btn crush-btn-secondary text-center"
+                  className="crush-btn crush-btn-secondary text-center whitespace-nowrap !px-3.5 sm:!px-7 !text-[11px] sm:!text-xs"
                 >
-                  <span>Browse By Category</span>
+                  <span>Categories</span>
                 </Link>
               </div>
 
               {/* Craftsmanship Bullet Strip */}
-              <div className="pt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] font-display uppercase tracking-wider text-neutral-500 border-t border-[#E7E0D6]">
+              <div className="pt-3 sm:pt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[10px] sm:text-[11px] font-display uppercase tracking-wider text-neutral-500 border-t border-[#E7E0D6]">
                 <span className="flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#1C1917]" />
                   Quality Inspected
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#1C1917]" />
-                  7-Day Returns
+                  US, UK &amp; Canada Delivery
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#1C1917]" />
-                  Shipping at checkout
+                  7-Day Returns
                 </span>
               </div>
             </div>
 
-            {/* Right Column: Live Multi-Product Spotlight Stage */}
-            <div className="lg:col-span-5 relative">
-              <div className="relative aspect-[3/4] max-w-md mx-auto lg:max-w-none rounded-3xl overflow-hidden shadow-2xl border border-[#E7E0D6] bg-neutral-100 group">
+            {/* Right Column (Mobile First Above Fold, Desktop Right): Live Multi-Product Spotlight Stage */}
+            <div className="order-1 lg:order-2 lg:col-span-5 relative">
+              <div className="relative h-[295px] sm:h-[420px] lg:h-auto lg:aspect-[3/4] max-w-md mx-auto lg:max-w-none rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl border border-[#E7E0D6] bg-neutral-100 group">
                 {(selectedHeroColor?.image || heroProduct?.featuredImage?.url) ? (
                   <img
-                    src={optimizeImageUrl(selectedHeroColor?.image || heroProduct.featuredImage.url, 900)}
+                    src={optimizeImageUrl(selectedHeroColor?.image || heroProduct.featuredImage.url, 720)}
                     alt={selectedHeroColor?.alt || heroProduct?.title || 'CRUSH Featured Piece'}
+                    width={720}
+                    height={960}
                     className="w-full h-full object-cover object-top transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-103"
                     loading="eager"
                     fetchPriority="high"
@@ -743,7 +745,7 @@ export default function Homepage() {
 
               {/* Live Color Swatches for Active Hero Piece */}
               {heroColorways.length > 1 && (
-                <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                <div className="hidden sm:flex mt-3 flex-wrap items-center justify-center gap-2">
                   {heroColorways.slice(0, 6).map((c, idx) => (
                     <button
                       key={c.id}
@@ -979,11 +981,12 @@ export default function Homepage() {
                 <div className="relative aspect-[4/5] rounded-3xl overflow-hidden bg-neutral-100 border border-[#E7E0D6] shadow-xl">
                   {activeStudioImage && (
                     <img
-                      src={optimizeImageUrl(activeStudioImage, 800)}
+                      src={optimizeImageUrl(activeStudioImage, 640)}
                       alt={selectedColor.alt}
                       className="w-full h-full object-cover object-top"
                       loading="lazy"
                       decoding="async"
+                      fetchPriority="low"
                     />
                   )}
                   <div className="absolute top-4 left-4 bg-white/95 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-[#E7E0D6] shadow-sm flex items-center gap-2">
@@ -1181,11 +1184,12 @@ export default function Homepage() {
                 >
                   {cat.image ? (
                     <img
-                      src={optimizeImageUrl(cat.image, 800)}
+                      src={optimizeImageUrl(cat.image, 600)}
                       alt={cat.title}
                       className="w-full h-full object-cover object-top transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105 opacity-85 group-hover:opacity-95"
                       loading="lazy"
                       decoding="async"
+                      fetchPriority="low"
                     />
                   ) : (
                     <div className="w-full h-full bg-gradient-to-br from-[#292524] via-[#1C1917] to-[#141210]" />

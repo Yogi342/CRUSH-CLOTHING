@@ -105,7 +105,7 @@ export function Snowfall3D() {
       canvas.height = height * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const targetCount = width < 768 ? 24 : 40;
+      const targetCount = width < 768 ? 14 : 26;
       if (flakes.length === 0) {
         for (let i = 0; i < targetCount; i++) {
           flakes.push(createFlake(true, i));
@@ -123,7 +123,7 @@ export function Snowfall3D() {
 
     const render = () => {
       if (document.hidden) {
-        rafId = requestAnimationFrame(render);
+        rafId = 0;
         return;
       }
 
@@ -162,13 +162,13 @@ export function Snowfall3D() {
 
         if (f.isCrystal && r >= 2.2) {
           const strokeColor = isDark
-            ? `rgba(248, 250, 252, ${alpha})`
-            : `rgba(100, 116, 139, ${Math.min(0.7, alpha)})`;
+            ? `rgba(248, 250, 252, ${Math.min(0.6, alpha)})`
+            : `rgba(100, 116, 139, ${Math.min(0.38, alpha)})`;
           drawCrystal(ctx, screenX, screenY, r, f.rot, f.tilt, strokeColor);
         } else {
           ctx.fillStyle = isDark
-            ? `rgba(255, 255, 255, ${alpha})`
-            : `rgba(148, 163, 184, ${Math.min(0.65, alpha)})`;
+            ? `rgba(255, 255, 255, ${Math.min(0.55, alpha)})`
+            : `rgba(148, 163, 184, ${Math.min(0.34, alpha)})`;
           ctx.beginPath();
           ctx.arc(screenX, screenY, Math.max(1, r), 0, Math.PI * 2);
           ctx.fill();
@@ -178,12 +178,20 @@ export function Snowfall3D() {
       rafId = requestAnimationFrame(render);
     };
 
+    const handleVisibilityChange = () => {
+      if (!document.hidden && !rafId) {
+        rafId = requestAnimationFrame(render);
+      }
+    };
+
     window.addEventListener('resize', resize);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     rafId = requestAnimationFrame(render);
 
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, []);
 
@@ -193,7 +201,7 @@ export function Snowfall3D() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-40 h-full w-full"
+      className="pointer-events-none fixed inset-0 z-10 h-full w-full"
     />
   );
 }

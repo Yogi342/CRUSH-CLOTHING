@@ -562,6 +562,30 @@ export function matchesCategory(
     if (curated.group === 'color') {
       return curated.keywords.some((kw) => new RegExp(`\\b${kw}\\b`, 'i').test(`${title} ${colorsText} ${tags}`));
     }
+    if (curated.handle === 'wedding-guest') {
+      const resolvedCat = resolveProductCategory(product)?.id;
+      if (resolvedCat !== 'dresses' && resolvedCat !== 'partywear') {
+        return false;
+      }
+      return curated.keywords.some((kw) => new RegExp(`\\b${kw}\\b`, 'i').test(combined));
+    }
+    if (curated.handle === 'cocktail-party') {
+      const resolvedCat = resolveProductCategory(product)?.id;
+      if (
+        resolvedCat !== 'partywear' &&
+        resolvedCat !== 'dresses' &&
+        !(resolvedCat === 'sets' && /\b(sequin|velvet|satin|party|cocktail|lace)\b/i.test(combined))
+      ) {
+        return false;
+      }
+      return curated.keywords.some((kw) => combined.includes(kw));
+    }
+    if (curated.handle === 'vacation-resort') {
+      if (/\b(sweater|turtleneck|blazer|velvet|coat|hoodie)\b/i.test(title)) {
+        return false;
+      }
+      return curated.keywords.some((kw) => combined.includes(kw));
+    }
     return curated.keywords.some((kw) => combined.includes(kw));
   }
 

@@ -24,6 +24,10 @@ interface CountdownParts {
   seconds: string;
 }
 
+function getInitialCountdown(): CountdownParts {
+  return {days: '--', hours: '--', minutes: '--', seconds: '--'};
+}
+
 function getCountdown(): CountdownParts {
   const diff = Math.max(
     0,
@@ -52,9 +56,7 @@ export function HolidayFramerBanner({
 }: HolidayFramerBannerProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [passFlipped, setPassFlipped] = useState(false);
-  const [countdown, setCountdown] = useState<CountdownParts>(() =>
-    getCountdown(),
-  );
+  const [countdown, setCountdown] = useState<CountdownParts>(getInitialCountdown);
 
   const deck = useMemo(
     () =>
@@ -66,6 +68,7 @@ export function HolidayFramerBanner({
 
   useEffect(() => {
     if (!isHolidaySeasonActive()) return;
+    setCountdown(getCountdown());
     const timer = window.setInterval(() => {
       setCountdown(getCountdown());
     }, 1000);
@@ -244,10 +247,11 @@ export function HolidayFramerBanner({
                         }`}
                       >
                         <img
-                          src={optimizeImageUrl(item.featuredImage?.url, 720)}
+                          src={optimizeImageUrl(item.featuredImage?.url, 480)}
                           alt={item.title || 'Holiday Look'}
                           loading="lazy"
                           decoding="async"
+                          fetchPriority="low"
                           className="w-full h-full object-cover object-top"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />

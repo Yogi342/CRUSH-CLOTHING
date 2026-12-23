@@ -469,20 +469,30 @@ export default function ProductPage() {
     images,
   ]);
 
-  // Intersection observer for sticky quick-add bar
+  // Intersection observer for sticky quick-add bar (only show after user scrolls past initial hero fold)
   useEffect(() => {
     const el = mainCtaRef.current;
     if (!el) return;
 
+    let ctaOutOfView = false;
+    const syncVisibility = () => {
+      setIsStickyVisible(ctaOutOfView && window.scrollY > 320);
+    };
+
     const observer = new IntersectionObserver(
       ([entry]) => {
-        setIsStickyVisible(!entry.isIntersecting);
+        ctaOutOfView = !entry.isIntersecting;
+        syncVisibility();
       },
       {threshold: 0},
     );
 
     observer.observe(el);
-    return () => observer.disconnect();
+    window.addEventListener('scroll', syncVisibility, {passive: true});
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', syncVisibility);
+    };
   }, []);
 
   // Update selected option in URL and state

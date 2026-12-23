@@ -167,9 +167,9 @@ export function Header({
 
           {/* Centered Calm Luxury Banner */}
           <div className="flex-1 text-center font-display text-[9px] sm:text-[11px] tracking-[0.12em] sm:tracking-[0.2em] uppercase text-[#EFEAE2] leading-snug">
-            <span>SHIPPING CALCULATED AT CHECKOUT</span>
+            <span>NEW SEASON DRESSES &amp; CO-ORDS</span>
             <span className="mx-2 sm:mx-3 text-neutral-500">·</span>
-            <span>7-DAY ATELIER RETURNS</span>
+            <span>SHIPS TO US, UK &amp; CANADA</span>
           </div>
 
           {/* Dismiss button */}
@@ -928,8 +928,10 @@ export function HeaderMenu({
           {flagshipProduct?.featuredImage?.url && (
             <div className="w-12 h-14 rounded-lg overflow-hidden shrink-0 border border-neutral-800 bg-neutral-900 shadow-xs">
               <img
-                src={flagshipProduct.featuredImage.url}
+                src={optimizeImageUrl(flagshipProduct.featuredImage.url, 160)}
                 alt={flagshipProduct.featuredImage.altText || flagshipProduct.title}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover object-top"
               />
             </div>
