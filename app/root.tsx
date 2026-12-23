@@ -243,7 +243,7 @@ export function Layout({children}: {children?: React.ReactNode}) {
   const appUrl = isDev ? `${appStyles}?direct` : appStyles;
 
   return (
-    <html lang="en-US" suppressHydrationWarning>
+    <html lang="en-US" data-theme="dark" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
@@ -349,6 +349,15 @@ export function Layout({children}: {children?: React.ReactNode}) {
                 align-items: center;
                 justify-content: center;
                 text-align: center;
+              }
+              html[data-theme='dark'],
+              html[data-theme='dark'] body {
+                background-color: #0b0c10;
+                color: #f5f1ea;
+              }
+              html[data-theme='dark'] .crush-header-wrapper {
+                background-color: #0e1016;
+                border-bottom-color: rgba(255, 255, 255, 0.1);
               }
             `,
           }}
@@ -463,7 +472,7 @@ export function Layout({children}: {children?: React.ReactNode}) {
         <script
           nonce={nonce}
           dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem('crush_theme');if(t==='dark'){document.documentElement.dataset.theme='dark';}}catch(e){}`,
+            __html: `try{var t=localStorage.getItem('crush_theme');document.documentElement.dataset.theme=(t==='light'?'light':'dark');}catch(e){document.documentElement.dataset.theme='dark';}`,
           }}
         />
       </head>

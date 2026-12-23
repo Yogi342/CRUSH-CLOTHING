@@ -1287,6 +1287,10 @@ html[data-theme='dark'] [role='dialog'] {
   color: #f5f1ea !important;
 }
 
+html[data-theme='dark'] header button span.bg-neutral-900 {
+  background-color: #f5f1ea !important;
+}
+
 html[data-theme='dark'] footer,
 html[data-theme='dark'] footer.crush-footer {
   --color-ivory: #f5f1ea;

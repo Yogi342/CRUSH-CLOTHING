@@ -1099,16 +1099,16 @@ function HeaderMenuMobileToggle() {
 }
 
 function ThemeToggle() {
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const [theme, setTheme] = useState<'light' | 'dark'>('dark');
 
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem('crush_theme');
-      const initial = saved === 'dark' ? 'dark' : 'light';
+      const initial = saved === 'light' ? 'light' : 'dark';
       setTheme(initial);
       document.documentElement.dataset.theme = initial;
     } catch {
-      // ignore storage errors
+      document.documentElement.dataset.theme = 'dark';
     }
   }, []);
 
