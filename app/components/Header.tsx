@@ -236,7 +236,7 @@ export function Header({
           <NavLink
             prefetch="intent"
             to="/wishlist"
-            className="inline-flex items-center gap-1.5 py-1.5 px-2.5 sm:px-3 rounded-full text-neutral-700 hover:text-black hover:bg-neutral-100 transition-all no-underline text-[11px] font-display font-medium tracking-wider uppercase border border-transparent hover:border-neutral-200"
+            className="hidden sm:inline-flex items-center gap-1.5 py-1.5 px-2.5 sm:px-3 rounded-full text-neutral-700 hover:text-black hover:bg-neutral-100 transition-all no-underline text-[11px] font-display font-medium tracking-wider uppercase border border-transparent hover:border-neutral-200"
             aria-label="Saved pieces wishlist"
             title="Saved Pieces"
           >
@@ -1127,7 +1127,7 @@ function ThemeToggle() {
       onClick={toggle}
       aria-label={`Switch to ${theme === 'dark' ? 'white' : 'dark'} theme`}
       title={`Switch to ${theme === 'dark' ? 'White' : 'Dark'} Mode`}
-      className="inline-flex items-center gap-1.5 py-1.5 px-2.5 sm:px-3 rounded-full text-neutral-700 hover:text-black hover:bg-neutral-100 transition-all text-[10px] sm:text-[11px] font-display font-medium tracking-wider uppercase border border-neutral-200 bg-transparent cursor-pointer"
+      className="inline-flex items-center gap-1.5 py-1 px-2 sm:py-1.5 sm:px-3 rounded-full text-neutral-700 hover:text-black hover:bg-neutral-100 transition-all text-[10px] sm:text-[11px] font-display font-medium tracking-wider uppercase border border-neutral-200 bg-transparent cursor-pointer shrink-0"
     >
       <span aria-hidden="true">{theme === 'dark' ? '☀️' : '🌙'}</span>
       <span className="hidden sm:inline">

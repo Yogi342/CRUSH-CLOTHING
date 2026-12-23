@@ -130,7 +130,7 @@ export function HolidayFramerBanner({
               ].map((item) => (
                 <div
                   key={item.label}
-                  className="px-3 py-2 rounded-xl bg-black/40 border border-[#D4AF37]/25 text-center min-w-[60px]"
+                  className="px-2.5 sm:px-3 py-2 rounded-xl bg-black/40 border border-[#D4AF37]/25 text-center min-w-[54px] sm:min-w-[64px]"
                 >
                   <span className="block font-editorial text-lg sm:text-2xl font-semibold text-[#FDE68A] tabular-nums">
                     {item.value}
@@ -209,8 +209,8 @@ export function HolidayFramerBanner({
           {/* RIGHT: Interactive 3D Fanned Lookbook Deck */}
           <div className="lg:col-span-5 flex flex-col items-center">
             {deck.length > 0 && (
-              <div className="w-full max-w-[360px] space-y-4">
-                <div className="relative h-[420px] sm:h-[460px] w-full [perspective:1200px]">
+              <div className="w-full max-w-[270px] sm:max-w-[350px] space-y-4 pr-3 sm:pr-0">
+                <div className="relative h-[380px] sm:h-[450px] w-full [perspective:1200px]">
                   {deck.map((item, idx) => {
                     const offset =
                       (idx - activeIndex + deck.length) % deck.length;
@@ -231,7 +231,7 @@ export function HolidayFramerBanner({
                           }
                         }}
                         style={{
-                          transform: `translate3d(${offset * 18}px, ${offset * 10}px, 0) scale(${1 - offset * 0.055}) rotate(${offset * 2.5}deg)`,
+                          transform: `translate3d(${offset * 12}px, ${offset * 8}px, 0) scale(${1 - offset * 0.055}) rotate(${offset * 2}deg)`,
                           opacity: offset > 2 ? 0 : 1 - offset * 0.18,
                           zIndex: deck.length - offset,
                           transition:
