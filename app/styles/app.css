@@ -1249,6 +1249,16 @@ button, input, select, a {
 /* ==========================================================================
    DARK / WHITE THEME TOGGLE (UNIFORM MIDNIGHT DARK MODE)
    ========================================================================== */
+html[data-theme='dark'] {
+  --color-ink: #f5f1ea;
+  --color-ivory: #0b0c10;
+  --color-stone: rgba(255, 255, 255, 0.14);
+  --color-stone-light: #a8a29e;
+  --color-stone-dark: #a8a29e;
+  --color-light: #12141b;
+  --color-dark: #f5f1ea;
+}
+
 html[data-theme='dark'],
 html[data-theme='dark'] body {
   background-color: #0b0c10 !important;
@@ -1260,9 +1270,9 @@ html[data-theme='dark'] img[src*='crush-logo'] {
   filter: brightness(0) invert(1) !important;
 }
 
-/* Header, nav bars, sticky bars, modals, drawers & footer */
+/* Header, main nav bars, sticky bars, modals, drawers & footer */
 html[data-theme='dark'] header,
-html[data-theme='dark'] nav,
+html[data-theme='dark'] header nav,
 html[data-theme='dark'] footer,
 html[data-theme='dark'] aside,
 html[data-theme='dark'] dialog,
@@ -1347,8 +1357,8 @@ html[data-theme='dark'] .text-\[\#78716C\] {
 }
 
 /* Preserve dark text inside gold CTA buttons */
-html[data-theme='dark'] [class*='from-[#E6C785]'],
-html[data-theme='dark'] [class*='from-[#E6C785]'] * {
+html[data-theme='dark'] .crush-gold-cta,
+html[data-theme='dark'] .crush-gold-cta span {
   color: #1c1917 !important;
 }
 
