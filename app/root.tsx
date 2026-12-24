@@ -241,23 +241,57 @@ export function Layout({children}: {children?: React.ReactNode}) {
   const nonce = useNonce();
   const rootData = useRouteLoaderData<RootLoader>('root');
 
-  // Load external Google Fonts asynchronously after hydration to prevent
-  // render-blocking FCP and avoid React hydration mismatches (#418) in <head>.
-  useEffect(() => {
-    if (document.querySelector('link[data-crush-fonts]')) return;
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href =
-      'https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Syne:wght@500;600;700;800&display=swap';
-    link.setAttribute('data-crush-fonts', 'true');
-    document.head.appendChild(link);
-  }, []);
   const gtmId = rootData?.gtmId || null;
   // Prevent duplicate GA4 events when Google Tag Manager is active
   const ga4Id = gtmId ? null : (rootData?.ga4Id || null);
   const clarityId = rootData?.clarityId || null;
   const tiktokPixelId = rootData?.tiktokPixelId || DEFAULT_TIKTOK_PIXEL_ID;
   const googleSiteVerification = rootData?.googleSiteVerification || null;
+
+  // Load external Google Fonts and analytics tags after hydration so third-party
+  // DOM insertions into <head> cannot race with React 18 hydrateRoot (#418).
+  useEffect(() => {
+    if (!document.querySelector('link[data-crush-fonts]')) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href =
+        'https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Syne:wght@500;600;700;800&display=swap';
+      link.setAttribute('data-crush-fonts', 'true');
+      document.head.appendChild(link);
+    }
+
+    const appendScriptOnce = (key: string, src: string) => {
+      if (document.querySelector(`script[data-crush-analytics="${key}"]`)) return;
+      const script = document.createElement('script');
+      script.async = true;
+      script.src = src;
+      script.setAttribute('data-crush-analytics', key);
+      if (nonce) script.nonce = nonce;
+      document.head.appendChild(script);
+    };
+
+    if (clarityId) {
+      appendScriptOnce('clarity', `https://www.clarity.ms/tag/${clarityId}`);
+    }
+    if (gtmId) {
+      appendScriptOnce(
+        'gtm',
+        `https://www.googletagmanager.com/gtm.js?id=${gtmId}`,
+      );
+    }
+    if (ga4Id) {
+      appendScriptOnce(
+        'ga4',
+        `https://www.googletagmanager.com/gtag/js?id=${ga4Id}`,
+      );
+    }
+    if (tiktokPixelId) {
+      appendScriptOnce(
+        'tiktok',
+        `https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=${tiktokPixelId}&lib=ttq`,
+      );
+    }
+  }, [clarityId, gtmId, ga4Id, tiktokPixelId, nonce]);
 
   // In Vite dev mode, CSS urls without `?direct` are served with Content-Type: text/javascript
   // which causes browsers to reject the stylesheet until JS loads (causing FOUC).
@@ -430,61 +464,48 @@ export function Layout({children}: {children?: React.ReactNode}) {
           />
         )}
         {clarityId && (
-          <script
-            nonce={nonce}
-            suppressHydrationWarning
-            dangerouslySetInnerHTML={{
-              __html: `
-                (function(c,l,a,r,i,t,y){
-                  c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-                  t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-                  y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-                })(window, document, "clarity", "script", "${clarityId}");
-              `,
-            }}
-          />
+          <>
+            <link
+              rel="preload"
+              as="script"
+              href={`https://www.clarity.ms/tag/${clarityId}`}
+            />
+            <script
+              nonce={nonce}
+              suppressHydrationWarning
+              dangerouslySetInnerHTML={{
+                __html: `window.clarity=window.clarity||function(){(window.clarity.q=window.clarity.q||[]).push(arguments);};`,
+              }}
+            />
+          </>
         )}
         {gtmId && (
           <script
             nonce={nonce}
             suppressHydrationWarning
             dangerouslySetInnerHTML={{
-              __html: `
-                (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-                new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-                j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-                'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-                })(window,document,'script','dataLayer','${gtmId}');
-              `,
+              __html: `window.dataLayer=window.dataLayer||[];window.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});`,
             }}
           />
         )}
         {ga4Id && (
-          <>
-            <script
-              async
-              nonce={nonce}
-              suppressHydrationWarning
-              src={`https://www.googletagmanager.com/gtag/js?id=${ga4Id}`}
-            />
-            <script
-              nonce={nonce}
-              suppressHydrationWarning
-              dangerouslySetInnerHTML={{
-                __html: `
-                  window.dataLayer = window.dataLayer || [];
-                  function gtag(){dataLayer.push(arguments);}
-                  gtag('js', new Date());
-                  gtag('config', '${ga4Id}', {
-                    send_page_view: false,
-                    linker: {
-                      domains: ['www.crushclothing.co', 'crushclothing.co', 'checkout.crushclothing.co']
-                    }
-                  });
-                `,
-              }}
-            />
-          </>
+          <script
+            nonce={nonce}
+            suppressHydrationWarning
+            dangerouslySetInnerHTML={{
+              __html: `
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                gtag('js', new Date());
+                gtag('config', '${ga4Id}', {
+                  send_page_view: false,
+                  linker: {
+                    domains: ['www.crushclothing.co', 'crushclothing.co', 'checkout.crushclothing.co']
+                  }
+                });
+              `,
+            }}
+          />
         )}
         {tiktokPixelId && (
           <script
@@ -492,11 +513,11 @@ export function Layout({children}: {children?: React.ReactNode}) {
             suppressHydrationWarning
             dangerouslySetInnerHTML={{
               __html: `
-                !function (w, d, t) {
-                  w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e},ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js",o=n&&n.partner;ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=r,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};n=document.createElement("script");n.type="text/javascript",n.async=!0,n.src=r+"?sdkid="+e+"&lib="+t;e=document.getElementsByTagName("script")[0];e.parentNode.insertBefore(n,e)};
+                !function (w, t) {
+                  w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e},ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js";ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=r,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};};
                   ttq.load('${tiktokPixelId}');
                   ttq.page();
-                }(window, document, 'ttq');
+                }(window, 'ttq');
               `,
             }}
           />
