@@ -1301,8 +1301,11 @@ html[data-theme='dark'] footer.crush-footer {
   color: #f5f1ea !important;
 }
 
-/* Override ALL white, cream & light-grey surface classes (including opacity variants like bg-white/95) */
-html[data-theme='dark'] [class*='bg-white'],
+/* Override white, cream & light-grey surface classes (keep subtle translucent glass bg-white/10..bg-white/25 intact) */
+html[data-theme='dark'] [class~='bg-white'],
+html[data-theme='dark'] [class*='bg-white/9'],
+html[data-theme='dark'] [class*='bg-white/8'],
+html[data-theme='dark'] [class*='bg-white/7'],
 html[data-theme='dark'] [class*='bg-[#FAF8F5]'],
 html[data-theme='dark'] [class*='bg-[#faf8f5]'],
 html[data-theme='dark'] [class*='bg-[#FCFBF9]'] {
@@ -1384,16 +1387,132 @@ html[data-theme='dark'] .crush-gold-cta span {
   color: #1c1917 !important;
 }
 
-/* Keep primary dark action buttons distinct with subtle border in Dark Mode */
-html[data-theme='dark'] button[class*='bg-[#1C1917]'],
-html[data-theme='dark'] a[class*='bg-[#1C1917]'],
-html[data-theme='dark'] button[class*='bg-neutral-900'],
-html[data-theme='dark'] a[class*='bg-neutral-900'],
-html[data-theme='dark'] button[class*='bg-black'],
-html[data-theme='dark'] a[class*='bg-black'] {
-  background-color: #1f2430 !important;
+/* Primary Buttons & Selected Solid Pills:
+   Dark Mode -> Always Crisp White (#f5f1ea) with Dark Ink (#0b0c10)
+   Light/White Mode -> Always Dark Ink (#1C1917) with White (#FFFFFF) */
+html[data-theme='dark'] .crush-nav-progress__bar {
+  background: #f5f1ea;
+}
+
+html[data-theme='dark'] .crush-btn-primary,
+html[data-theme='dark'] button[class~='bg-[#1C1917]']:not(:disabled),
+html[data-theme='dark'] a[class~='bg-[#1C1917]'],
+html[data-theme='dark'] button[class~='bg-[#141210]']:not(:disabled),
+html[data-theme='dark'] a[class~='bg-[#141210]'],
+html[data-theme='dark'] button[class~='bg-neutral-900']:not(:disabled),
+html[data-theme='dark'] a[class~='bg-neutral-900'],
+html[data-theme='dark'] button[class~='bg-stone-900']:not(:disabled),
+html[data-theme='dark'] a[class~='bg-stone-900'],
+html[data-theme='dark'] button[class~='bg-black']:not(:disabled),
+html[data-theme='dark'] a[class~='bg-black'],
+html[data-theme='dark'] button:not(:disabled) > span[class~='bg-[#1C1917]'],
+html[data-theme='dark'] button:not(:disabled) > span[class~='bg-[#141210]'],
+html[data-theme='dark'] button:not(:disabled) > span[class~='bg-neutral-900'],
+html[data-theme='dark'] button:not(:disabled) > span[class~='bg-stone-900'],
+html[data-theme='dark'] button:not(:disabled) > span[class~='bg-black'] {
+  background-color: #f5f1ea !important;
+  color: #0b0c10 !important;
+  border-color: #f5f1ea !important;
+  box-shadow: 0 6px 20px rgba(245, 241, 234, 0.14) !important;
+}
+
+html[data-theme='dark'] .crush-btn-primary *,
+html[data-theme='dark'] button[class~='bg-[#1C1917]']:not(:disabled) *,
+html[data-theme='dark'] a[class~='bg-[#1C1917]'] *,
+html[data-theme='dark'] button[class~='bg-[#141210]']:not(:disabled) *,
+html[data-theme='dark'] a[class~='bg-[#141210]'] *,
+html[data-theme='dark'] button[class~='bg-neutral-900']:not(:disabled) *,
+html[data-theme='dark'] a[class~='bg-neutral-900'] *,
+html[data-theme='dark'] button[class~='bg-stone-900']:not(:disabled) *,
+html[data-theme='dark'] a[class~='bg-stone-900'] *,
+html[data-theme='dark'] button[class~='bg-black']:not(:disabled) *,
+html[data-theme='dark'] a[class~='bg-black'] *,
+html[data-theme='dark'] button:not(:disabled) > span[class~='bg-[#1C1917]'] *,
+html[data-theme='dark'] button:not(:disabled) > span[class~='bg-[#141210]'] *,
+html[data-theme='dark'] button:not(:disabled) > span[class~='bg-neutral-900'] *,
+html[data-theme='dark'] button:not(:disabled) > span[class~='bg-stone-900'] *,
+html[data-theme='dark'] button:not(:disabled) > span[class~='bg-black'] * {
+  color: #0b0c10 !important;
+}
+
+html[data-theme='dark'] .crush-btn-primary:hover,
+html[data-theme='dark'] .crush-btn-primary:focus-visible,
+html[data-theme='dark'] button[class~='bg-[#1C1917]']:not(:disabled):hover,
+html[data-theme='dark'] a[class~='bg-[#1C1917]']:hover,
+html[data-theme='dark'] button[class~='bg-[#141210]']:not(:disabled):hover,
+html[data-theme='dark'] a[class~='bg-[#141210]']:hover,
+html[data-theme='dark'] button[class~='bg-neutral-900']:not(:disabled):hover,
+html[data-theme='dark'] a[class~='bg-neutral-900']:hover,
+html[data-theme='dark'] button[class~='bg-black']:not(:disabled):hover,
+html[data-theme='dark'] a[class~='bg-black']:hover,
+html[data-theme='dark'] button:not(:disabled):hover > span[class~='bg-neutral-900'],
+html[data-theme='dark'] button:not(:disabled):hover > span[class~='bg-[#1C1917]'] {
+  background-color: #ffffff !important;
+  color: #0b0c10 !important;
+  border-color: #ffffff !important;
+  box-shadow: 0 8px 26px rgba(255, 255, 255, 0.22) !important;
+}
+
+html[data-theme='dark'] button:disabled > span[class~='bg-neutral-900'],
+html[data-theme='dark'] button:disabled > span[class~='bg-[#1C1917]'],
+html[data-theme='dark'] button[class~='bg-neutral-900']:disabled,
+html[data-theme='dark'] button[class~='bg-[#1C1917]']:disabled,
+html[data-theme='dark'] button[class*='bg-[#1C1917]/']:disabled {
+  background-color: #232734 !important;
+  color: #9ca3af !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow: none !important;
+}
+
+/* Secondary Outline Buttons in Dark Mode (dark surface -> crisp white on hover) */
+html[data-theme='dark'] .crush-btn-secondary {
+  background-color: #161922 !important;
   color: #f5f1ea !important;
-  border: 1px solid rgba(230, 199, 133, 0.4) !important;
+  border: 1.5px solid rgba(245, 241, 234, 0.3) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme='dark'] .crush-btn-secondary * {
+  color: #f5f1ea !important;
+}
+
+html[data-theme='dark'] .crush-btn-secondary:hover,
+html[data-theme='dark'] .crush-btn-secondary:focus-visible {
+  background-color: #f5f1ea !important;
+  color: #0b0c10 !important;
+  border-color: #f5f1ea !important;
+  box-shadow: 0 6px 20px rgba(245, 241, 234, 0.18) !important;
+}
+
+html[data-theme='dark'] .crush-btn-secondary:hover *,
+html[data-theme='dark'] .crush-btn-secondary:focus-visible * {
+  color: #0b0c10 !important;
+}
+
+/* Hover inversion for icon/stepper/filter outline buttons in Dark Mode */
+html[data-theme='dark'] button[class*='hover:bg-neutral-900']:not(:disabled):hover,
+html[data-theme='dark'] button[class*='hover:bg-[#1C1917]']:not(:disabled):hover,
+html[data-theme='dark'] a[class*='hover:bg-[#1C1917]']:hover {
+  background-color: #f5f1ea !important;
+  color: #0b0c10 !important;
+  border-color: #f5f1ea !important;
+}
+
+html[data-theme='dark'] button[class*='hover:bg-neutral-900']:not(:disabled):hover *,
+html[data-theme='dark'] button[class*='hover:bg-[#1C1917]']:not(:disabled):hover *,
+html[data-theme='dark'] a[class*='hover:bg-[#1C1917]']:hover * {
+  color: #0b0c10 !important;
+}
+
+/* Preserve high-contrast count badge inside inverted Bag pill & mobile bottom nav */
+html[data-theme='dark'] header button[class~='bg-[#1C1917]'] > span[class~='bg-white'] {
+  background-color: #0b0c10 !important;
+  color: #f5f1ea !important;
+}
+
+html[data-theme='dark'] button span.rounded-full[class~='bg-[#1C1917]'] {
+  background-color: #f5f1ea !important;
+  color: #0b0c10 !important;
 }
 
 /* Borders & form inputs */
