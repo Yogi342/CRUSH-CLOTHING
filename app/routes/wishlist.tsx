@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react';
-import {Link, useFetcher, useLoaderData} from 'react-router';
+import {Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/wishlist';
 import {ProductItem} from '~/components/ProductItem';
 import {
@@ -40,31 +40,54 @@ export default function WishlistPage() {
   const {isLoggedIn, wishlistUserKey, customerName} =
     useLoaderData<typeof loader>();
   const activeWishlistKey = wishlistUserKey || 'guest';
-  const fetcher = useFetcher<{products: any[]}>();
+  const [loadedProducts, setLoadedProducts] = useState<any[]>([]);
+  const [isLoadingProducts, setIsLoadingProducts] = useState(false);
   const [savedHandles, setSavedHandles] = useState<string[]>([]);
   const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
-    const syncFromStorage = () => {
+    let cancelled = false;
+
+    const syncFromStorage = async () => {
       if (isLoggedIn && wishlistUserKey) {
         mergeGuestWishlistIntoUser(wishlistUserKey);
       }
       const handles = readWishlistHandles(activeWishlistKey);
+      if (cancelled) return;
       setSavedHandles(handles);
       setInitialized(true);
-      if (handles.length > 0) {
-        void fetcher.load(
+
+      if (handles.length === 0) {
+        setLoadedProducts([]);
+        return;
+      }
+
+      setIsLoadingProducts(true);
+      try {
+        const res = await fetch(
           `/api/wishlist?handles=${encodeURIComponent(handles.join(','))}`,
         );
+        if (!res.ok) return;
+        const json = (await res.json()) as {products?: any[]};
+        if (!cancelled) {
+          setLoadedProducts(Array.isArray(json?.products) ? json.products : []);
+        }
+      } catch {
+        // Keep current loaded products on transient network error
+      } finally {
+        if (!cancelled) setIsLoadingProducts(false);
       }
     };
 
-    syncFromStorage();
-    window.addEventListener(WISHLIST_UPDATED_EVENT, syncFromStorage);
-    return () => {
-      window.removeEventListener(WISHLIST_UPDATED_EVENT, syncFromStorage);
+    void syncFromStorage();
+    const handleEvent = () => {
+      void syncFromStorage();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    window.addEventListener(WISHLIST_UPDATED_EVENT, handleEvent);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(WISHLIST_UPDATED_EVENT, handleEvent);
+    };
   }, [isLoggedIn, wishlistUserKey, activeWishlistKey]);
 
   const handleRemove = (handle: string) => {
@@ -75,9 +98,10 @@ export default function WishlistPage() {
   const handleClearAll = () => {
     writeWishlistHandles(activeWishlistKey, []);
     setSavedHandles([]);
+    setLoadedProducts([]);
   };
 
-  const products = (fetcher.data?.products || []).filter((p) =>
+  const products = loadedProducts.filter((p) =>
     savedHandles.includes(p.handle),
   );
 
@@ -123,7 +147,7 @@ export default function WishlistPage() {
       </section>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        {!initialized || (savedHandles.length > 0 && fetcher.state === 'loading' && products.length === 0) ? (
+        {!initialized || (savedHandles.length > 0 && isLoadingProducts && products.length === 0) ? (
           <div className="py-20 text-center font-display text-xs uppercase tracking-widest text-neutral-500">
             Loading your saved pieces...
           </div>
