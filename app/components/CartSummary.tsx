@@ -78,7 +78,9 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
             Standard Shipping
           </dt>
           <dd className="font-display text-xs font-bold tracking-wider uppercase text-[#1C1917] m-0">
-            Calculated at checkout
+            {Number(cart?.cost?.subtotalAmount?.amount ?? 0) >= 75
+              ? 'Free ($75+)'
+              : '$5.00 Flat Rate'}
           </dd>
         </dl>
 
@@ -175,7 +177,7 @@ function CartCheckoutActions({
         <span className="group-hover-arrow">→</span>
       </a>
       <p className="text-[10px] font-body text-center text-[#78716C] m-0">
-        Shipping is calculated at checkout based on your delivery address and order weight.
+        Free shipping on $75+ orders ($5 flat rate otherwise). Taxes calculated at checkout.
       </p>
     </div>
   );
@@ -194,9 +196,18 @@ function CartDiscounts({
     discountCodes
       ?.filter((discount) => discount.applicable)
       ?.map(({code}) => code) || [];
+  const inapplicableCodes: string[] =
+    discountCodes
+      ?.filter((discount) => !discount.applicable)
+      ?.map(({code}) => code) || [];
 
   return (
     <section aria-label="Discounts">
+      {inapplicableCodes.length > 0 && (
+        <p role="alert" className="text-[11px] font-body text-rose-600 m-0 pb-1">
+          Code &ldquo;{inapplicableCodes.join(', ')}&rdquo; is invalid or does not meet order requirements.
+        </p>
+      )}
       {/* Have existing discount, display it with a remove option */}
       <dl hidden={!codes.length}>
         <div>
