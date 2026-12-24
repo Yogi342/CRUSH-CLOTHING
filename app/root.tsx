@@ -240,6 +240,18 @@ function loadDeferredData({context}: Route.LoaderArgs) {
 export function Layout({children}: {children?: React.ReactNode}) {
   const nonce = useNonce();
   const rootData = useRouteLoaderData<RootLoader>('root');
+
+  // Load external Google Fonts asynchronously after hydration to prevent
+  // render-blocking FCP and avoid React hydration mismatches (#418) in <head>.
+  useEffect(() => {
+    if (document.querySelector('link[data-crush-fonts]')) return;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href =
+      'https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Syne:wght@500;600;700;800&display=swap';
+    link.setAttribute('data-crush-fonts', 'true');
+    document.head.appendChild(link);
+  }, []);
   const gtmId = rootData?.gtmId || null;
   // Prevent duplicate GA4 events when Google Tag Manager is active
   const ga4Id = gtmId ? null : (rootData?.ga4Id || null);
@@ -432,13 +444,6 @@ export function Layout({children}: {children?: React.ReactNode}) {
             }}
           />
         )}
-        <script
-          nonce={nonce}
-          suppressHydrationWarning
-          dangerouslySetInnerHTML={{
-            __html: `(function(){var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Syne:wght@500;600;700;800&display=swap';document.head.appendChild(l);})();`,
-          }}
-        />
         {gtmId && (
           <script
             nonce={nonce}
