@@ -341,11 +341,21 @@ export default function ProductPage() {
     return [];
   }, [product]);
 
-  // Compute selected options from URL search params or fallback to first available variant
+  // Compute selected options from URL search params (?Color=... or numeric ?variant=...) or fallback
   const selectedOptions = useMemo(() => {
     const current: Record<string, string> = {};
+    const requestedVariantParam = searchParams.get('variant')?.trim() || '';
+    const matchedUrlVariant = requestedVariantParam
+      ? variants.find(
+          (v: any) =>
+            v?.id === requestedVariantParam ||
+            v?.id?.endsWith(`/${requestedVariantParam}`),
+        )
+      : null;
     const fallbackVariant =
-      product?.selectedOrFirstAvailableVariant || variants[0];
+      matchedUrlVariant ||
+      product?.selectedOrFirstAvailableVariant ||
+      variants[0];
 
     options.forEach((opt: any) => {
       const fromUrl = searchParams.get(opt.name);
@@ -500,6 +510,7 @@ export default function ProductPage() {
   const handleSelectOption = (name: string, value: string) => {
     if (/size/i.test(name)) setSizeError('');
     const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('variant');
     nextParams.set(name, value);
     setSearchParams(nextParams, {replace: true, preventScrollReset: true});
 
