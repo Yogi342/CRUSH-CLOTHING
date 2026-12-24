@@ -1,13 +1,17 @@
 import {useAnalytics} from '@shopify/hydrogen';
 import {useEffect, useRef} from 'react';
 import {makeGA4Item, trackGA4, trackGA4PageView, type GA4Item} from '~/lib/ga4';
-import {normalizeTikTokContentId, trackTikTokAddToCart} from '~/lib/tiktok';
+import {trackKlaviyoEvent} from '~/lib/klaviyo';
+import {
+  normalizeTikTokContentId,
+  trackTikTokAddToCart,
+} from '~/lib/tiktok';
 
 type CartIdentity = {id: string; updatedAt: string};
 type Props = {initialCart: Promise<CartIdentity | null> | CartIdentity | null};
 
 /**
- * Bridge Hydrogen's consent-aware, committed storefront events to GA4 and TikTok.
+ * Bridge Hydrogen's consent-aware, committed storefront events to GA4, TikTok, and Klaviyo.
  * Never treat an existing cart restored on a page load as a newly added item.
  */
 export function MarketingAnalytics({initialCart}: Props) {
@@ -61,6 +65,15 @@ export function MarketingAnalytics({initialCart}: Props) {
         }];
       });
       trackGA4('view_item', shop?.currency, items);
+      if (items[0]) {
+        trackKlaviyoEvent('Viewed Product', {
+          ProductName: items[0].item_name,
+          ProductID: items[0].item_id,
+          Brand: items[0].item_brand,
+          Price: items[0].price,
+          Currency: shop?.currency || 'USD',
+        });
+      }
     });
 
     subscribe('product_added_to_cart', ({cart, currentLine, prevLine, shop}) => {
@@ -71,6 +84,14 @@ export function MarketingAnalytics({initialCart}: Props) {
       if (!item) return;
       const currency = currentLine.cost?.amountPerQuantity?.currencyCode || shop?.currency;
       trackGA4('add_to_cart', currency, [item]);
+      trackKlaviyoEvent('Added to Cart', {
+        $value: item.price * item.quantity,
+        AddedItemProductName: item.item_name,
+        AddedItemProductID: item.item_id,
+        AddedItemPrice: item.price,
+        AddedItemQuantity: item.quantity,
+        Currency: currency || 'USD',
+      });
       if (privacyRef.current?.marketingAllowed()) {
         trackTikTokAddToCart({
           contentId: item.item_id,

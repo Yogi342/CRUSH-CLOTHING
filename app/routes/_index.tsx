@@ -496,55 +496,13 @@ export default function Homepage() {
         <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(212,197,176,0.18),transparent_70%)]" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          {/* Micro Top Status Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-6 sm:pb-8 border-b border-[#E7E0D6] text-[11px] font-display uppercase tracking-widest text-neutral-500">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="font-semibold text-[#1C1917]">
-                Live Atelier Storefront
-              </span>
-              <span className="text-neutral-300">|</span>
-              <span>
-                {totalProductCount ?? products.length} {(totalProductCount ?? products.length) === 1 ? 'Piece' : 'Pieces'} Available
-              </span>
-            </div>
-            <div className="flex items-center gap-4 text-neutral-600">
-              {isHolidaySeasonActive() && (
-                <>
-                  <a
-                    href="#holiday-poster"
-                    className="inline-flex items-center gap-1.5 text-amber-900 hover:text-[#1C1917] font-semibold transition-colors"
-                  >
-                    <span aria-hidden="true">✦</span>
-                    <span>Holiday VIP Offers</span>
-                  </a>
-                  <span>·</span>
-                </>
-              )}
-              <span>New York Atelier</span>
-              <span>·</span>
-              <span>7-Day Returns</span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center pt-8 sm:pt-12">
-            {/* Left Column: Monumental Typography & Live Flagship Callout */}
-            <div className="lg:col-span-7 space-y-6 sm:space-y-8">
-              <div className="space-y-4">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-[#E7E0D6] shadow-2xs">
-                  <span className="text-amber-800 text-[10px] font-bold uppercase tracking-[0.2em]">
-                    ★ {heroCategory?.title || 'SS26 Atelier Drop'}
-                  </span>
-                  {heroProducts.length > 1 && (
-                    <>
-                      <span className="text-neutral-300">·</span>
-                      <span className="text-neutral-600 font-display text-[10px] tracking-wider uppercase">
-                        0{heroProductIndex + 1} / 0{heroProducts.length} Featured
-                      </span>
-                    </>
-                  )}
-                </div>
-
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center pt-2 sm:pt-6">
+            {/* Left Column: Clean Single-Product Hero & One Shop Now CTA */}
+            <div className="lg:col-span-6 space-y-5 sm:space-y-7">
+              <div className="space-y-3">
+                <span className="inline-block font-display text-[10px] font-bold uppercase tracking-[0.24em] text-amber-900">
+                  {heroCategory?.title || 'New Season Drop'}
+                </span>
                 <h1 className="crush-hero-title font-editorial font-semibold text-[2.25rem] sm:text-5xl lg:text-6xl xl:text-[4.25rem] tracking-[-0.03em] text-[#1C1917] m-0 leading-[1.06]">
                   Silhouettes Of
                   <span className="block text-[#78716C] font-medium mt-1.5">
@@ -553,95 +511,28 @@ export default function Homepage() {
                 </h1>
               </div>
 
-              <p className="crush-hero-sub font-body text-[15px] sm:text-[17px] text-[#57534E] max-w-xl leading-[1.68] m-0">
-                Contemporary women’s luxury wardrobe engineered for effortless movement and sculptural presence. Explore live ready-to-wear curated by category.
+              <p className="crush-hero-sub font-body text-[15px] sm:text-[17px] text-[#57534E] max-w-xl leading-[1.65] m-0">
+                Contemporary women&apos;s wardrobe engineered for effortless movement and sculptural presence.
               </p>
 
-              {/* Live Flagship Garment Callout Capsule */}
-              {heroProduct && (
-                <div className="p-4 sm:p-5 rounded-2xl bg-white border border-[#E7E0D6] shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 max-w-xl">
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    {(selectedHeroColor?.image || heroProduct.featuredImage?.url) && (
-                      <div className="w-14 h-16 rounded-xl overflow-hidden bg-neutral-100 shrink-0 border border-[#E7E0D6]">
-                        <img
-                          src={optimizeImageUrl(selectedHeroColor?.image || heroProduct.featuredImage.url, 160)}
-                          alt={heroProduct.title}
-                          loading="eager"
-                          decoding="async"
-                          className="w-full h-full object-cover object-top"
-                        />
-                      </div>
-                    )}
-                    <div className="min-w-0">
-                      <span className="text-[10px] font-display uppercase tracking-widest text-neutral-400 font-bold block">
-                        Featured Piece · In Stock
-                      </span>
-                      <h3 className="font-serif text-sm sm:text-base font-semibold text-[#1C1917] m-0 truncate">
-                        {heroProduct.title}
-                      </h3>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        <span className="font-display text-xs font-bold text-[#1C1917]">
-                          <Money data={selectedHeroColor?.price || heroProduct.priceRange.minVariantPrice} />
-                        </span>
-                        {selectedHeroColor?.name && (
-                          <>
-                            <span className="text-neutral-300">·</span>
-                            <span className="text-[11px] font-body text-neutral-500">
-                              {selectedHeroColor.name}
-                            </span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  <Link
-                    to={heroProductLink}
-                    className="crush-btn crush-btn-champagne w-full sm:w-auto text-center shrink-0 !py-2.5 !px-5 !text-[11px]"
-                  >
-                    <span>Shop Piece</span>
-                    <span className="group-hover-arrow">→</span>
-                  </Link>
-                </div>
-              )}
-
-              {/* Dual Action CTAs */}
-              <div className="crush-hero-ctas flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+              {/* Single Focused Primary CTA */}
+              <div className="crush-hero-ctas pt-1">
                 <Link
-                  to="/collections/all"
-                  className="crush-btn crush-btn-primary text-center"
+                  to={heroProductLink || '/collections/all'}
+                  className="crush-btn crush-btn-primary inline-flex items-center justify-center gap-2 text-center px-8 py-4"
                 >
-                  <span>Explore Live Catalog</span>
-                  <span className="group-hover-arrow ml-1">→</span>
+                  <span>Shop now</span>
+                  <span className="group-hover-arrow">→</span>
                 </Link>
-                <Link
-                  to="/collections"
-                  className="crush-btn crush-btn-secondary text-center"
-                >
-                  <span>Browse By Category</span>
-                </Link>
-              </div>
-
-              {/* Craftsmanship Bullet Strip */}
-              <div className="pt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] font-display uppercase tracking-wider text-neutral-500 border-t border-[#E7E0D6]">
-                <span className="flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#1C1917]" />
-                  Quality Inspected
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#1C1917]" />
-                  7-Day Returns
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#1C1917]" />
-                  Shipping at checkout
-                </span>
               </div>
             </div>
 
-            {/* Right Column: Live Multi-Product Spotlight Stage */}
-            <div className="lg:col-span-5 relative">
-              <div className="relative aspect-[3/4] max-w-md mx-auto lg:max-w-none rounded-3xl overflow-hidden shadow-2xl border border-[#E7E0D6] bg-neutral-100 group">
+            {/* Right Column: Single Featured Product Showcase */}
+            <div className="lg:col-span-6 relative">
+              <Link
+                to={heroProductLink || '/collections/all'}
+                className="block relative aspect-[3/4] max-w-md mx-auto lg:max-w-lg rounded-3xl overflow-hidden shadow-2xl border border-[#E7E0D6] bg-neutral-100 group"
+              >
                 {(selectedHeroColor?.image || heroProduct?.featuredImage?.url) ? (
                   <img
                     src={optimizeImageUrl(selectedHeroColor?.image || heroProduct.featuredImage.url, 900)}
@@ -652,118 +543,30 @@ export default function Homepage() {
                   />
                 ) : (
                   <div className="w-full h-full bg-gradient-to-br from-[#292524] to-[#141210] flex flex-col items-center justify-center p-8 text-center text-[#FAF8F5]">
-                    <span className="font-display text-[10px] tracking-[0.3em] uppercase text-neutral-400 mb-2">
-                      CRUSH Atelier
-                    </span>
                     <span className="font-editorial text-2xl font-semibold">
-                      Collection Launching
+                      CRUSH CLOTHING
                     </span>
                   </div>
                 )}
 
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/10 pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
 
                 {heroProduct && (
-                  <>
-                    <div className="absolute top-4 left-4 right-4 flex items-center justify-between">
-                      <span className="px-3 py-1 rounded-full bg-white/90 backdrop-blur-md text-[10px] font-display font-bold uppercase tracking-widest text-[#1C1917] shadow-sm">
-                        {selectedHeroColor?.name || 'Featured'}
-                      </span>
-                      <span className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-[10px] font-display font-semibold tracking-wider text-white">
-                        Live In Store
+                  <div className="absolute bottom-4 left-4 right-4 bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-white/60 shadow-lg flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <h4 className="font-serif text-sm font-semibold text-[#1C1917] m-0 truncate">
+                        {heroProduct.title}
+                      </h4>
+                      <span className="font-display text-xs font-bold text-[#1C1917]">
+                        <Money data={selectedHeroColor?.price || heroProduct.priceRange.minVariantPrice} />
                       </span>
                     </div>
-
-                    <div className="absolute bottom-4 left-4 right-4 bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-white/60 shadow-lg flex items-center justify-between gap-3 transition-transform duration-300 group-hover:translate-y-[-2px]">
-                      <div className="min-w-0">
-                        <span className="text-[10px] font-display uppercase tracking-widest text-neutral-400 font-semibold block">
-                          {heroCategory?.shortTitle || 'Atelier Edit'}
-                        </span>
-                        <h4 className="font-serif text-sm font-semibold text-[#1C1917] m-0 truncate">
-                          {heroProduct.title}
-                        </h4>
-                        <span className="font-display text-xs font-bold text-[#1C1917]">
-                          <Money data={selectedHeroColor?.price || heroProduct.priceRange.minVariantPrice} />
-                        </span>
-                      </div>
-                      <Link
-                        to={heroProductLink}
-                        className="w-9 h-9 rounded-full bg-[#1C1917] text-white flex items-center justify-center shrink-0 text-xs font-bold hover:bg-black transition-colors"
-                        aria-label={`Shop ${heroProduct.title}`}
-                      >
-                        →
-                      </Link>
-                    </div>
-                  </>
-                )}
-              </div>
-
-              {/* 4 Live Featured Product Switcher Strip */}
-              {heroProducts.length > 1 && (
-                <div className="mt-3.5 max-w-md mx-auto lg:max-w-none">
-                  <div className="grid grid-cols-4 gap-2.5">
-                    {heroProducts.map((item: any, idx: number) => {
-                      const isActive = idx === heroProductIndex;
-                      const itemCat = resolveProductCategory(item);
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => {
-                            setHeroProductIndex(idx);
-                            setHeroColorIndex(0);
-                          }}
-                          className={`group/tile relative aspect-[3/4] rounded-xl overflow-hidden border transition-all cursor-pointer p-0 bg-neutral-100 text-left ${
-                            isActive
-                              ? 'border-[#1C1917] ring-2 ring-[#1C1917] shadow-md'
-                              : 'border-[#E7E0D6] opacity-80 hover:opacity-100 hover:border-neutral-400'
-                          }`}
-                          aria-label={`Preview ${item.title}`}
-                          aria-pressed={isActive}
-                        >
-                          {item.featuredImage?.url && (
-                            <img
-                              src={optimizeImageUrl(item.featuredImage.url, 220)}
-                              alt={item.title}
-                              className="w-full h-full object-cover object-top transition-transform duration-500 group-hover/tile:scale-105"
-                              loading="eager"
-                              decoding="async"
-                            />
-                          )}
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-                          <span className="absolute bottom-1.5 left-1.5 right-1.5 text-[9px] font-display font-bold uppercase tracking-wider text-white truncate">
-                            {itemCat?.shortTitle || item.title}
-                          </span>
-                        </button>
-                      );
-                    })}
+                    <span className="w-9 h-9 rounded-full bg-[#1C1917] text-white flex items-center justify-center shrink-0 text-xs font-bold">
+                      →
+                    </span>
                   </div>
-                </div>
-              )}
-
-              {/* Live Color Swatches for Active Hero Piece */}
-              {heroColorways.length > 1 && (
-                <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-                  {heroColorways.slice(0, 6).map((c, idx) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => setHeroColorIndex(idx)}
-                      className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-display transition-all cursor-pointer ${
-                        heroColorIndex === idx
-                          ? 'bg-[#1C1917] text-white border-[#1C1917] shadow-sm'
-                          : 'bg-white text-neutral-700 border-[#E7E0D6] hover:border-neutral-400'
-                      }`}
-                    >
-                      <span
-                        className="w-3 h-3 rounded-full border border-black/20 shrink-0"
-                        style={{backgroundColor: resolveColorHex(c.name)}}
-                      />
-                      <span className="font-medium text-[11px]">{c.name}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
+                )}
+              </Link>
             </div>
           </div>
           <div className="mt-8 pt-6 border-t border-[#E7E0D6] flex flex-wrap items-center gap-2.5">

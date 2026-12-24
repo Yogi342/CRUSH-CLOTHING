@@ -5,8 +5,51 @@ import type {CartApiQueryFragment} from 'storefrontapi.generated';
 import {useAside} from '~/components/Aside';
 import {CartLineItem, type CartLine} from '~/components/CartLineItem';
 import {CartSummary} from './CartSummary';
-import {ShippingNotice} from './ShippingNotice';
 import {optimizeImageUrl} from '~/lib/catalog';
+
+const FREE_SHIPPING_THRESHOLD = 75;
+
+function FreeShippingProgressBar({
+  subtotalAmount,
+  currencyCode,
+}: {
+  subtotalAmount: number;
+  currencyCode: string;
+}) {
+  const safeSubtotal = Number.isFinite(subtotalAmount) ? Math.max(0, subtotalAmount) : 0;
+  const remaining = Math.max(0, FREE_SHIPPING_THRESHOLD - safeSubtotal);
+  const progressPct = Math.min(100, Math.round((safeSubtotal / FREE_SHIPPING_THRESHOLD) * 100));
+  const unlocked = remaining <= 0;
+  const symbol = currencyCode === 'GBP' ? '£' : currencyCode === 'CAD' ? 'CA$' : '$';
+
+  return (
+    <div className="mb-3 p-3 rounded-xl bg-[#FAF8F5] border border-[#E7E0D6] space-y-2">
+      <div className="flex items-center justify-between gap-2 text-[11px] font-display tracking-wide text-[#1C1917]">
+        {unlocked ? (
+          <span className="font-semibold text-emerald-800">
+            ✓ Free Shipping Unlocked! (Orders {symbol}75+ ship free)
+          </span>
+        ) : (
+          <span>
+            Add <strong>{symbol}{remaining.toFixed(2)}</strong> more for{' '}
+            <strong>Free Shipping</strong> ($5 flat shipping under $75)
+          </span>
+        )}
+        <span className="text-[10px] font-semibold text-[#78716C] shrink-0">
+          {progressPct}%
+        </span>
+      </div>
+      <div className="w-full h-1.5 rounded-full bg-[#E7E0D6] overflow-hidden">
+        <div
+          className={`h-full rounded-full transition-all duration-300 ${
+            unlocked ? 'bg-emerald-600' : 'bg-[#1C1917]'
+          }`}
+          style={{width: `${progressPct}%`}}
+        />
+      </div>
+    </div>
+  );
+}
 
 export type CartLayout = 'page' | 'aside';
 
@@ -85,7 +128,10 @@ export function CartMain({layout, cart: originalCart}: CartMainProps) {
                 {(cart as any).errors[0]?.message || 'Unable to update your bag. Please try again.'}
               </div>
             )}
-            <ShippingNotice />
+            <FreeShippingProgressBar
+              subtotalAmount={Number(cart?.cost?.subtotalAmount?.amount ?? 0)}
+              currencyCode={cart?.cost?.subtotalAmount?.currencyCode || 'USD'}
+            />
             <p id="cart-lines" className="sr-only">
               Line items
             </p>
