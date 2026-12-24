@@ -23,26 +23,26 @@ function FreeShippingProgressBar({
   const symbol = currencyCode === 'GBP' ? '£' : currencyCode === 'CAD' ? 'CA$' : '$';
 
   return (
-    <div className="mb-3 p-3 rounded-xl bg-[#FAF8F5] border border-[#E7E0D6] space-y-2">
-      <div className="flex items-center justify-between gap-2 text-[11px] font-display tracking-wide text-[#1C1917]">
+    <div className="mb-3 p-3 rounded-xl bg-[var(--color-ivory)] border border-[var(--color-stone)] space-y-2">
+      <div className="flex items-center justify-between gap-2 text-[11px] font-display leading-snug tracking-wide text-[var(--color-ink)]">
         {unlocked ? (
-          <span className="font-semibold text-emerald-800">
-            ✓ Free Shipping Unlocked! (Orders {symbol}75+ ship free)
+          <span className="font-semibold text-emerald-600">
+            ✓ Free Shipping Unlocked! ({symbol}75+ orders ship free)
           </span>
         ) : (
           <span>
-            Add <strong>{symbol}{remaining.toFixed(2)}</strong> more for{' '}
-            <strong>Free Shipping</strong> ($5 flat shipping under $75)
+            Add <strong>{symbol}{remaining.toFixed(2)}</strong> for{' '}
+            <strong>Free Shipping</strong> ($5 flat under $75)
           </span>
         )}
-        <span className="text-[10px] font-semibold text-[#78716C] shrink-0">
+        <span className="text-[10px] font-semibold text-[var(--color-stone-dark)] shrink-0">
           {progressPct}%
         </span>
       </div>
-      <div className="w-full h-1.5 rounded-full bg-[#E7E0D6] overflow-hidden">
+      <div className="w-full h-1.5 rounded-full bg-[var(--color-stone)] overflow-hidden">
         <div
           className={`h-full rounded-full transition-all duration-300 ${
-            unlocked ? 'bg-emerald-600' : 'bg-[#1C1917]'
+            unlocked ? 'bg-emerald-500' : 'bg-[var(--color-ink)]'
           }`}
           style={{width: `${progressPct}%`}}
         />

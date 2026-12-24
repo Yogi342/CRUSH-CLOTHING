@@ -22,7 +22,6 @@ import tailwindCss from './styles/tailwind.css?url';
 import {PageLayout} from './components/PageLayout';
 import {MarketingAnalytics} from './components/MarketingAnalytics';
 import {Snowfall3D} from './components/Snowfall3D';
-import {FirstOrderPopup} from './components/FirstOrderPopup';
 import {
   DEFAULT_TIKTOK_PIXEL_ID,
   identifyTikTokUser,
@@ -548,7 +547,6 @@ export default function App() {
     >
       <MarketingAnalytics initialCart={data.cart} />
       <Snowfall3D />
-      <FirstOrderPopup />
       <PageLayout {...data}>
         <Outlet />
       </PageLayout>

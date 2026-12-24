@@ -1171,7 +1171,7 @@ export default function ProductPage() {
                     {sizeError && /size/i.test(optName) && (
                       <p
                         role="alert"
-                        className="text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-1.5 m-0"
+                        className="text-xs font-semibold !text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-1.5 m-0"
                       >
                         {sizeError}
                       </p>
@@ -1430,14 +1430,14 @@ export default function ProductPage() {
               )}
 
               {/* Shop Pay 4-Installments Callout */}
-              <div className="px-4 py-2.5 rounded-xl bg-[#F4F0FF] border border-[#5A31F4]/20 flex items-center justify-between gap-2 text-xs font-body text-[#1C1917]">
-                <span>
+              <div className="px-3.5 py-2.5 rounded-xl bg-[var(--color-ivory)] border border-[var(--color-stone)] flex items-center justify-between gap-2 text-[11px] sm:text-xs font-body text-[var(--color-ink)]">
+                <span className="leading-snug">
                   Pay in 4 interest-free installments of{' '}
                   <strong className="font-semibold">
                     <Money data={installmentPrice} />
                   </strong>
                 </span>
-                <span className="px-2 py-0.5 rounded bg-[#5A31F4] text-white font-display text-[10px] font-bold tracking-wide shrink-0">
+                <span className="px-2 py-0.5 rounded bg-[#5A31F4] !text-white font-display text-[10px] font-bold tracking-wide shrink-0">
                   Shop Pay
                 </span>
               </div>
