@@ -87,6 +87,14 @@ export function links() {
     },
     {
       rel: 'preconnect',
+      href: 'https://www.clarity.ms',
+    },
+    {
+      rel: 'preconnect',
+      href: 'https://scripts.clarity.ms',
+    },
+    {
+      rel: 'preconnect',
       href: 'https://fonts.googleapis.com',
     },
     {
@@ -95,10 +103,10 @@ export function links() {
       crossOrigin: 'anonymous',
     },
     {
-      rel: 'stylesheet',
-      href: 'https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Syne:wght@500;600;700;800&display=swap',
+      rel: 'icon',
+      type: 'image/svg+xml',
+      href: favicon,
     },
-    {rel: 'icon', type: 'image/svg+xml', href: favicon},
     {rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png'},
     {rel: 'icon', type: 'image/png', sizes: '16x16', href: '/favicon-16x16.png'},
     {rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png'},
@@ -409,6 +417,28 @@ export function Layout({children}: {children?: React.ReactNode}) {
             }}
           />
         )}
+        {clarityId && (
+          <script
+            nonce={nonce}
+            suppressHydrationWarning
+            dangerouslySetInnerHTML={{
+              __html: `
+                (function(c,l,a,r,i,t,y){
+                  c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+                  t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+                  y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+                })(window, document, "clarity", "script", "${clarityId}");
+              `,
+            }}
+          />
+        )}
+        <script
+          nonce={nonce}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{
+            __html: `(function(){var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Syne:wght@500;600;700;800&display=swap';document.head.appendChild(l);})();`,
+          }}
+        />
         {gtmId && (
           <script
             nonce={nonce}
@@ -449,21 +479,6 @@ export function Layout({children}: {children?: React.ReactNode}) {
               }}
             />
           </>
-        )}
-        {clarityId && (
-          <script
-            nonce={nonce}
-            suppressHydrationWarning
-            dangerouslySetInnerHTML={{
-              __html: `
-                (function(c,l,a,r,i,t,y){
-                  c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-                  t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-                  y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-                })(window, document, "clarity", "script", "${clarityId}");
-              `,
-            }}
-          />
         )}
         {tiktokPixelId && (
           <script

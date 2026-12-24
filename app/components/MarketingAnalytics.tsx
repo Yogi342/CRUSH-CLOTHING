@@ -2,6 +2,7 @@ import {useAnalytics} from '@shopify/hydrogen';
 import {useEffect, useRef} from 'react';
 import {makeGA4Item, trackGA4, trackGA4PageView, type GA4Item} from '~/lib/ga4';
 import {trackKlaviyoEvent} from '~/lib/klaviyo';
+import {setClarityTag, trackClarityEvent} from '~/lib/clarity';
 import {
   normalizeTikTokContentId,
   trackTikTokAddToCart,
@@ -32,6 +33,12 @@ export function MarketingAnalytics({initialCart}: Props) {
     subscribe('page_viewed', ({url}) => {
       if (!active) return;
       trackGA4PageView(url);
+      try {
+        setClarityTag('last_path', new URL(url, window.location.origin).pathname);
+      } catch {
+        // ignore URL parse errors
+      }
+      trackClarityEvent('page_view');
     });
 
     subscribe('cart_viewed', ({cart, shop}) => {
@@ -45,6 +52,7 @@ export function MarketingAnalytics({initialCart}: Props) {
           cart?.cost?.subtotalAmount?.currencyCode || shop?.currency,
           items,
         );
+        trackClarityEvent('view_cart');
       }
     });
 
@@ -66,6 +74,8 @@ export function MarketingAnalytics({initialCart}: Props) {
       });
       trackGA4('view_item', shop?.currency, items);
       if (items[0]) {
+        setClarityTag('viewed_product', items[0].item_name);
+        trackClarityEvent('view_item');
         trackKlaviyoEvent('Viewed Product', {
           ProductName: items[0].item_name,
           ProductID: items[0].item_id,
@@ -84,6 +94,8 @@ export function MarketingAnalytics({initialCart}: Props) {
       if (!item) return;
       const currency = currentLine.cost?.amountPerQuantity?.currencyCode || shop?.currency;
       trackGA4('add_to_cart', currency, [item]);
+      setClarityTag('atc_product', item.item_name);
+      trackClarityEvent('add_to_cart');
       trackKlaviyoEvent('Added to Cart', {
         $value: item.price * item.quantity,
         AddedItemProductName: item.item_name,

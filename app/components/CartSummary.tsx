@@ -9,6 +9,7 @@ import {
 } from '~/lib/tiktok';
 import {makeGA4Item, trackGA4, type GA4Item} from '~/lib/ga4';
 import {trackKlaviyoEvent} from '~/lib/klaviyo';
+import {trackClarityEvent} from '~/lib/clarity';
 
 type CartSummaryProps = {
   cart: OptimisticCart<CartApiQueryFragment | null>;
@@ -140,6 +141,7 @@ function CartCheckoutActions({
     const currency = cart?.cost?.subtotalAmount?.currencyCode;
     const ga4Items = lines.map((line) => makeGA4Item(line)).filter((item): item is GA4Item => item !== null);
     if (canTrack()) trackGA4('begin_checkout', currency, ga4Items);
+    trackClarityEvent('begin_checkout');
     trackKlaviyoEvent('Started Checkout', {
       $value: Number(cart?.cost?.subtotalAmount?.amount ?? 0) || 0,
       Currency: currency || 'USD',
