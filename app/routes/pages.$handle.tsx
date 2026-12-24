@@ -94,15 +94,7 @@ async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
         `,
       };
     } else {
-      const formattedTitle = params.handle
-        .split('-')
-        .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1))
-        .join(' ');
-      page = {
-        title: formattedTitle,
-        seo: null,
-        body: `<p class="font-body text-base text-[var(--color-ink)]/80 leading-relaxed">Information regarding ${formattedTitle} at CRUSH CLOTHING. For bespoke inquiries or personal styling consultations, please connect with our client care team.</p>`,
-      };
+      throw new Response('Page not found', {status: 404});
     }
   } else {
     redirectIfHandleIsLocalized(request, {

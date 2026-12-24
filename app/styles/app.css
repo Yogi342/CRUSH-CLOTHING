@@ -1361,7 +1361,10 @@ html[data-theme='dark'] [class*='text-stone-8'],
 html[data-theme='dark'] [class*='text-stone-7'],
 html[data-theme='dark'] .text-black,
 html[data-theme='dark'] .text-\[\#1C1917\],
-html[data-theme='dark'] .text-\[\#141210\] {
+html[data-theme='dark'] .text-\[\#141210\],
+html[data-theme='dark'] .text-\[\#292524\],
+html[data-theme='dark'] .text-\[\#44403C\],
+html[data-theme='dark'] .text-\[\#44403c\] {
   color: #f5f1ea !important;
 }
 

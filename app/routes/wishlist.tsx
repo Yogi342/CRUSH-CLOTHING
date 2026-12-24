@@ -3,6 +3,7 @@ import {Link, useFetcher, useLoaderData} from 'react-router';
 import type {Route} from './+types/wishlist';
 import {ProductItem} from '~/components/ProductItem';
 import {
+  mergeGuestWishlistIntoUser,
   readWishlistHandles,
   removeWishlistHandle,
   WISHLIST_UPDATED_EVENT,
@@ -38,19 +39,17 @@ export async function loader({context}: Route.LoaderArgs) {
 export default function WishlistPage() {
   const {isLoggedIn, wishlistUserKey, customerName} =
     useLoaderData<typeof loader>();
+  const activeWishlistKey = wishlistUserKey || 'guest';
   const fetcher = useFetcher<{products: any[]}>();
   const [savedHandles, setSavedHandles] = useState<string[]>([]);
   const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
-    if (!isLoggedIn || !wishlistUserKey) {
-      setSavedHandles([]);
-      setInitialized(true);
-      return;
-    }
-
     const syncFromStorage = () => {
-      const handles = readWishlistHandles(wishlistUserKey);
+      if (isLoggedIn && wishlistUserKey) {
+        mergeGuestWishlistIntoUser(wishlistUserKey);
+      }
+      const handles = readWishlistHandles(activeWishlistKey);
       setSavedHandles(handles);
       setInitialized(true);
       if (handles.length > 0) {
@@ -66,17 +65,15 @@ export default function WishlistPage() {
       window.removeEventListener(WISHLIST_UPDATED_EVENT, syncFromStorage);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLoggedIn, wishlistUserKey]);
+  }, [isLoggedIn, wishlistUserKey, activeWishlistKey]);
 
   const handleRemove = (handle: string) => {
-    if (!wishlistUserKey) return;
-    const next = removeWishlistHandle(wishlistUserKey, handle);
+    const next = removeWishlistHandle(activeWishlistKey, handle);
     setSavedHandles(next);
   };
 
   const handleClearAll = () => {
-    if (!wishlistUserKey) return;
-    writeWishlistHandles(wishlistUserKey, []);
+    writeWishlistHandles(activeWishlistKey, []);
     setSavedHandles([]);
   };
 
@@ -100,8 +97,16 @@ export default function WishlistPage() {
               Sign in to keep your favorite silhouettes saved to your account and ready for quick checkout.
             </p>
           </div>
-          {isLoggedIn && savedHandles.length > 0 && (
-            <div className="flex items-center gap-4">
+          {savedHandles.length > 0 && (
+            <div className="flex flex-wrap items-center gap-4">
+              {!isLoggedIn && (
+                <Link
+                  to="/account?tab=login"
+                  className="font-display text-[11px] uppercase tracking-wider text-neutral-600 hover:text-black underline"
+                >
+                  Sign in to sync across devices
+                </Link>
+              )}
               <span className="font-display text-xs uppercase tracking-widest text-neutral-500">
                 {savedHandles.length} {savedHandles.length === 1 ? 'Piece' : 'Pieces'}
               </span>
@@ -118,35 +123,7 @@ export default function WishlistPage() {
       </section>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        {!isLoggedIn ? (
-          <div className="max-w-lg mx-auto text-center p-8 sm:p-12 rounded-3xl bg-white border border-[#E7E0D6] shadow-xs space-y-5">
-            <div className="w-12 h-12 mx-auto rounded-full bg-[#FAF8F5] border border-[#E7E0D6] flex items-center justify-center text-xl">
-              ♡
-            </div>
-            <div className="space-y-2">
-              <h2 className="font-serif font-normal text-2xl sm:text-3xl text-[#1C1917] m-0">
-                Sign In to Save Pieces
-              </h2>
-              <p className="font-body text-sm text-neutral-600 leading-relaxed m-0">
-                An Atelier account is required to save products and view your wishlist. Sign in or create a free account in seconds.
-              </p>
-            </div>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-              <Link
-                to="/account?tab=login"
-                className="crush-btn crush-btn-primary w-full sm:w-auto"
-              >
-                Sign In / Create Account →
-              </Link>
-              <Link
-                to="/collections/all"
-                className="crush-btn crush-btn-secondary w-full sm:w-auto"
-              >
-                Continue Browsing
-              </Link>
-            </div>
-          </div>
-        ) : !initialized || (savedHandles.length > 0 && fetcher.state === 'loading' && products.length === 0) ? (
+        {!initialized || (savedHandles.length > 0 && fetcher.state === 'loading' && products.length === 0) ? (
           <div className="py-20 text-center font-display text-xs uppercase tracking-widest text-neutral-500">
             Loading your saved pieces...
           </div>

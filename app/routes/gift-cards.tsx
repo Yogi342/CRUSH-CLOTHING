@@ -3,8 +3,55 @@ import {Link, useFetcher, useLoaderData} from 'react-router';
 import {CartForm, Money} from '@shopify/hydrogen';
 import type {Route} from './+types/gift-cards';
 import {useAside} from '~/components/Aside';
+import {syncKlaviyoProfile, trackKlaviyoCustomEvent} from '~/lib/otp.server';
+import {validateSameOrigin} from '~/lib/security.server';
 import {identifyTikTokUser} from '~/lib/tiktok';
 import {buildSeoMeta} from '~/lib/seo';
+
+export async function action({request, context}: Route.ActionArgs) {
+  validateSameOrigin(request);
+  const formData = await request.formData();
+  const senderEmail = String(formData.get('senderEmail') ?? '').trim().toLowerCase().slice(0, 160);
+  const recipientEmail = String(formData.get('recipientEmail') ?? '').trim().toLowerCase().slice(0, 160);
+  const amount = Number(formData.get('amount') ?? 50);
+  const message = String(formData.get('message') ?? '').trim().slice(0, 1000);
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(senderEmail) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail)) {
+    return {ok: false, error: 'Please provide valid sender and recipient email addresses.'};
+  }
+  if (!Number.isFinite(amount) || amount < 10 || amount > 1000) {
+    return {ok: false, error: 'Please choose a valid gift card amount.'};
+  }
+
+  const [, tracked] = await Promise.all([
+    syncKlaviyoProfile(
+      {email: senderEmail, subscribe: false, source: 'CRUSH Gift Card Concierge'},
+      context.env,
+    ),
+    trackKlaviyoCustomEvent(
+      'CRUSH_GIFT_CARD_REQUEST',
+      {
+        email: senderEmail,
+        properties: {
+          recipient_email: recipientEmail,
+          amount,
+          personal_note: message || null,
+        },
+      },
+      context.env,
+    ),
+  ]);
+
+  if (!tracked) {
+    return {
+      ok: false,
+      error:
+        'Digital gift card concierge desk is temporarily unavailable. Please email hello@crushclothing.co directly to issue a custom gift card.',
+    };
+  }
+
+  return {ok: true, amount, recipientEmail};
+}
 
 export const meta: Route.MetaFunction = ({data}) =>
   buildSeoMeta({
@@ -49,9 +96,13 @@ export default function GiftCardsPage() {
   const [recipientEmail, setRecipientEmail] = useState('');
   const [senderEmail, setSenderEmail] = useState('');
   const [message, setMessage] = useState('');
-  const [conciergeSent, setConciergeSent] = useState(false);
 
-  const conciergeFetcher = useFetcher<{success?: string; error?: string}>();
+  const conciergeFetcher = useFetcher<{
+    ok?: boolean;
+    error?: string;
+    amount?: number;
+    recipientEmail?: string;
+  }>();
 
   const activeVariant =
     variants.find((v) => v.id === selectedVariantId) || variants[0] || null;
@@ -65,10 +116,14 @@ export default function GiftCardsPage() {
       externalId: senderEmail.trim(),
     });
     void conciergeFetcher.submit(
-      {intent: 'newsletter_subscribe', email: senderEmail.trim()},
-      {method: 'POST', action: '/account'},
+      {
+        senderEmail: senderEmail.trim(),
+        recipientEmail: recipientEmail.trim(),
+        amount: String(selectedAmount),
+        message: message.trim(),
+      },
+      {method: 'POST', action: '/gift-cards'},
     );
-    setConciergeSent(true);
   };
 
   return (
@@ -241,9 +296,18 @@ export default function GiftCardsPage() {
                 />
               </div>
 
-              {conciergeSent ? (
+              {conciergeFetcher.data?.error && (
+                <div
+                  role="alert"
+                  className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs font-body"
+                >
+                  {conciergeFetcher.data.error}
+                </div>
+              )}
+
+              {conciergeFetcher.data?.ok ? (
                 <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-body">
-                  ✓ Your ${selectedAmount} Digital Gift Card request has been logged with our Atelier Concierge for {recipientEmail}. You can also <Link to="/contact" className="underline font-semibold text-emerald-950">message Client Care</Link> for immediate invoice issuance.
+                  ✓ Your ${conciergeFetcher.data.amount || selectedAmount} Digital Gift Card request for {conciergeFetcher.data.recipientEmail || recipientEmail} has been submitted to our Atelier Concierge. You can also <Link to="/contact" className="underline font-semibold text-emerald-950">message Client Care</Link> for immediate invoice issuance.
                 </div>
               ) : (
                 <button
@@ -251,7 +315,9 @@ export default function GiftCardsPage() {
                   disabled={conciergeFetcher.state !== 'idle'}
                   className="crush-btn crush-btn-primary w-full"
                 >
-                  Request ${selectedAmount} Digital Gift Card →
+                  {conciergeFetcher.state !== 'idle'
+                    ? 'Submitting Request...'
+                    : `Request $${selectedAmount} Digital Gift Card →`}
                 </button>
               )}
             </form>

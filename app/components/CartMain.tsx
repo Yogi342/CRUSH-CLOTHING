@@ -135,7 +135,7 @@ function CartEmpty({
       <Link
         to="/collections/all"
         onClick={close}
-        prefetch="viewport"
+        prefetch="none"
         className="crush-btn crush-btn-primary"
       >
         Shop New Arrivals →
@@ -150,6 +150,7 @@ function CartEmpty({
             key={item.to}
             to={item.to}
             onClick={close}
+            prefetch="none"
             className="px-3 py-1 rounded-full border border-[#E7E0D6] bg-[#FAF8F5] text-[10px] font-display uppercase tracking-wider text-[#1C1917] no-underline hover:border-[#1C1917]"
           >
             {item.label}

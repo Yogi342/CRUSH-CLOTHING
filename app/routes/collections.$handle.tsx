@@ -414,7 +414,7 @@ export default function CollectionHandle() {
     },
     {
       q: 'Where does CRUSH CLOTHING deliver and how long does shipping take?',
-      a: 'We deliver across the USA, UK, and Canada with 4–14 business day standard transit and $5 flat-rate shipping calculated at checkout.',
+      a: 'We deliver across the USA, UK, and Canada with 4–14 business day standard transit and weight-based shipping calculated at checkout.',
     },
     {
       q: 'What is the return policy on unworn items?',

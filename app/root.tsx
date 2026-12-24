@@ -240,6 +240,7 @@ function loadDeferredData({context}: Route.LoaderArgs) {
 export function Layout({children}: {children?: React.ReactNode}) {
   const nonce = useNonce();
   const rootData = useRouteLoaderData<RootLoader>('root');
+  const routeError = useRouteError();
 
   const gtmId = rootData?.gtmId || null;
   // Prevent duplicate GA4 events when Google Tag Manager is active
@@ -309,6 +310,13 @@ export function Layout({children}: {children?: React.ReactNode}) {
         <link rel="preload" href={tailwindUrl} as="style" />
         <link rel="preload" href={appUrl} as="style" />
         <Meta />
+        {Boolean(routeError) && (
+          <title>
+            {isRouteErrorResponse(routeError) && routeError.status === 404
+              ? '404 Page Not Found | CRUSH CLOTHING'
+              : 'Notice | CRUSH CLOTHING'}
+          </title>
+        )}
         <Links />
         {googleSiteVerification && (
           <meta

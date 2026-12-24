@@ -1,5 +1,6 @@
 import type {Route} from './+types/api.reviews';
-import {validateSameOrigin} from '~/lib/security.server';
+import {trackKlaviyoCustomEvent} from '~/lib/otp.server';
+import {checkRateLimit, validateSameOrigin} from '~/lib/security.server';
 
 export interface ProductReviewItem {
   id: string;
@@ -112,18 +113,24 @@ export async function action({request, context}: Route.ActionArgs) {
 
   validateSameOrigin(request);
 
+  const rl = checkRateLimit(request, {
+    prefix: 'api-reviews',
+    limit: 5,
+    windowSeconds: 60,
+  });
+  if (!rl.allowed) {
+    return Response.json(
+      {error: 'Too many review submissions. Please try again in a minute.'},
+      {status: 429},
+    );
+  }
+
   const sessionUser = context.session?.get('customUser') as
     | {email?: string}
     | undefined;
   const isAuthenticated = Boolean(
     sessionUser?.email || context.session?.get('isDemoClient'),
   );
-  if (!isAuthenticated) {
-    return Response.json(
-      {error: 'Please sign in or create an account to submit a review.'},
-      {status: 401},
-    );
-  }
 
   try {
     const body = (await request.json()) as {
@@ -141,7 +148,10 @@ export async function action({request, context}: Route.ActionArgs) {
 
     const handle = String(body?.handle || '').trim().toLowerCase();
     const author = String(body?.author || '').trim().slice(0, 60);
-    const email = String(body?.email || '').trim().slice(0, 120);
+    const email = String(body?.email || sessionUser?.email || '')
+      .trim()
+      .toLowerCase()
+      .slice(0, 120);
     const reviewBody = String(body?.body || '').trim().slice(0, 1200);
     const headline = String(body?.title || '').trim().slice(0, 120);
     const rating = Math.min(5, Math.max(1, Math.round(Number(body?.rating || 5))));
@@ -157,6 +167,12 @@ export async function action({request, context}: Route.ActionArgs) {
         {status: 400},
       );
     }
+    if (!isAuthenticated && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return Response.json(
+        {error: 'Please enter a valid email address with your review.'},
+        {status: 400},
+      );
+    }
 
     const photos = Array.isArray(body?.photos)
       ? body.photos
@@ -168,7 +184,7 @@ export async function action({request, context}: Route.ActionArgs) {
           .slice(0, 3)
       : [];
 
-    const isVerified = true;
+    const isVerified = isAuthenticated;
 
     const token = (context.env.JUDGEME_API_TOKEN || '').trim();
     const shopDomain = (
@@ -194,6 +210,27 @@ export async function action({request, context}: Route.ActionArgs) {
           body: `${reviewBody} (Size: ${sizePurchased}, Fit: ${fit})`,
         }),
       }).catch(() => {});
+    }
+
+    if (email.includes('@')) {
+      void trackKlaviyoCustomEvent(
+        'CRUSH_PRODUCT_REVIEW',
+        {
+          email,
+          firstName: author,
+          properties: {
+            product_handle: handle,
+            product_id: numericId || null,
+            rating,
+            fit,
+            size_purchased: sizePurchased,
+            title: headline || 'Atelier Fit Review',
+            body: reviewBody,
+            verified: isVerified,
+          },
+        },
+        context.env,
+      );
     }
 
     const newReview: ProductReviewItem = {

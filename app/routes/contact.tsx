@@ -3,6 +3,8 @@ import {
   ContactAtelierView,
   type ContactActionResult,
 } from '~/components/ContactAtelierView';
+import {syncKlaviyoProfile, trackKlaviyoCustomEvent} from '~/lib/otp.server';
+import {validateSameOrigin} from '~/lib/security.server';
 import {buildSeoMeta} from '~/lib/seo';
 
 export const meta: Route.MetaFunction = ({data}) =>
@@ -17,13 +19,14 @@ export async function loader({request}: Route.LoaderArgs) {
   return {origin: new URL(request.url).origin};
 }
 
-export async function action({request}: Route.ActionArgs): Promise<ContactActionResult> {
+export async function action({request, context}: Route.ActionArgs): Promise<ContactActionResult> {
+  validateSameOrigin(request);
   const formData = await request.formData();
-  const name = String(formData.get('name') ?? '').trim();
-  const email = String(formData.get('email') ?? '').trim();
-  const topic = String(formData.get('topic') ?? 'General Inquiry').trim();
-  const orderNumber = String(formData.get('orderNumber') ?? '').trim();
-  const message = String(formData.get('message') ?? '').trim();
+  const name = String(formData.get('name') ?? '').trim().slice(0, 120);
+  const email = String(formData.get('email') ?? '').trim().toLowerCase().slice(0, 160);
+  const topic = String(formData.get('topic') ?? 'General Inquiry').trim().slice(0, 80);
+  const orderNumber = String(formData.get('orderNumber') ?? '').trim().slice(0, 40);
+  const message = String(formData.get('message') ?? '').trim().slice(0, 2000);
 
   if (name.length < 2) {
     return {ok: false, error: 'Please enter your full name.'};
@@ -40,16 +43,48 @@ export async function action({request}: Route.ActionArgs): Promise<ContactAction
 
   const suffix = Math.floor(100000 + Math.random() * 900000);
   const ticketId = `CRUSH-${suffix}`;
+  const [firstName, ...rest] = name.split(/\s+/);
+  const lastName = rest.join(' ');
+
+  const [, eventTracked] = await Promise.all([
+    syncKlaviyoProfile(
+      {email, firstName, lastName, subscribe: false, source: 'CRUSH Contact Concierge'},
+      context.env,
+    ),
+    trackKlaviyoCustomEvent(
+      'CRUSH_SUPPORT_TICKET',
+      {
+        email,
+        firstName,
+        lastName,
+        properties: {
+          ticket_id: ticketId,
+          topic,
+          order_number: orderNumber || null,
+          message,
+        },
+      },
+      context.env,
+    ),
+  ]);
+
+  if (!eventTracked) {
+    return {
+      ok: false,
+      error:
+        'Client Care desk submission is temporarily unavailable. Please email hello@crushclothing.co directly with your order number so we can assist right away.',
+    };
+  }
 
   return {
     ok: true,
     ticketId,
     submitted: {
-      name: name.slice(0, 120),
-      email: email.slice(0, 160),
-      topic: topic.slice(0, 80),
-      orderNumber: orderNumber.slice(0, 40),
-      message: message.slice(0, 2000),
+      name,
+      email,
+      topic,
+      orderNumber,
+      message,
     },
   };
 }

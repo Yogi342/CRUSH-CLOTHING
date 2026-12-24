@@ -40,6 +40,14 @@ export function ProductItem({
     return Array.from(map.values());
   }, [variants]);
 
+  const colorOptionName = useMemo(() => {
+    for (const v of variants) {
+      const colorOpt = v?.selectedOptions?.find((o: any) => /colou?r/i.test(o.name || ''));
+      if (colorOpt?.name) return colorOpt.name;
+    }
+    return 'Color';
+  }, [variants]);
+
   const [selectedColor, setSelectedColor] = useState<string | null>(
     colorSwatches[0]?.color || null,
   );
@@ -80,7 +88,7 @@ export function ProductItem({
   );
 
   const productUrl = selectedColor
-    ? `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}Color=${encodeURIComponent(selectedColor)}`
+    ? `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}${encodeURIComponent(colorOptionName)}=${encodeURIComponent(selectedColor)}`
     : baseUrl;
 
   const price = product?.priceRange?.minVariantPrice || product?.price || null;

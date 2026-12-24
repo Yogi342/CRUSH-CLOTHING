@@ -50,3 +50,23 @@ export function removeWishlistHandle(userKey: string, handle: string): string[] 
   writeWishlistHandles(userKey, next);
   return next;
 }
+
+export function mergeGuestWishlistIntoUser(userKey: string): string[] {
+  if (typeof window === 'undefined') return [];
+  const cleanUser = (userKey || '').trim().toLowerCase();
+  if (!cleanUser || cleanUser === 'guest') return readWishlistHandles('guest');
+
+  const guestHandles = readWishlistHandles('guest');
+  const userHandles = readWishlistHandles(cleanUser);
+  if (guestHandles.length === 0) return userHandles;
+
+  const merged = Array.from(new Set([...guestHandles, ...userHandles]));
+  writeWishlistHandles(cleanUser, merged);
+  try {
+    const guestKey = getWishlistStorageKey('guest');
+    if (guestKey) window.localStorage.removeItem(guestKey);
+  } catch {
+    // Ignore storage cleanup errors
+  }
+  return merged;
+}

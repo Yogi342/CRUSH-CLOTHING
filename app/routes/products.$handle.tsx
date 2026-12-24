@@ -25,7 +25,11 @@ import {
   trackTikTokAddToWishlist,
   trackTikTokViewContent,
 } from '~/lib/tiktok';
-import {readWishlistHandles, toggleWishlistHandle} from '~/lib/wishlist';
+import {
+  mergeGuestWishlistIntoUser,
+  readWishlistHandles,
+  toggleWishlistHandle,
+} from '~/lib/wishlist';
 import {buildSeoMeta} from '~/lib/seo';
 
 export const meta: Route.MetaFunction = ({data}) => {
@@ -358,14 +362,21 @@ export default function ProductPage() {
       variants[0];
 
     options.forEach((opt: any) => {
-      const fromUrl = searchParams.get(opt.name);
+      const optName = String(opt.name || '');
+      const fromUrl =
+        searchParams.get(optName) ||
+        Array.from(searchParams.entries()).find(
+          ([k]) =>
+            k.toLowerCase() === optName.toLowerCase() ||
+            (/colou?r/i.test(optName) && /^colou?r$/i.test(k)),
+        )?.[1];
       if (fromUrl && opt.values?.includes(fromUrl)) {
-        current[opt.name] = fromUrl;
+        current[optName] = fromUrl;
       } else {
         const fromVariant = fallbackVariant?.selectedOptions?.find(
-          (so: any) => so.name === opt.name,
+          (so: any) => so.name === optName,
         )?.value;
-        current[opt.name] = fromVariant || opt.values?.[0] || '';
+        current[optName] = fromVariant || opt.values?.[0] || '';
       }
     });
 
@@ -425,14 +436,19 @@ export default function ProductPage() {
   const mainCtaRef = useRef<HTMLDivElement>(null);
   const sizeSelectorRef = useRef<HTMLDivElement>(null);
 
+  const activeWishlistKey = wishlistUserKey || 'guest';
+
   useEffect(() => {
-    if (!product?.handle || !isLoggedIn || !wishlistUserKey) {
+    if (!product?.handle) {
       setIsWishlisted(false);
       return;
     }
-    const saved = readWishlistHandles(wishlistUserKey);
+    if (isLoggedIn && wishlistUserKey) {
+      mergeGuestWishlistIntoUser(wishlistUserKey);
+    }
+    const saved = readWishlistHandles(activeWishlistKey);
     setIsWishlisted(saved.includes(product.handle));
-  }, [product?.handle, isLoggedIn, wishlistUserKey]);
+  }, [product?.handle, isLoggedIn, wishlistUserKey, activeWishlistKey]);
 
   // Sync image to variant image when active variant changes & reset gallery on product switch
   useEffect(() => {
@@ -643,13 +659,9 @@ export default function ProductPage() {
   };
 
   const handleToggleWishlist = () => {
-    if (!isLoggedIn || !wishlistUserKey) {
-      void navigate('/account?tab=login');
-      return;
-    }
     if (!product?.handle) return;
 
-    const {saved} = toggleWishlistHandle(wishlistUserKey, product.handle);
+    const {saved} = toggleWishlistHandle(activeWishlistKey, product.handle);
     setIsWishlisted(saved);
     if (saved) {
       trackTikTokAddToWishlist({
@@ -1482,13 +1494,13 @@ export default function ProductPage() {
                 <svg width="16" height="16" className="w-4 h-4 text-neutral-900 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" style={{width: 16, height: 16}}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.25V3.75m0 0A1.125 1.125 0 0013.125 2.625h-7.5A1.125 1.125 0 004.5 3.75v10.5m9.75-6.75h3.75" />
                 </svg>
-                <span>Tracked Shipping (4–14 Business Days) · Free on Orders $75+ ($5 otherwise)</span>
+                <span>Tracked Shipping (4–14 Business Days) · Calculated at checkout</span>
               </div>
               <div className="flex items-center gap-3">
                 <svg width="16" height="16" className="w-4 h-4 text-neutral-900 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" style={{width: 16, height: 16}}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
                 </svg>
-                <span>30-Day Hassle-Free Returns &amp; Easy Exchanges</span>
+                <span>7-Day Return Policy · Return for Refund &amp; Reorder</span>
               </div>
               <div className="flex items-center gap-3">
                 <svg width="16" height="16" className="w-4 h-4 text-neutral-900 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" style={{width: 16, height: 16}}>

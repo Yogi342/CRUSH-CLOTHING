@@ -1,5 +1,4 @@
 import {useEffect, useMemo, useState, type ChangeEvent, type FormEvent} from 'react';
-import {useNavigate} from 'react-router';
 import {extractProductLength} from '~/lib/catalog';
 import type {ProductReviewItem} from '~/routes/api.reviews';
 
@@ -48,7 +47,6 @@ export function ProductReviewsSection({
   isLoggedIn?: boolean;
   onSummaryChange?: (summary: {avgRating: string | null; count: number}) => void;
 }) {
-  const navigate = useNavigate();
   const storageKey = `crush_reviews_${productHandle}`;
   const [serverReviews, setServerReviews] = useState<ProductReviewItem[]>([]);
   const [localReviews, setLocalReviews] = useState<ProductReviewItem[]>([]);
@@ -195,11 +193,11 @@ export function ProductReviewsSection({
 
   const handleSubmitReview = async (e: FormEvent) => {
     e.preventDefault();
-    if (!isLoggedIn) {
-      void navigate('/account?tab=login');
+    if (!author.trim() || !body.trim() || submitting) return;
+    if (!isLoggedIn && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setSubmitError('Please enter a valid email address with your review.');
       return;
     }
-    if (!author.trim() || !body.trim() || submitting) return;
 
     setSubmitting(true);
     setSubmitError('');
@@ -274,20 +272,10 @@ export function ProductReviewsSection({
 
         <button
           type="button"
-          onClick={() => {
-            if (!isLoggedIn) {
-              void navigate('/account?tab=login');
-              return;
-            }
-            setShowWriteForm((prev) => !prev);
-          }}
+          onClick={() => setShowWriteForm((prev) => !prev)}
           className="self-start md:self-auto px-5 py-2.5 rounded-full border border-neutral-900 bg-white hover:bg-neutral-900 text-neutral-900 hover:text-white font-display text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
         >
-          {!isLoggedIn
-            ? 'Sign In to Write a Review →'
-            : showWriteForm
-              ? 'Close Review Form'
-              : '+ Write a Review'}
+          {showWriteForm ? 'Close Review Form' : '+ Write a Review'}
         </button>
       </div>
 
@@ -413,11 +401,12 @@ export function ProductReviewsSection({
             </div>
             <div>
               <label htmlFor="review-email" className="font-display text-[10px] uppercase tracking-wider text-neutral-500 block mb-1">
-                Email (Private)
+                {isLoggedIn ? 'Email (Private)' : 'Email * (Private)'}
               </label>
               <input
                 id="review-email"
                 type="email"
+                required={!isLoggedIn}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"

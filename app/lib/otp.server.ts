@@ -584,31 +584,30 @@ export async function verifyPassword(password: string, storedHash: string): Prom
 }
 
 /**
- * Track customer registration, login, and password reset activity in Klaviyo
- * so store owners have a full audit log under Klaviyo -> Analytics -> Metrics & Profiles.
+ * Dispatch a custom metric + profile event to Klaviyo using KLAVIYO_PRIVATE_KEY.
+ * Returns true if Klaviyo accepted the event (HTTP 2xx), false otherwise.
  */
-export async function trackKlaviyoAuthEvent(
-  eventName: 'CRUSH_CUSTOMER_REGISTERED' | 'CRUSH_CUSTOMER_LOGIN' | 'CRUSH_PASSWORD_RESET',
+export async function trackKlaviyoCustomEvent(
+  eventName: string,
   details: {
     email: string;
     firstName?: string;
     lastName?: string;
-    method?: 'otp' | 'password';
-    acceptsMarketing?: boolean;
+    properties?: Record<string, unknown>;
   },
   env?: any,
-): Promise<void> {
+): Promise<boolean> {
   const klaviyoKey = getKlaviyoPrivateKey(env);
-  if (!klaviyoKey) return;
-
   const email = details.email.toLowerCase().trim();
+  if (!klaviyoKey || !email) return false;
+
   const uniqueId =
     typeof crypto !== 'undefined' && crypto.randomUUID
       ? crypto.randomUUID()
       : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
   try {
-    await fetch('https://a.klaviyo.com/api/events/', {
+    const res = await fetch('https://a.klaviyo.com/api/events/', {
       method: 'POST',
       headers: {
         'Authorization': `Klaviyo-API-Key ${klaviyoKey}`,
@@ -631,10 +630,7 @@ export async function trackKlaviyoAuthEvent(
               },
             },
             properties: {
-              ...(details.method ? {login_method: details.method} : {}),
-              ...(typeof details.acceptsMarketing === 'boolean'
-                ? {accepts_marketing: details.acceptsMarketing}
-                : {}),
+              ...(details.properties || {}),
               timestamp: new Date().toISOString(),
             },
             profile: {
@@ -651,7 +647,41 @@ export async function trackKlaviyoAuthEvent(
         },
       }),
     });
+    return res.ok;
   } catch (err: any) {
     console.warn(`Klaviyo ${eventName} tracking notice:`, err?.message || err);
+    return false;
   }
+}
+
+/**
+ * Track customer registration, login, and password reset activity in Klaviyo
+ * so store owners have a full audit log under Klaviyo -> Analytics -> Metrics & Profiles.
+ */
+export async function trackKlaviyoAuthEvent(
+  eventName: 'CRUSH_CUSTOMER_REGISTERED' | 'CRUSH_CUSTOMER_LOGIN' | 'CRUSH_PASSWORD_RESET',
+  details: {
+    email: string;
+    firstName?: string;
+    lastName?: string;
+    method?: 'otp' | 'password';
+    acceptsMarketing?: boolean;
+  },
+  env?: any,
+): Promise<void> {
+  await trackKlaviyoCustomEvent(
+    eventName,
+    {
+      email: details.email,
+      firstName: details.firstName,
+      lastName: details.lastName,
+      properties: {
+        ...(details.method ? {login_method: details.method} : {}),
+        ...(typeof details.acceptsMarketing === 'boolean'
+          ? {accepts_marketing: details.acceptsMarketing}
+          : {}),
+      },
+    },
+    env,
+  );
 }
