@@ -76,7 +76,7 @@ export default function Policies() {
             {
               label: 'Shipping Rates',
               value: 'Calculated at checkout',
-              sub: '4–14 business days transit',
+              sub: '7–10 business days transit',
             },
             {
               label: 'Order Cancellations',

@@ -414,7 +414,7 @@ export default function CollectionHandle() {
     },
     {
       q: 'Where does CRUSH CLOTHING deliver and how long does shipping take?',
-      a: 'We deliver across the USA, UK, and Canada with 4–14 business day standard transit and weight-based shipping calculated at checkout.',
+      a: 'We deliver across the USA, UK, and Canada with 7–10 business day standard transit and weight-based shipping calculated at checkout.',
     },
     {
       q: 'What is the return policy on unworn items?',
@@ -887,7 +887,7 @@ export default function CollectionHandle() {
                     US, UK &amp; CA Delivery
                   </span>
                   <p className="font-body text-xs text-[#44403C] leading-relaxed m-0">
-                    Shipping is calculated at checkout based on your delivery address and order weight, with 4–14 business day standard transit.{' '}
+                    Shipping is calculated at checkout based on your delivery address and order weight, with 7–10 business day standard transit.{' '}
                     <Link to="/policies/shipping-policy" className="text-[#1C1917] font-semibold underline">
                       Shipping Policy
                     </Link>

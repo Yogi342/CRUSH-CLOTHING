@@ -220,7 +220,7 @@ export const ATELIER_POLICIES: Record<PolicySlug, AtelierPolicyDocument> = {
       },
       {
         label: 'Standard Delivery Window',
-        value: '4–14 Business Days',
+        value: '7–10 Business Days',
         note: 'Depends on fulfillment hub & tier',
       },
       {
@@ -247,9 +247,9 @@ export const ATELIER_POLICIES: Record<PolicySlug, AtelierPolicyDocument> = {
       {
         id: 'processing-transit',
         number: '02',
-        heading: 'Fulfillment & Transit Timelines (4–14 Business Days)',
+        heading: 'Fulfillment & Transit Timelines (7–10 Business Days)',
         paragraphs: [
-          'Orders are queued for dispatch immediately after payment verification. Depending on whether your selected silhouettes dispatch from our United States fulfillment center or an international partner atelier, standard door-to-door delivery typically spans 4 to 14 business days.',
+          'Orders are queued for dispatch immediately after payment verification. Depending on whether your selected silhouettes dispatch from our United States fulfillment center or an international partner atelier, standard door-to-door delivery typically spans 7 to 10 business days.',
           'Exact estimated delivery dates and live tracking milestones appear inside your order confirmation email and Account → Orders dashboard as soon as the carrier scans your parcel.',
         ],
       },
