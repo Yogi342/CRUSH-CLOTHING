@@ -1951,7 +1951,7 @@ export default function ProductPage() {
           STICKY QUICK-ADD FLOATING BAR (sits cleanly above MobileBottomNav & hides when drawers open)
          ======================================================== */}
       <div
-        className={`fixed bottom-[calc(58px+env(safe-area-inset-bottom))] md:bottom-0 inset-x-0 z-25 bg-white/95 backdrop-blur-xl border-t border-[#E7E0D6] py-2.5 sm:py-3 px-3 sm:px-8 md:pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        className={`fixed bottom-[calc(60px+env(safe-area-inset-bottom))] md:bottom-0 inset-x-0 z-[25] bg-white/95 backdrop-blur-xl border-t border-[#E7E0D6] py-2.5 sm:py-3 px-3 sm:px-8 md:pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           isStickyVisible && asideType === 'closed' && !isZoomModalOpen && !sizeGuideOpen
             ? 'translate-y-0 opacity-100'
             : 'translate-y-full opacity-0 pointer-events-none'
