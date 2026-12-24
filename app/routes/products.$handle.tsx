@@ -397,6 +397,7 @@ export default function ProductPage() {
   }, [searchParams, setSearchParams]);
   const [activeSpecsTab, setActiveSpecsTab] = useState<'details' | 'fabric' | 'measurements'>('details');
   const [addedToast, setAddedToast] = useState(false);
+  const [sizeError, setSizeError] = useState('');
   const cartFetcher = useFetcher({key: 'size-advisor-cart'});
   const restockFetcher = useFetcher<{success?: string; error?: string}>({
     key: 'restock-notify',
@@ -497,6 +498,7 @@ export default function ProductPage() {
 
   // Update selected option in URL and state
   const handleSelectOption = (name: string, value: string) => {
+    if (/size/i.test(name)) setSizeError('');
     const nextParams = new URLSearchParams(searchParams);
     nextParams.set(name, value);
     setSearchParams(nextParams, {replace: true, preventScrollReset: true});
@@ -606,8 +608,24 @@ export default function ProductPage() {
     price.currencyCode,
   ]);
 
-  const handleAddToCart = () => {
-    if (!activeVariant?.id || !isAvailable) return;
+  const sizeOption = useMemo(
+    () => options.find((o: any) => /size/i.test(o.name)),
+    [options],
+  );
+
+  const handleAddToCart = (e?: React.MouseEvent<HTMLButtonElement>) => {
+    if (sizeOption && !selectedOptions[sizeOption.name]) {
+      e?.preventDefault();
+      setSizeError('Select a size');
+      sizeSelectorRef.current?.scrollIntoView({behavior: 'smooth', block: 'center'});
+      return;
+    }
+    if (!activeVariant?.id || !isAvailable) {
+      e?.preventDefault();
+      if (!activeVariant?.id) setSizeError('Select a size');
+      return;
+    }
+    setSizeError('');
     open('cart');
     setAddedToast(true);
     setTimeout(() => setAddedToast(false), 3000);
@@ -997,21 +1015,33 @@ export default function ProductPage() {
                 {product.title}
               </h1>
 
-              {/* Rating & Social Proof (synced dynamically with authentic reviews) */}
+              {/* Rating & Social Proof (synced dynamically with authentic reviews; hide empty 0-star outlines) */}
               <div className="flex flex-wrap items-center gap-3 pt-0.5">
-                <a
-                  href="#atelier-reviews"
-                  className="inline-flex items-center gap-2 no-underline hover:underline text-neutral-600"
-                >
-                  <span className="flex text-amber-500 text-xs tracking-tight">
-                    {reviewSummary.count > 0 ? '★★★★★' : '☆☆☆☆☆'}
-                  </span>
-                  <span className="font-display text-[11px] font-medium tracking-wider">
-                    {reviewSummary.count > 0 && reviewSummary.avgRating
-                      ? `${reviewSummary.avgRating} (${reviewSummary.count} ${reviewSummary.count === 1 ? 'Review' : 'Reviews'})`
-                      : 'Customer Reviews'}
-                  </span>
-                </a>
+                {reviewSummary.count > 0 && reviewSummary.avgRating ? (
+                  <a
+                    href="#atelier-reviews"
+                    className="inline-flex items-center gap-2 no-underline hover:underline text-neutral-600"
+                  >
+                    <span className="flex text-amber-500 text-xs tracking-tight">
+                      ★★★★★
+                    </span>
+                    <span className="font-display text-[11px] font-medium tracking-wider">
+                      {`${reviewSummary.avgRating} (${reviewSummary.count} ${reviewSummary.count === 1 ? 'Review' : 'Reviews'})`}
+                    </span>
+                  </a>
+                ) : (
+                  <a
+                    href="#atelier-reviews"
+                    className="inline-flex items-center gap-2.5 no-underline text-neutral-600"
+                  >
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 font-display text-[10px] font-semibold uppercase tracking-wider">
+                      ✓ Verified Atelier Quality
+                    </span>
+                    <span className="font-display text-[11px] text-neutral-500 underline underline-offset-4 hover:text-neutral-800">
+                      Fit &amp; Care Details →
+                    </span>
+                  </a>
+                )}
               </div>
 
               {/* Price & Installments Row */}
@@ -1159,6 +1189,15 @@ export default function ProductPage() {
                         <span className="font-bold">Find Your Fit (Size Advisor)</span>
                       </button>
                     </div>
+
+                    {sizeError && /size/i.test(optName) && (
+                      <p
+                        role="alert"
+                        className="text-xs font-semibold !text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-1.5 m-0"
+                      >
+                        {sizeError}
+                      </p>
+                    )}
 
                     <div
                       className="grid grid-cols-3 sm:grid-cols-6 gap-2"
@@ -1411,6 +1450,19 @@ export default function ProductPage() {
                   ✓ Added {quantity} item{quantity > 1 ? 's' : ''} to your Atelier Bag
                 </div>
               )}
+
+              {/* Shop Pay 4-Installments Callout */}
+              <div className="px-3.5 py-2.5 rounded-xl bg-[var(--color-ivory)] border border-[var(--color-stone)] flex items-center justify-between gap-2 text-[11px] sm:text-xs font-body text-[var(--color-ink)]">
+                <span className="leading-snug">
+                  Pay in 4 interest-free installments of{' '}
+                  <strong className="font-semibold">
+                    <Money data={installmentPrice} />
+                  </strong>
+                </span>
+                <span className="px-2 py-0.5 rounded bg-[#5A31F4] !text-white font-display text-[10px] font-bold tracking-wide shrink-0">
+                  Shop Pay
+                </span>
+              </div>
             </div>
 
             {/* Minimalist SVG Luxury Reassurance Trio */}
@@ -1419,19 +1471,19 @@ export default function ProductPage() {
                 <svg width="16" height="16" className="w-4 h-4 text-neutral-900 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" style={{width: 16, height: 16}}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.25V3.75m0 0A1.125 1.125 0 0013.125 2.625h-7.5A1.125 1.125 0 004.5 3.75v10.5m9.75-6.75h3.75" />
                 </svg>
-                <span>Shipping is calculated at checkout based on your delivery address and order weight.</span>
+                <span>Tracked Shipping (4–14 Business Days) · Free on Orders $75+ ($5 otherwise)</span>
               </div>
               <div className="flex items-center gap-3">
                 <svg width="16" height="16" className="w-4 h-4 text-neutral-900 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" style={{width: 16, height: 16}}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
                 </svg>
-                <span>7-Day Delivery Return Window · 5–7 Day Refund Processing</span>
+                <span>30-Day Hassle-Free Returns &amp; Easy Exchanges</span>
               </div>
               <div className="flex items-center gap-3">
                 <svg width="16" height="16" className="w-4 h-4 text-neutral-900 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" style={{width: 16, height: 16}}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
                 </svg>
-                <span>Tracked Delivery · Estimated 4–14 Business Days (US, UK &amp; CA)</span>
+                <span>Secure Encrypted Checkout · Apple Pay, Shop Pay &amp; Cards</span>
               </div>
             </div>
 
@@ -1921,7 +1973,7 @@ export default function ProductPage() {
           STICKY QUICK-ADD FLOATING BAR (sits cleanly above MobileBottomNav & hides when drawers open)
          ======================================================== */}
       <div
-        className={`fixed bottom-[calc(58px+env(safe-area-inset-bottom))] md:bottom-0 inset-x-0 z-25 bg-white/95 backdrop-blur-xl border-t border-[#E7E0D6] py-2.5 sm:py-3 px-3 sm:px-8 md:pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        className={`fixed bottom-[calc(60px+env(safe-area-inset-bottom))] md:bottom-0 inset-x-0 z-[25] bg-white/95 backdrop-blur-xl border-t border-[#E7E0D6] py-2.5 sm:py-3 px-3 sm:px-8 md:pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           isStickyVisible && asideType === 'closed' && !isZoomModalOpen && !sizeGuideOpen
             ? 'translate-y-0 opacity-100'
             : 'translate-y-full opacity-0 pointer-events-none'

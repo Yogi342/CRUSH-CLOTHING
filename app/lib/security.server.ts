@@ -187,3 +187,28 @@ export function sanitizeSearchQuery(query: unknown, maxLength = 100): string {
   // Remove unbalanced special characters that could affect search parsing
   return sanitized.replace(/[^\w\s\-'"]/gi, ' ').replace(/\s+/g, ' ').trim();
 }
+
+const GOOD_CRAWLER_RE =
+  /googlebot|google-inspectiontool|adsbot-google|mediapartners-google|storebot-google|bingbot|msnbot|pinterest|tiktok|facebookexternalhit|applebot|shopify|lighthouse/i;
+
+const BAD_BOT_UA_RE =
+  /nikto|sqlmap|zgrab|masscan|nmap|scrapy|dirbuster|gobuster|wpscan|acunetix|nessus|python-requests|go-http-client|libwww-perl|curl\/\d|wget\//i;
+
+/**
+ * Identifies abusive scanner/scraper user-agents while never blocking legitimate search/ad crawlers.
+ */
+export function isBadBotUserAgent(request: Request): boolean {
+  const ua = request.headers.get('user-agent') || '';
+  if (!ua.trim()) return false;
+  if (GOOD_CRAWLER_RE.test(ua)) return false;
+  return BAD_BOT_UA_RE.test(ua);
+}
+
+/**
+ * Checks hidden honeypot form field (_website_hp) that human shoppers never fill.
+ */
+export function isHoneypotTriggered(formData: FormData | null | undefined): boolean {
+  if (!formData) return false;
+  const val = formData.get('_website_hp');
+  return typeof val === 'string' && val.trim().length > 0;
+}

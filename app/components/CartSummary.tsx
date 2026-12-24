@@ -8,6 +8,7 @@ import {
   trackTikTokInitiateCheckout,
 } from '~/lib/tiktok';
 import {makeGA4Item, trackGA4, type GA4Item} from '~/lib/ga4';
+import {trackKlaviyoEvent} from '~/lib/klaviyo';
 
 type CartSummaryProps = {
   cart: OptimisticCart<CartApiQueryFragment | null>;
@@ -139,15 +140,33 @@ function CartCheckoutActions({
     const currency = cart?.cost?.subtotalAmount?.currencyCode;
     const ga4Items = lines.map((line) => makeGA4Item(line)).filter((item): item is GA4Item => item !== null);
     if (canTrack()) trackGA4('begin_checkout', currency, ga4Items);
+    trackKlaviyoEvent('Started Checkout', {
+      $value: Number(cart?.cost?.subtotalAmount?.amount ?? 0) || 0,
+      Currency: currency || 'USD',
+      ItemNames: ga4Items.map((i) => i.item_name),
+      Items: ga4Items,
+      CheckoutURL: checkoutUrl,
+    });
     if (customerPrivacy?.marketingAllowed() && contents.length) {
       trackTikTokInitiateCheckout({contents, value: cart?.cost?.subtotalAmount?.amount, currency});
     }
   };
 
+  let resolvedCheckoutUrl = checkoutUrl;
+  try {
+    const parsed = new URL(checkoutUrl);
+    if (parsed.hostname.endsWith('.myshopify.com')) {
+      parsed.hostname = 'checkout.crushclothing.co';
+      resolvedCheckoutUrl = parsed.toString();
+    }
+  } catch {
+    // keep original checkoutUrl if relative or unparseable
+  }
+
   return (
     <div className="pt-1 space-y-2">
       <a
-        href={checkoutUrl}
+        href={resolvedCheckoutUrl}
         target="_self"
         onClick={handleInitiateCheckout}
         className="crush-btn crush-btn-primary w-full min-h-[48px] py-3.5 group inline-flex items-center justify-center gap-2 no-underline"
@@ -156,7 +175,7 @@ function CartCheckoutActions({
         <span className="group-hover-arrow">→</span>
       </a>
       <p className="text-[10px] font-body text-center text-[#78716C] m-0">
-        Shipping is calculated at checkout based on your delivery address and order weight.
+        Shipping &amp; taxes are calculated at checkout based on address and weight.
       </p>
     </div>
   );
@@ -175,9 +194,18 @@ function CartDiscounts({
     discountCodes
       ?.filter((discount) => discount.applicable)
       ?.map(({code}) => code) || [];
+  const inapplicableCodes: string[] =
+    discountCodes
+      ?.filter((discount) => !discount.applicable)
+      ?.map(({code}) => code) || [];
 
   return (
     <section aria-label="Discounts">
+      {inapplicableCodes.length > 0 && (
+        <p role="alert" className="text-[11px] font-body text-rose-600 m-0 pb-1">
+          Code &ldquo;{inapplicableCodes.join(', ')}&rdquo; is invalid or does not meet order requirements.
+        </p>
+      )}
       {/* Have existing discount, display it with a remove option */}
       <dl hidden={!codes.length}>
         <div>

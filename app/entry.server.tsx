@@ -6,6 +6,11 @@ import {
   type HydrogenRouterContextProvider,
 } from '@shopify/hydrogen';
 import type {EntryContext} from 'react-router';
+import {
+  checkRateLimit,
+  isBadBotUserAgent,
+  isHoneypotTriggered,
+} from '~/lib/security.server';
 
 export default async function handleRequest(
   request: Request,
@@ -14,6 +19,40 @@ export default async function handleRequest(
   reactRouterContext: EntryContext,
   context: HydrogenRouterContextProvider,
 ) {
+  if (isBadBotUserAgent(request)) {
+    return new Response('Forbidden', {status: 403});
+  }
+
+  const url = new URL(request.url);
+  if (request.method === 'POST' || url.pathname.startsWith('/api/')) {
+    const rl = checkRateLimit(request, {
+      prefix: 'entry-mutation',
+      limit: 60,
+      windowSeconds: 60,
+    });
+    if (!rl.allowed) {
+      return new Response('Too Many Requests', {
+        status: 429,
+        headers: {'Retry-After': String(rl.retryAfter)},
+      });
+    }
+
+    const contentType = request.headers.get('content-type') || '';
+    if (
+      request.method === 'POST' &&
+      (contentType.includes('application/x-www-form-urlencoded') ||
+        contentType.includes('multipart/form-data'))
+    ) {
+      const clonedForm = await request
+        .clone()
+        .formData()
+        .catch(() => null);
+      if (isHoneypotTriggered(clonedForm)) {
+        return new Response('Forbidden', {status: 403});
+      }
+    }
+  }
+
   const isDev = process.env.NODE_ENV !== 'production';
 
   const {nonce, header, NonceProvider} = createContentSecurityPolicy({
@@ -30,6 +69,7 @@ export default async function handleRequest(
       'https://scripts.clarity.ms',
       'https://analytics.tiktok.com',
       'https://*.tiktok.com',
+      'https://static.klaviyo.com',
       ...(isDev ? ['chrome-extension:'] : []),
     ],
     styleSrc: [
@@ -79,6 +119,8 @@ export default async function handleRequest(
       'https://*.tiktok.com',
       'https://*.tiktokw.us',
       'https://*.byteoversea.com',
+      'https://a.klaviyo.com',
+      'https://static.klaviyo.com',
       ...(isDev ? ['chrome-extension:', 'http://localhost:*', 'ws://localhost:*'] : []),
     ],
     objectSrc: ["'none'"],

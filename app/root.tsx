@@ -120,6 +120,9 @@ export async function loader(args: Route.LoaderArgs) {
   const rawTiktok = (
     env.PUBLIC_TIKTOK_PIXEL_ID || DEFAULT_TIKTOK_PIXEL_ID
   ).trim();
+  const googleSiteVerification = (
+    (env as any).PUBLIC_GOOGLE_SITE_VERIFICATION || ''
+  ).trim();
   const ga4Id = /^G-[A-Z0-9]+$/i.test(rawGa4) ? rawGa4 : null;
   const gtmId = /^GTM-[A-Z0-9]+$/i.test(rawGtm) ? rawGtm : null;
   const clarityId = /^[a-z0-9]+$/i.test(rawClarity) ? rawClarity : null;
@@ -147,6 +150,7 @@ export async function loader(args: Route.LoaderArgs) {
     gtmId,
     clarityId,
     tiktokPixelId,
+    googleSiteVerification: googleSiteVerification || null,
     clientIp,
     customerPii,
     shop: getShopAnalytics({
@@ -233,6 +237,7 @@ export function Layout({children}: {children?: React.ReactNode}) {
   const ga4Id = gtmId ? null : (rootData?.ga4Id || null);
   const clarityId = rootData?.clarityId || null;
   const tiktokPixelId = rootData?.tiktokPixelId || DEFAULT_TIKTOK_PIXEL_ID;
+  const googleSiteVerification = rootData?.googleSiteVerification || null;
 
   // In Vite dev mode, CSS urls without `?direct` are served with Content-Type: text/javascript
   // which causes browsers to reject the stylesheet until JS loads (causing FOUC).
@@ -251,6 +256,12 @@ export function Layout({children}: {children?: React.ReactNode}) {
         <link rel="preload" href={appUrl} as="style" />
         <Meta />
         <Links />
+        {googleSiteVerification && (
+          <meta
+            name="google-site-verification"
+            content={googleSiteVerification}
+          />
+        )}
         <style
           nonce={nonce}
           suppressHydrationWarning

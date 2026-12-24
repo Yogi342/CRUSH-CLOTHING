@@ -101,6 +101,9 @@ export async function action({request, context}: Route.ActionArgs) {
   const cartId = result?.cart?.id;
   const headers = cartId ? cart.setCartId(result.cart.id) : new Headers();
   const {cart: cartResult, errors, warnings} = result;
+  if (Array.isArray(errors) && errors.length > 0 && status === 200) {
+    status = 400;
+  }
 
   const redirectTo = formData.get('redirectTo') ?? null;
   if (typeof redirectTo === 'string') {

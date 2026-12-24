@@ -977,23 +977,23 @@ export function HeaderMenu({
       <Link
         to={mobileFitAdvisorHref}
         onClick={close}
-        className="block p-3.5 rounded-2xl bg-gradient-to-r from-emerald-50 via-emerald-50/50 to-white border border-emerald-200/80 no-underline shadow-xs hover:border-emerald-300 transition-all"
+        className="block p-3.5 rounded-2xl bg-[var(--color-ivory)] border border-[var(--color-stone)] no-underline shadow-xs hover:border-[var(--color-ink)] transition-all"
       >
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <span className="w-7 h-7 rounded-full bg-emerald-800 text-white flex items-center justify-center text-xs font-bold shrink-0">
+            <span className="w-7 h-7 rounded-full bg-emerald-700 text-white flex items-center justify-center text-xs font-bold shrink-0">
               ✦
             </span>
             <div>
-              <span className="font-display text-xs font-bold uppercase tracking-wider text-emerald-950 block">
+              <span className="font-display text-xs font-bold uppercase tracking-wider text-[var(--color-ink)] block">
                 Smart Size Advisor
               </span>
-              <span className="font-body text-[11px] text-emerald-800">
+              <span className="font-body text-[11px] text-[var(--color-stone-dark)]">
                 Calculate your exact fit in 30s
               </span>
             </div>
           </div>
-          <span className="font-display text-[10px] font-bold uppercase tracking-wider text-emerald-900 bg-white px-2.5 py-1 rounded-full border border-emerald-200 shrink-0">
+          <span className="font-display text-[10px] font-bold uppercase tracking-wider text-[var(--color-ink)] bg-[var(--color-light)] px-2.5 py-1 rounded-full border border-[var(--color-stone)] shrink-0">
             Start →
           </span>
         </div>
