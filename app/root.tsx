@@ -464,6 +464,7 @@ export function Layout({children}: {children?: React.ReactNode}) {
             <script
               async
               nonce={nonce}
+              suppressHydrationWarning
               src={`https://www.googletagmanager.com/gtag/js?id=${ga4Id}`}
             />
             <script
@@ -502,6 +503,7 @@ export function Layout({children}: {children?: React.ReactNode}) {
         )}
         <script
           nonce={nonce}
+          suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html: `try{var t=localStorage.getItem('crush_theme');document.documentElement.dataset.theme=(t==='light'?'light':'dark');}catch(e){document.documentElement.dataset.theme='dark';}`,
           }}
