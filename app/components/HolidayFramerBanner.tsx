@@ -52,9 +52,12 @@ export function HolidayFramerBanner({
 }: HolidayFramerBannerProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [passFlipped, setPassFlipped] = useState(false);
-  const [countdown, setCountdown] = useState<CountdownParts>(() =>
-    getCountdown(),
-  );
+  const [countdown, setCountdown] = useState<CountdownParts>({
+    days: '--',
+    hours: '--',
+    minutes: '--',
+    seconds: '--',
+  });
 
   const deck = useMemo(
     () =>
@@ -66,6 +69,7 @@ export function HolidayFramerBanner({
 
   useEffect(() => {
     if (!isHolidaySeasonActive()) return;
+    setCountdown(getCountdown());
     const timer = window.setInterval(() => {
       setCountdown(getCountdown());
     }, 1000);

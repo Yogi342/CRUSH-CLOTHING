@@ -1,4 +1,4 @@
-import {useEffect, useRef} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {isHolidaySeasonActive} from '~/lib/holidaySchedule';
 
 interface CrystalFlake3D {
@@ -55,9 +55,14 @@ function drawCrystal(
  */
 export function Snowfall3D() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    if (!isHolidaySeasonActive()) return;
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!mounted || !isHolidaySeasonActive()) return;
     const canvas = canvasRef.current;
     if (!canvas || typeof window === 'undefined') return;
 
@@ -185,9 +190,9 @@ export function Snowfall3D() {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
     };
-  }, []);
+  }, [mounted]);
 
-  if (!isHolidaySeasonActive()) return null;
+  if (!mounted || !isHolidaySeasonActive()) return null;
 
   return (
     <canvas
