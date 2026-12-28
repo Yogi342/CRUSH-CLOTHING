@@ -110,7 +110,7 @@ export function Snowfall3D() {
       canvas.height = height * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const targetCount = width < 768 ? 14 : 26;
+      const targetCount = width < 768 ? 22 : 36;
       if (flakes.length === 0) {
         for (let i = 0; i < targetCount; i++) {
           flakes.push(createFlake(true, i));
@@ -206,7 +206,7 @@ export function Snowfall3D() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-10 h-full w-full"
+      className="pointer-events-none fixed inset-0 z-20 h-full w-full"
     />
   );
 }
