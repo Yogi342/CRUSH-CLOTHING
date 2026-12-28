@@ -28,7 +28,6 @@ export function Footer({
   const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
-  const [studioTime, setStudioTime] = useState('');
   const lastNewsletterEmailRef = useRef('');
   const newsletterFetcher = useFetcher<{success?: string; error?: string}>();
   const location = useLocation();
@@ -39,28 +38,6 @@ export function Footer({
     rootData?.consent?.country ||
     'US';
   const currentPath = `${location.pathname}${location.search}`;
-
-  // Live Atelier Time Indicator (US Eastern Time)
-  useEffect(() => {
-    const updateTime = () => {
-      try {
-        const now = new Date();
-        const timeStr = now.toLocaleTimeString('en-US', {
-          timeZone: 'America/New_York',
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-          hour12: true,
-        });
-        setStudioTime(timeStr);
-      } catch {
-        setStudioTime('12:00:00 PM EST');
-      }
-    };
-    updateTime();
-    const interval = setInterval(updateTime, 1000);
-    return () => clearInterval(interval);
-  }, []);
 
   useEffect(() => {
     if (newsletterFetcher.state !== 'idle' || !newsletterFetcher.data) return;
@@ -127,9 +104,7 @@ export function Footer({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
-            <p className="font-display text-[10px] sm:text-xs tracking-[0.2em] uppercase text-[var(--color-stone)] m-0">
-              NYC Atelier · {studioTime ? `${studioTime} EST` : 'Live Online'} • Global Concierge
-            </p>
+            <AtelierClock />
           </div>
 
           <div className="flex flex-wrap items-center justify-center sm:justify-end gap-4 sm:gap-6">
@@ -634,4 +609,35 @@ function PaymentMethodIcon({method}: {method: string}) {
         </span>
       );
   }
+}
+
+function AtelierClock() {
+  const [studioTime, setStudioTime] = useState('');
+
+  useEffect(() => {
+    const updateTime = () => {
+      try {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('en-US', {
+          timeZone: 'America/New_York',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true,
+          timeZoneName: 'short',
+        });
+        setStudioTime(timeStr);
+      } catch {
+        setStudioTime('12:00 PM EST');
+      }
+    };
+    updateTime();
+    const interval = setInterval(updateTime, 60_000);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <p className="font-display text-[10px] sm:text-xs tracking-[0.2em] uppercase text-[var(--color-stone)] m-0">
+      NYC Atelier · {studioTime || 'Live Online'} • Global Concierge
+    </p>
+  );
 }

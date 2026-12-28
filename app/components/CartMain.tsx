@@ -219,6 +219,8 @@ function CartUpsells({cart}: {cart: any}) {
               <img
                 src={optimizeImageUrl(item.imageUrl, 160)}
                 alt={item.altText}
+                width={48}
+                height={64}
                 loading="lazy"
                 decoding="async"
                 className="w-full h-full object-cover object-top"

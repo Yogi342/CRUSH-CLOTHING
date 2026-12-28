@@ -1306,12 +1306,12 @@ export default function ProductPage() {
 
             {/* Quantity Stepper & Add to Bag Block */}
             <div className="space-y-3 pt-2">
-              <div className="flex items-center gap-3">
-                <div className="flex items-center border border-neutral-200 rounded-full bg-white h-14 px-1 shadow-xs">
+              <div className="flex items-center gap-2 sm:gap-3">
+                <div className="flex items-center border border-neutral-200 rounded-full bg-white h-14 px-0.5 sm:px-1 shadow-xs shrink-0">
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    className="w-10 h-10 rounded-full flex items-center justify-center font-display text-lg hover:bg-neutral-900 hover:text-white transition-all duration-200 cursor-pointer text-neutral-700 active:scale-95"
+                    className="w-8 h-10 sm:w-10 rounded-full flex items-center justify-center font-display text-lg hover:bg-neutral-900 hover:text-white transition-all duration-200 cursor-pointer text-neutral-700 active:scale-95"
                     aria-label="Decrease quantity"
                   >
                     −
@@ -1323,19 +1323,19 @@ export default function ProductPage() {
                     max="10"
                     value={quantity}
                     readOnly
-                    className="w-10 text-center font-body text-sm font-bold border-none outline-none bg-transparent text-neutral-900"
+                    className="w-6 sm:w-10 text-center font-body text-xs sm:text-sm font-bold border-none outline-none bg-transparent text-neutral-900"
                   />
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => Math.min(10, q + 1))}
-                    className="w-10 h-10 rounded-full flex items-center justify-center font-display text-lg hover:bg-neutral-900 hover:text-white transition-all duration-200 cursor-pointer text-neutral-700 active:scale-95"
+                    className="w-8 h-10 sm:w-10 rounded-full flex items-center justify-center font-display text-lg hover:bg-neutral-900 hover:text-white transition-all duration-200 cursor-pointer text-neutral-700 active:scale-95"
                     aria-label="Increase quantity"
                   >
                     +
                   </button>
                 </div>
 
-                <div ref={mainCtaRef} className="flex-1">
+                <div ref={mainCtaRef} className="flex-1 min-w-0">
                   {activeVariant?.id ? (
                     <AddToCartButton
                       disabled={!isAvailable}
@@ -1348,13 +1348,13 @@ export default function ProductPage() {
                         },
                       ]}
                     >
-                      <span className="w-full h-14 rounded-full bg-neutral-900 group-hover:bg-neutral-800 text-white text-xs sm:text-sm font-bold tracking-widest uppercase shadow-md group-hover:shadow-xl transition-all duration-200 flex items-center justify-center gap-3 active:scale-[0.98] cursor-pointer">
+                      <span className="w-full h-14 px-3 sm:px-5 rounded-full bg-neutral-900 group-hover:bg-neutral-800 text-white text-[11px] sm:text-sm font-bold tracking-[0.08em] sm:tracking-widest uppercase whitespace-nowrap shadow-md group-hover:shadow-xl transition-all duration-200 flex items-center justify-center gap-1.5 sm:gap-3 active:scale-[0.98] cursor-pointer">
                         {isAvailable ? (
                           <>
                             <svg
                               width="16"
                               height="16"
-                              className="w-4 h-4 shrink-0"
+                              className="w-4 h-4 shrink-0 hidden sm:inline-block"
                               fill="none"
                               stroke="currentColor"
                               strokeWidth="1.8"
@@ -1389,7 +1389,7 @@ export default function ProductPage() {
                   aria-pressed={isWishlisted}
                   aria-label={isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
                   title={isWishlisted ? 'Saved to Wishlist' : 'Save to Wishlist'}
-                  className={`w-14 h-14 rounded-full border flex items-center justify-center shrink-0 cursor-pointer transition-all duration-200 ${
+                  className={`w-12 h-14 sm:w-14 sm:h-14 rounded-full border flex items-center justify-center shrink-0 cursor-pointer transition-all duration-200 ${
                     isWishlisted
                       ? 'bg-[#141210] border-[#141210] text-white shadow-md'
                       : 'bg-white border-neutral-200 hover:border-neutral-900 text-neutral-800 shadow-xs'

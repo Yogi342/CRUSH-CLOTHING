@@ -69,7 +69,7 @@ export function Snowfall3D() {
     const reducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
     ).matches;
-    const speedFactor = reducedMotion ? 0.45 : 1;
+    if (reducedMotion) return;
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -80,6 +80,7 @@ export function Snowfall3D() {
     let width = window.innerWidth;
     let height = window.innerHeight;
     let rafId = 0;
+    let lastFrameTime = 0;
 
     const flakes: CrystalFlake3D[] = [];
 
@@ -126,11 +127,18 @@ export function Snowfall3D() {
 
     resize();
 
-    const render = () => {
+    const render = (now: number) => {
       if (document.hidden) {
         rafId = 0;
         return;
       }
+
+      const minInterval = width < 768 ? 33 : 16;
+      if (now - lastFrameTime < minInterval) {
+        rafId = requestAnimationFrame(render);
+        return;
+      }
+      lastFrameTime = now;
 
       const isDark = document.documentElement.dataset.theme === 'dark';
       ctx.clearRect(0, 0, width, height);
@@ -139,12 +147,12 @@ export function Snowfall3D() {
 
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i];
-        f.wobblePhase += f.wobbleSpeed * speedFactor;
-        f.x += (f.vx + Math.sin(f.wobblePhase) * 0.28) * speedFactor;
-        f.y += f.vy * speedFactor;
-        f.z += f.vz * speedFactor;
-        f.rot += f.rotSpeed * speedFactor;
-        f.tilt += f.tiltSpeed * speedFactor;
+        f.wobblePhase += f.wobbleSpeed;
+        f.x += f.vx + Math.sin(f.wobblePhase) * 0.28;
+        f.y += f.vy;
+        f.z += f.vz;
+        f.rot += f.rotSpeed;
+        f.tilt += f.tiltSpeed;
 
         if (f.z < MIN_Z) f.z = MAX_Z;
         if (f.z > MAX_Z) f.z = MIN_Z;
