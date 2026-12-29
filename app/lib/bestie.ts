@@ -1,5 +1,6 @@
 export const BESTIE_DISCOUNT_CODE = 'BESTIE15';
 export const BESTIE_OFFER_LABEL = '15% OFF';
+export const BESTIE_MIN_ORDER_LABEL = '$75+';
 export const BESTIE_REWARD_LABEL = '$10 Credit';
 export const BESTIE_TTL_HOURS = 48;
 export const BESTIE_TTL_MS = BESTIE_TTL_HOURS * 60 * 60 * 1000;
@@ -42,7 +43,7 @@ export function buildBestieShareMessage(
   const itemText = productTitle
     ? `this piece (${productTitle}) or anything else`
     : 'anything';
-  return `Hey bestie! I unlocked a 48h VIP Pass on CRUSH CLOTHING — get ${BESTIE_OFFER_LABEL} ${itemText} with my private link before it expires: ${shareUrl}`;
+  return `Hey bestie! I unlocked a 48h VIP Pass on CRUSH CLOTHING — get ${BESTIE_OFFER_LABEL} (${BESTIE_MIN_ORDER_LABEL} orders) ${itemText} with my private link before it expires: ${shareUrl}`;
 }
 
 export function formatBestieCountdown(remainingMs: number): string {

@@ -2,6 +2,7 @@ import {useEffect, useState} from 'react';
 import {useLocation} from 'react-router';
 import {
   BESTIE_DISCOUNT_CODE,
+  BESTIE_MIN_ORDER_LABEL,
   BESTIE_OFFER_LABEL,
   formatBestieCountdown,
   type BestiePassSession,
@@ -59,7 +60,7 @@ export function BestiePassBanner({
               ✦ Bestie Pass Unlocked
             </span>
             <span>
-              {BESTIE_OFFER_LABEL} ({bestiePass?.code || BESTIE_DISCOUNT_CODE}) applied to your bag
+              {BESTIE_OFFER_LABEL} on {BESTIE_MIN_ORDER_LABEL} orders ({bestiePass?.code || BESTIE_DISCOUNT_CODE}) applied to your bag
             </span>
             <span className="rounded-full border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#F7DF9E]">
               {remainingMs !== null ? formatBestieCountdown(remainingMs) : '--:--:--'}

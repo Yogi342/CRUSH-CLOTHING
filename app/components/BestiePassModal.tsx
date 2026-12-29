@@ -1,5 +1,6 @@
 import {useEffect, useMemo, useState} from 'react';
 import {
+  BESTIE_MIN_ORDER_LABEL,
   BESTIE_OFFER_LABEL,
   BESTIE_REWARD_LABEL,
   BESTIE_TTL_HOURS,
@@ -166,7 +167,7 @@ function BestiePassModal({
         </div>
 
         <p className="m-0 font-body text-xs leading-relaxed text-[#57534E]">
-          Your bestie gets <strong>{BESTIE_OFFER_LABEL}</strong> automatically applied for the next <strong>{BESTIE_TTL_HOURS} hours</strong>. Once she orders, you earn <strong>{BESTIE_REWARD_LABEL}</strong> toward your next drop.
+          Your bestie gets <strong>{BESTIE_OFFER_LABEL}</strong> on orders of <strong>{BESTIE_MIN_ORDER_LABEL}</strong> automatically applied for the next <strong>{BESTIE_TTL_HOURS} hours</strong>. Once she orders, you earn <strong>{BESTIE_REWARD_LABEL}</strong> toward your next drop.
         </p>
 
         <div className="space-y-1.5">
@@ -232,7 +233,7 @@ function BestiePassModal({
         </div>
 
         <p className="m-0 text-center font-body text-[10px] text-[#78716C]">
-          Valid for {BESTIE_TTL_HOURS} hours · Auto-applied via code BESTIE15
+          Valid for {BESTIE_TTL_HOURS} hours on {BESTIE_MIN_ORDER_LABEL} orders · Auto-applied via code BESTIE15
         </p>
       </div>
     </div>
