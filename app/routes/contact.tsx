@@ -11,7 +11,7 @@ export const meta: Route.MetaFunction = ({data}) =>
   buildSeoMeta({
     title: 'CRUSH CLOTHING | Contact Us',
     description:
-      'Connect with the CRUSH CLOTHING Client Care desk for order tracking, sizing consultations, 7-day returns, and concierge assistance.',
+      'Connect with the CRUSH CLOTHING Client Care desk for order tracking, sizing consultations, damaged-item returns (with unboxing proof), and size replacements.',
     url: data?.origin ? `${data.origin}/contact` : undefined,
   });
 

@@ -419,7 +419,7 @@ export default function CollectionHandle() {
     },
     {
       q: 'What is the return policy on unworn items?',
-      a: 'Eligible unworn pieces with original tags and garment packaging may be returned within 7 days of delivery for a refund in 5–7 business days.',
+      a: 'Returns and refunds apply strictly to damaged or defective items reported within 48 hours of delivery with unboxing photo or video proof. Size issues qualify for a one-time replacement only within 7 days (unworn with original tags).',
     },
   ];
 
@@ -897,10 +897,10 @@ export default function CollectionHandle() {
 
                 <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#EFE9DF] space-y-1.5">
                   <span className="font-display text-[10px] font-bold tracking-[0.18em] uppercase text-[#78716C] block">
-                    7-Day Returns
+                    Returns &amp; Size Replace
                   </span>
                   <p className="font-body text-xs text-[#44403C] leading-relaxed m-0">
-                    Eligible unworn pieces with original tags and garment packaging may be returned within 7 days of delivery for a refund in 5–7 business days (final sale exclusions apply).{' '}
+                    Returns &amp; refunds are strictly for damaged items reported within 48h with unboxing photo/video proof. Size issues qualify for replacement only within 7 days.{' '}
                     <Link to="/policies/refund-policy" className="text-[#1C1917] font-semibold underline">
                       Return Policy
                     </Link>

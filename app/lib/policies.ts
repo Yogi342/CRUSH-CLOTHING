@@ -59,81 +59,98 @@ const POLICY_ALIASES: Record<string, PolicySlug> = {
 export const ATELIER_POLICIES: Record<PolicySlug, AtelierPolicyDocument> = {
   'refund-policy': {
     slug: 'refund-policy',
-    badge: 'Client Care · Returns & Refunds',
-    title: 'Refund & Return Policy',
+    badge: 'Client Care · Strict Return, Replacement & Refund Policy',
+    title: 'Return, Replacement & Refund Policy',
     shortTitle: 'Refund & Return Policy',
     cardSummary:
-      '7-day delivery return window, 5–7 business day refund processing to original payment, and clear item eligibility standards.',
-    effectiveDate: 'Updated December 2026',
+      'Returns & refunds apply strictly to damaged/defective items with mandatory unboxing photo or video proof. Size issues are eligible for replacement only.',
+    effectiveDate: 'Updated December 30, 2026',
     subtitle:
-      'Designed for effortless clarity. Every eligible order may be returned within 7 days of delivery when kept in unworn atelier condition.',
+      'Please review carefully before ordering. To maintain quality control and fair pricing for all US customers, refunds are issued strictly for verified damaged or defective items backed by unboxing proof, while size issues qualify for replacement only.',
     highlights: [
       {
-        label: 'Return Request Window',
-        value: '7 Days',
-        note: 'From carrier "Delivered" date',
+        label: 'Damaged / Defective Returns',
+        value: '48 Hours',
+        note: 'Mandatory unboxing photo or video proof',
       },
       {
-        label: 'Return Dispatch Window',
-        value: '7 Days',
-        note: 'Ship back after submitting request',
+        label: 'Size Issues',
+        value: 'Replacement Only',
+        note: 'No cash refunds · Within 7 days',
+      },
+      {
+        label: 'Change of Mind',
+        value: 'Not Accepted',
+        note: 'Final sale once delivered',
       },
       {
         label: 'Refund Processing',
         value: '5–7 Business Days',
-        note: 'Issued to original payment method',
-      },
-      {
-        label: 'Direct Exchanges',
-        value: 'Not Offered',
-        note: 'Return for refund & reorder size',
+        note: 'Approved damaged-item claims only',
       },
     ],
     sections: [
       {
-        id: 'return-window',
+        id: 'return-eligibility',
         number: '01',
-        heading: '7-Day Return Initiation & Dispatch Deadlines',
+        heading: 'Damaged or Defective Items Only (Returns & Refunds)',
         paragraphs: [
-          'Return requests must be initiated within 7 calendar days of receiving your order. The 7-day eligibility window begins on the exact date carrier tracking marks your package as Delivered.',
-          'For multi-piece orders delivered across separate shipments (split packages), the 7-day return window begins upon the delivery date and timestamp of your final package.',
-          'Once a return request has been submitted, approved items must be dropped off with the carrier and shipped back within 7 days to remain eligible for a full refund.',
-        ],
-      },
-      {
-        id: 'condition-requirements',
-        number: '02',
-        heading: 'Garment Condition, Tags & Original Packaging',
-        paragraphs: [
-          'All returned garments must arrive in brand-new, unworn, unwashed, and unaltered condition—free from perfume, deodorant marks, makeup residue, pet hair, or signs of wear.',
-        ],
-        bullets: [
-          {
-            label: 'Original Hangtags',
-            text: 'All designer hangtags and security ribbons must remain attached and intact.',
-          },
-          {
-            label: 'Original Garment Packaging',
-            text: 'Items must be folded back inside their original clear protective garment bag with the original barcode label intact.',
-          },
-          {
-            label: '20% Restocking Fee or Decline',
-            text: 'Returns received missing tags or labeled protective garment sleeves, showing signs of wear, or mailed past the 7-day deadline are subject to a 20% restocking fee or may be declined without refund.',
-          },
+          'CRUSH CLOTHING accepts returns and issues refunds strictly if your item arrives damaged, defective, or incorrect due to a fulfillment error. We do not accept returns or issue refunds for change of mind, buyer’s remorse, minor color variations caused by screen lighting, or styling preferences.',
+          'All damage, defect, or wrong-item claims must be reported within 48 hours of the carrier’s official “Delivered” timestamp to hello@crushclothing.co (or via Account → Orders). Requests submitted after 48 hours will be automatically declined.',
         ],
         callout: {
           tone: 'warning',
-          title: 'Restocking & Inspection Notice',
-          body: 'Pieces returned outside our 7-day submission or ship-back window, or without original tags and clear SKU garment packaging, may incur a 20% restocking deduction or be returned ineligible.',
+          title: 'Mandatory Unboxing Proof Required (No Exceptions)',
+          body: 'To prevent fraud and verify transit or manufacturing damage, you MUST provide clear unboxing proof captured at the exact time of opening the package: (1) an unedited, continuous unboxing video starting with the sealed outer shipping package and clearly readable shipping label, OR (2) clear, timestamped unboxing photos showing the unopened/outer packaging, shipping label, garment tag, and exact defect. Claims submitted without unboxing photo or video proof will NOT be accepted or refunded.',
         },
       },
       {
-        id: 'no-exchanges',
-        number: '03',
-        heading: 'No Direct Size or Color Exchanges',
+        id: 'size-replacements',
+        number: '02',
+        heading: 'Size Issues — Replacement Only (No Refunds)',
         paragraphs: [
-          'To keep inventory accurate and ensure you never lose a limited-run silhouette while waiting for inbound transit, CRUSH CLOTHING does not offer direct size or shade exchanges.',
-          'If you require an alternative size or colorway, simply place a new order for the piece you want right away and submit a standard 7-day return on the original item for a full refund.',
+          'We provide detailed garment measurement charts and our Smart Size Advisor on product pages so you can select your fit accurately before checkout. If an item does not fit as expected, it is NOT eligible for a cash refund.',
+          'Eligible sizing issues qualify for a one-time size replacement (same style, different size) within 7 calendar days of delivery, subject to current stock availability. If the requested size is out of stock, store credit may be issued at our discretion.',
+        ],
+        bullets: [
+          {
+            label: 'Unworn & Original Condition',
+            text: 'Items sent for size replacement must be strictly unworn, unwashed, unstained, odor-free, and unaltered—free of makeup, deodorant, perfume, or pet hair.',
+          },
+          {
+            label: 'Original Tags & Packaging',
+            text: 'All original designer hangtags, hygiene liners, barcode labels, and protective clear garment bags must remain completely intact and attached.',
+          },
+          {
+            label: 'Return Dispatch & Shipping',
+            text: 'Approved replacement items must be shipped back within 5 business days of authorization. Return shipping for size replacements is the customer’s responsibility.',
+          },
+        ],
+      },
+      {
+        id: 'inspection-rejections',
+        number: '03',
+        heading: 'Strict Inspection Standards & Automatic Rejections',
+        paragraphs: [
+          'Every incoming item undergoes a thorough quality inspection upon arrival at our fulfillment center. CRUSH CLOTHING reserves the right to deny any return or replacement request that does not meet our policy criteria.',
+        ],
+        bullets: [
+          {
+            label: 'Missing Unboxing Evidence',
+            text: 'Damage or defect claims without clear unboxing photo or continuous unboxing video proof recorded while opening the sealed parcel.',
+          },
+          {
+            label: 'Signs of Wear or Tampering',
+            text: 'Garments showing wrinkles from wear, washing, alterations, odors, stains, missing tags, or missing SKU garment bags.',
+          },
+          {
+            label: 'Missed Deadlines',
+            text: 'Damage claims submitted after 48 hours of delivery, size replacement requests after 7 days of delivery, or approved parcels shipped late.',
+          },
+          {
+            label: 'Unauthorized Shipments',
+            text: 'Packages mailed back without prior written approval from hello@crushclothing.co will be refused or returned at the sender’s expense.',
+          },
         ],
       },
       {
@@ -141,12 +158,12 @@ export const ATELIER_POLICIES: Record<PolicySlug, AtelierPolicyDocument> = {
         number: '04',
         heading: 'Final Sale & Non-Returnable Categories',
         paragraphs: [
-          'Due to hygiene protocols and bespoke markdowns, the following categories are strictly final sale and ineligible for return, store credit, or refund unless an item arrived damaged or in error:',
+          'Due to hygiene regulations and markdown pricing, the following categories are strictly final sale and ineligible for return, replacement, store credit, or refund unless the item arrived damaged with valid unboxing photo/video proof:',
         ],
         callout: {
           tone: 'dark',
           title: 'Final Sale Categories (No Exceptions)',
-          body: 'Items in these categories cannot be accepted back once delivered:',
+          body: 'Items in these categories cannot be returned or replaced for sizing or preference:',
           chips: [
             'Bodysuits',
             'Swimwear',
@@ -159,44 +176,35 @@ export const ATELIER_POLICIES: Record<PolicySlug, AtelierPolicyDocument> = {
         },
       },
       {
-        id: 'damaged-wrong',
-        number: '05',
-        heading: 'Damaged, Defective, or Incorrect Items',
-        paragraphs: [
-          'Standard return shipping is the customer’s responsibility—except in the event of a shipping error or a verified damaged/defective piece, where CRUSH CLOTHING covers return shipping in full.',
-          'To report a damaged, defective, or wrong item within 7 days of delivery, open Account → Orders, select your order details, choose Return, and upload clear high-resolution photos showing the defect along with the item’s tags and garment packaging. You may also contact hello@crushclothing.co with your order number and photos.',
-        ],
-      },
-      {
         id: 'refund-timeline',
-        number: '06',
-        heading: 'Refund Method & Processing Timeline',
+        number: '05',
+        heading: 'Approved Refund Method & Processing Timeline',
         bullets: [
           {
-            label: 'Inspection Window',
-            text: 'Once your return package arrives at our inspection center, allow 5 to 7 business days for quality verification and processing.',
+            label: 'Verification Window',
+            text: 'Once an approved damaged/defective return is received and passes inspection, allow 5 to 7 business days for processing.',
           },
           {
             label: 'Original Payment Method',
-            text: 'Approved refunds are credited strictly back to the original form of payment used at checkout.',
+            text: 'Approved refunds for verified damaged, defective, or wrong items are credited strictly back to the original form of payment used at checkout.',
           },
           {
-            label: 'Non-Refundable Shipping',
-            text: 'Original shipping and handling fees are non-refundable unless the return is due to a confirmed fulfillment error or transit defect.',
+            label: 'Original Shipping Fees',
+            text: 'Original shipping charges are non-refundable except where CRUSH CLOTHING confirms a fulfillment error or transit defect via unboxing proof.',
           },
           {
             label: 'Bank Posting Time',
-            text: 'Depending on your card issuer or financial institution, refunded funds typically appear on statements within 2–5 additional business days after processing.',
+            text: 'Depending on your US bank or card issuer, funds typically appear on statements within 2–5 additional business days after processing.',
           },
         ],
       },
       {
         id: 'order-cancellations',
-        number: '07',
-        heading: '24-Hour Order Cancellation Policy',
+        number: '06',
+        heading: 'Order Cancellations & Policy Acceptance',
         paragraphs: [
-          'Orders enter rapid atelier preparation shortly after checkout. You may cancel an eligible order within 24 hours of placement only while the "Cancel Order" option remains visible inside Account → Orders.',
-          'If the cancel option is no longer displayed, your order has already entered active picking or carrier handoff and can no longer be canceled. In that case, simply wait for your delivery to arrive and initiate a 7-day return.',
+          'Orders enter fulfillment shortly after checkout. You may cancel an eligible order within 24 hours of placement only while the "Cancel Order" option remains visible inside Account → Orders. Once picking or carrier handoff begins, orders cannot be canceled or modified.',
+          'By placing an order on www.crushclothing.co, you acknowledge and agree to this Return, Replacement & Refund Policy, including the mandatory unboxing photo/video requirement for damage claims and our replacement-only rule for sizing issues.',
         ],
       },
     ],
@@ -259,7 +267,7 @@ export const ATELIER_POLICIES: Record<PolicySlug, AtelierPolicyDocument> = {
         heading: 'Split-Package Orders',
         paragraphs: [
           'If your order pairs garments housed across multiple atelier fulfillment hubs, pieces may ship separately so in-stock items reach you sooner without delaying your entire order.',
-          'Split deliveries never add duplicate shipping charges. Each parcel carries its own tracking number, and your 7-day return eligibility window begins only after the final package in your order is delivered.',
+          'Split deliveries never add duplicate shipping charges. Each parcel carries its own tracking number, and your 48-hour damaged-item claim window (with unboxing proof) or 7-day size replacement window begins only after the final package in your order is delivered.',
         ],
       },
       {
@@ -354,7 +362,7 @@ export const ATELIER_POLICIES: Record<PolicySlug, AtelierPolicyDocument> = {
         heading: 'Order Cancellations, Final Sale & Returns',
         paragraphs: [
           'Once submitted, orders enter rapid fulfillment processing. Cancellation is possible within 24 hours only when the pre-fulfillment cancellation option remains active in Account → Orders.',
-          'All eligible returns, damaged-item claims, non-returnable categories (bodysuits, swimwear, intimates/lingerie, jewelry, beauty products, face masks, and final sale items), and restocking deductions (20% for missing tags/packaging or out-of-policy returns) are governed strictly by our Refund & Return Policy.',
+          'All returns and refunds apply strictly to damaged, defective, or incorrect items reported within 48 hours of delivery with mandatory unboxing photo or continuous unboxing video proof. Size issues are eligible for one-time replacement only within 7 days (unworn with original tags & packaging). Final sale categories (bodysuits, swimwear, intimates/lingerie, jewelry, beauty products, face masks, and clearance items) are strictly excluded as detailed in our Return, Replacement & Refund Policy.',
         ],
       },
       {
@@ -446,7 +454,7 @@ export const ATELIER_POLICIES: Record<PolicySlug, AtelierPolicyDocument> = {
         bullets: [
           {
             label: 'Fulfillment & Returns',
-            text: 'Verifying checkout payments, preparing garments for dispatch, sending tracking updates, reviewing return authorizations, and processing 5–7 business day refunds.',
+            text: 'Verifying checkout payments, preparing garments for dispatch, sending tracking updates, reviewing damaged-item claims (with unboxing proof) and size replacements, and processing approved refunds.',
           },
           {
             label: 'Personal Concierge & Security',
