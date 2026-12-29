@@ -2,9 +2,8 @@ import type {CartApiQueryFragment} from 'storefrontapi.generated';
 import type {CartLayout} from '~/components/CartMain';
 import {CartForm, Money, useAnalytics, type OptimisticCart} from '@shopify/hydrogen';
 import {useEffect, useId, useRef, useState} from 'react';
-import {useFetcher, useRouteLoaderData} from 'react-router';
-import {BestiePassButton} from '~/components/BestiePassModal';
-import type {RootLoader} from '~/root';
+import {useFetcher} from 'react-router';
+import {BestiePassNotice} from '~/components/BestiePassModal';
 import {
   normalizeTikTokContentId,
   trackTikTokInitiateCheckout,
@@ -114,7 +113,6 @@ function CartCheckoutActions({
   cart?: OptimisticCart<CartApiQueryFragment | null>;
 }) {
   const {canTrack, customerPrivacy} = useAnalytics();
-  const rootData = useRouteLoaderData<RootLoader>('root');
   if (!checkoutUrl) {
     return (
       <div className="pt-1">
@@ -179,11 +177,7 @@ function CartCheckoutActions({
         <span>Proceed to Checkout</span>
         <span className="group-hover-arrow">→</span>
       </a>
-      <BestiePassButton
-        redirectPath="/collections/all"
-        defaultEmail={rootData?.customerPii?.email || null}
-        variant="cart"
-      />
+      <BestiePassNotice variant="cart" />
       <p className="text-[10px] font-body text-center text-[#78716C] m-0">
         Shipping &amp; taxes are calculated at checkout based on address and weight.
       </p>

@@ -12,7 +12,7 @@ import {useAside} from '~/components/Aside';
 import {ProductItem} from '~/components/ProductItem';
 import {ProductReviewsSection} from '~/components/ProductReviewsSection';
 import {SizeAdvisorModal} from '~/components/SizeAdvisorModal';
-import {BestiePassButton} from '~/components/BestiePassModal';
+import {BestiePassNotice} from '~/components/BestiePassModal';
 import {
   matchesCategory,
   optimizeImageUrl,
@@ -1415,12 +1415,7 @@ export default function ProductPage() {
                 </button>
               </div>
 
-              <BestiePassButton
-                redirectPath={`/products/${product.handle}`}
-                productTitle={product.title}
-                defaultEmail={wishlistUserKey && wishlistUserKey.includes('@') ? wishlistUserKey : null}
-                variant="pdp"
-              />
+              <BestiePassNotice variant="pdp" />
 
               {/* Back-in-Stock Alert Form when Selected Size/Color is Sold Out */}
               {!isAvailable && (
