@@ -1,0 +1,80 @@
+import {useEffect, useState} from 'react';
+import {useLocation} from 'react-router';
+import {
+  BESTIE_DISCOUNT_CODE,
+  BESTIE_OFFER_LABEL,
+  formatBestieCountdown,
+  type BestiePassSession,
+} from '~/lib/bestie';
+
+export function BestiePassBanner({
+  bestiePass,
+}: {
+  bestiePass?: BestiePassSession | null;
+}) {
+  const location = useLocation();
+  const [dismissed, setDismissed] = useState(false);
+  const [remainingMs, setRemainingMs] = useState<number | null>(null);
+
+  const searchParams = new URLSearchParams(location.search);
+  const urlStatus = searchParams.get('bestie_status');
+  const isExpiredFromUrl = urlStatus === 'expired';
+
+  useEffect(() => {
+    if (!bestiePass?.expiresAt) {
+      setRemainingMs(null);
+      return;
+    }
+
+    const sync = () => {
+      setRemainingMs(Math.max(0, bestiePass.expiresAt - Date.now()));
+    };
+    sync();
+    const interval = setInterval(sync, 1000);
+    return () => clearInterval(interval);
+  }, [bestiePass?.expiresAt]);
+
+  if (dismissed) return null;
+
+  const isExpired =
+    isExpiredFromUrl || (remainingMs !== null && remainingMs <= 0);
+  const isActive = Boolean(bestiePass?.code && !isExpired);
+
+  if (!isActive && !isExpiredFromUrl) return null;
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="relative z-40 w-full border-b border-[#D4AF37]/40 bg-[#141210] px-3 py-2 text-center text-[#FAF8F5]"
+    >
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-3 gap-y-1 pr-7 font-display text-[10px] tracking-[0.16em] uppercase sm:text-[11px]">
+        {isExpired ? (
+          <span>
+            This 48h Bestie Pass has expired — browse our latest drops anytime.
+          </span>
+        ) : (
+          <>
+            <span className="font-bold text-[#F7DF9E]">
+              ✦ Bestie Pass Unlocked
+            </span>
+            <span>
+              {BESTIE_OFFER_LABEL} ({bestiePass?.code || BESTIE_DISCOUNT_CODE}) applied to your bag
+            </span>
+            <span className="rounded-full border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#F7DF9E]">
+              {remainingMs !== null ? formatBestieCountdown(remainingMs) : '--:--:--'}
+            </span>
+          </>
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={() => setDismissed(true)}
+        aria-label="Dismiss Bestie Pass banner"
+        className="absolute right-2.5 top-1/2 -translate-y-1/2 border-0 bg-transparent p-1 text-xs text-[#FAF8F5]/70 hover:text-white cursor-pointer"
+      >
+        ✕
+      </button>
+    </div>
+  );
+}

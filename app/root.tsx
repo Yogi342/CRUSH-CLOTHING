@@ -20,7 +20,9 @@ import appStyles from '~/styles/app.css?url';
 import tailwindCss from './styles/tailwind.css?url';
 import {PageLayout} from './components/PageLayout';
 import {MarketingAnalytics} from './components/MarketingAnalytics';
+import {BestiePassBanner} from './components/BestiePassBanner';
 import {Snowfall3D} from './components/Snowfall3D';
+import type {BestiePassSession} from './lib/bestie';
 import {
   DEFAULT_TIKTOK_PIXEL_ID,
   identifyTikTokUser,
@@ -143,11 +145,19 @@ export async function loader(args: Route.LoaderArgs) {
     : null;
 
   const origin = new URL(args.request.url).origin;
+  const rawBestiePass = session?.get('bestiePass') as
+    | BestiePassSession
+    | undefined;
+  const bestiePass =
+    rawBestiePass?.expiresAt && rawBestiePass.expiresAt > Date.now()
+      ? rawBestiePass
+      : null;
 
   return {
     ...deferredData,
     ...criticalData,
     origin,
+    bestiePass,
     publicStoreDomain: env.PUBLIC_STORE_DOMAIN,
     ga4Id,
     gtmId,
@@ -601,6 +611,7 @@ export default function App() {
       consent={data.consent}
     >
       <MarketingAnalytics initialCart={data.cart} />
+      <BestiePassBanner bestiePass={data.bestiePass} />
       <Snowfall3D />
       <PageLayout {...data}>
         <Outlet />
