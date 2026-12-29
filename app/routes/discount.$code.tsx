@@ -37,12 +37,13 @@ export async function loader({request, context, params}: Route.LoaderArgs) {
   const isBestieCode =
     Boolean(code) && code!.toUpperCase() === BESTIE_DISCOUNT_CODE;
 
-  if (isBestieCode && rawExp) {
-    const expNum = Number(rawExp);
-    const isValidFuture =
-      Number.isFinite(expNum) &&
-      expNum > Date.now() &&
-      expNum <= Date.now() + BESTIE_TTL_MS + 60_000;
+  if (isBestieCode) {
+    const expNum = rawExp ? Number(rawExp) : Date.now() + BESTIE_TTL_MS;
+    const isValidFuture = rawExp
+      ? Number.isFinite(expNum) &&
+        expNum > Date.now() &&
+        expNum <= Date.now() + BESTIE_TTL_MS + 60_000
+      : true;
 
     if (!isValidFuture) {
       session.unset('bestiePass');
