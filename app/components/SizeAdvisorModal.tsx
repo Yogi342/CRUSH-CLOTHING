@@ -1,5 +1,13 @@
-import {useState, useMemo} from 'react';
+import {useState, useMemo, useEffect} from 'react';
 import {Money} from '@shopify/hydrogen';
+import {
+  formatMeasurementCell,
+  normalizeSizeToken,
+  parseSizeChartFromHtml,
+  recommendSizeFromChart,
+  type BodyShape,
+  type FitPreference,
+} from '~/lib/sizeChart';
 
 interface SizeAdvisorModalProps {
   isOpen: boolean;
@@ -35,15 +43,31 @@ export function SizeAdvisorModal({
   const [weightKg, setWeightKg] = useState(72);  // ~ 158 lb
 
   // Body shape selections (Narrower / Average / Fuller)
-  const [chestShape, setChestShape] = useState<'narrower' | 'average' | 'fuller'>('average');
-  const [stomachShape, setStomachShape] = useState<'narrower' | 'average' | 'fuller'>('average');
-  const [hipsShape, setHipsShape] = useState<'narrower' | 'average' | 'fuller'>('average');
+  const [chestShape, setChestShape] = useState<BodyShape>('average');
+  const [stomachShape, setStomachShape] = useState<BodyShape>('average');
+  const [hipsShape, setHipsShape] = useState<BodyShape>('average');
 
   // Fit preference (close / as-cut / relaxed)
-  const [fitPreference, setFitPreference] = useState<'close' | 'as-cut' | 'relaxed'>('as-cut');
+  const [fitPreference, setFitPreference] = useState<FitPreference>('as-cut');
 
   // Selected recommended size override by user on Step 4
   const [selectedResultSize, setSelectedResultSize] = useState<string>('');
+
+  // Chart tab unit switcher
+  const [chartUnit, setChartUnit] = useState<'in' | 'cm'>('in');
+
+  // Reset manual override whenever product changes or advisor inputs change
+  useEffect(() => {
+    setSelectedResultSize('');
+  }, [
+    product?.id,
+    heightCm,
+    weightKg,
+    chestShape,
+    stomachShape,
+    hipsShape,
+    fitPreference,
+  ]);
 
   // Helper conversions
   const feetInches = useMemo(() => {
@@ -59,68 +83,59 @@ export function SizeAdvisorModal({
 
   // Stepper handlers
   const adjustHeight = (deltaCm: number) => {
-    setHeightCm((prev) => Math.max(145, Math.min(205, prev + deltaCm)));
+    setHeightCm((prev) => Math.max(145, Math.min(205, Math.round(prev + deltaCm))));
   };
 
   const adjustWeight = (deltaKg: number) => {
     setWeightKg((prev) => Math.max(40, Math.min(130, prev + deltaKg)));
   };
 
-  // Sizing calculation tailored to CRUSH atelier criteria & Frill Tie Mini Dress measurements:
-  // S: Bust 33.9", Waist 33.5", Length 31.5" (US 4 - 6)
-  // M: Bust 35.4", Waist 35.0", Length 31.9" (US 8)
-  // L: Bust 37.0", Waist 36.6", Length 32.3" (US 10)
-  const calculatedRecommendation = useMemo(() => {
-    let score = 2.0; // Default to M
+  // Parse THIS product's actual HTML size chart from Shopify descriptionHtml
+  const parsedChart = useMemo(
+    () => parseSizeChartFromHtml(product?.descriptionHtml),
+    [product?.descriptionHtml],
+  );
 
-    if (weightKg < 56) {
-      score = 1.0; // Leans S
-    } else if (weightKg <= 68) {
-      score = 2.0; // Leans M
-    } else {
-      score = 3.0; // Leans L
-    }
+  const safeAvailableSizes = useMemo(
+    () =>
+      availableSizes?.length
+        ? availableSizes
+        : parsedChart?.rows?.length
+        ? parsedChart.rows.map((r) => r.size)
+        : ['S', 'M', 'L'],
+    [availableSizes, parsedChart],
+  );
 
-    // Height modifier: taller with lighter weight remains streamlined
-    if (heightCm >= 172 && weightKg < 60) {
-      score -= 0.3;
-    } else if (heightCm < 160 && weightKg > 62) {
-      score += 0.3;
-    }
+  // Full recommendation scored directly against THIS product's parsed size chart
+  const recommendation = useMemo(
+    () =>
+      recommendSizeFromChart({
+        chart: parsedChart,
+        availableSizes: safeAvailableSizes,
+        heightCm,
+        weightKg,
+        chestShape,
+        stomachShape,
+        hipsShape,
+        fitPreference,
+      }),
+    [
+      parsedChart,
+      safeAvailableSizes,
+      heightCm,
+      weightKg,
+      chestShape,
+      stomachShape,
+      hipsShape,
+      fitPreference,
+    ],
+  );
 
-    // Body shape modifiers (dress is woven 100% cotton without stretch through torso)
-    if (chestShape === 'fuller') score += 0.45;
-    if (chestShape === 'narrower') score -= 0.35;
+  const activeRecommendedSize =
+    selectedResultSize || recommendation.recommendedSize;
 
-    if (stomachShape === 'fuller') score += 0.45;
-    if (stomachShape === 'narrower') score -= 0.35;
-
-    if (hipsShape === 'fuller') score += 0.25;
-    if (hipsShape === 'narrower') score -= 0.2;
-
-    // Fit preference modifier
-    if (fitPreference === 'relaxed') score += 0.55;
-    if (fitPreference === 'close') score -= 0.5;
-
-    const validSizes = availableSizes?.length ? availableSizes : ['S', 'M', 'L'];
-    if (score <= 1.45 && validSizes.includes('S')) {
-      return 'S';
-    }
-    if (score >= 2.5 && validSizes.includes('L')) {
-      return 'L';
-    }
-    return validSizes.includes('M') ? 'M' : validSizes[0] || 'S';
-  }, [heightCm, weightKg, chestShape, stomachShape, hipsShape, fitPreference, availableSizes]);
-
-  // Active chosen size in Step 4
-  const activeRecommendedSize = selectedResultSize || calculatedRecommendation;
-
-  // Live estimate for Step 1
-  const liveEstimate = useMemo(() => {
-    if (weightKg < 56) return 'S';
-    if (weightKg > 68) return 'L';
-    return 'M';
-  }, [weightKg]);
+  // Live estimate for Step 1 using the actual product chart
+  const liveEstimate = recommendation.recommendedSize;
 
   if (!isOpen) return null;
 
@@ -198,7 +213,7 @@ export function SizeAdvisorModal({
           )}
           <div className="min-w-0 flex-1">
             <h3 className="font-display text-sm font-bold tracking-tight text-neutral-900 truncate m-0">
-              {product?.title || 'Frill Tie Shoulder Mini Dress'}
+              {product?.title || 'Selected Piece'}
             </h3>
             <p className="font-body text-xs font-semibold text-neutral-500 m-0 mt-0.5">
               <Money data={productPrice} />
@@ -662,73 +677,62 @@ export function SizeAdvisorModal({
                 {/* Big Circular Green Ring Recommendation Badge */}
                 <div className="flex flex-col items-center justify-center">
                   <div className="w-32 h-32 rounded-full border-[5px] border-[#2D6A4F] bg-white flex flex-col items-center justify-center shadow-lg">
-                    <span className="font-display text-5xl font-extrabold uppercase text-neutral-900 leading-none">
+                    <span className="font-display text-4xl sm:text-5xl font-extrabold uppercase text-neutral-900 leading-none">
                       {activeRecommendedSize}
                     </span>
-                    <span className="font-display text-[11px] font-medium tracking-wider text-neutral-500 mt-1">
-                      Best fit
+                    <span className="font-display text-[10px] font-medium tracking-wider text-neutral-500 mt-1">
+                      {recommendation.usedChart ? 'Chart matched' : 'Best estimate'}
                     </span>
                   </div>
                   <p className="font-body text-xs text-center text-neutral-600 mt-3 max-w-xs leading-relaxed">
-                    {activeRecommendedSize} lines up best for the fit it was cut for through the body.
+                    {selectedResultSize &&
+                    selectedResultSize !== recommendation.recommendedSize
+                      ? `You selected ${activeRecommendedSize}. Our chart pick for your profile is ${recommendation.recommendedSize}.`
+                      : recommendation.summaryText}
                   </p>
                 </div>
 
-                {/* Body Area Precision Breakdown (matching reference screenshot) */}
+                {/* Dynamic Body Area Precision Breakdown */}
                 <div className="space-y-1.5 text-xs font-body">
-                  <div className="flex items-center justify-between p-2.5 bg-neutral-50 rounded-xl">
-                    <span className="font-display font-bold text-neutral-900">
-                      Chest
-                    </span>
-                    <span className="text-neutral-600 flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-[#2D6A4F]" />
-                      <span>Right for the fit it was cut for</span>
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between p-2.5 bg-neutral-50 rounded-xl">
-                    <span className="font-display font-bold text-neutral-900">
-                      Waist
-                    </span>
-                    <span className="text-neutral-600 flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-[#2D6A4F]" />
-                      <span>Right for the fit it was cut for</span>
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between p-2.5 bg-neutral-50 rounded-xl">
-                    <span className="font-display font-bold text-neutral-900">
-                      Hips
-                    </span>
-                    <span className="text-neutral-600 flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-[#2D6A4F]" />
-                      <span>Right for the fit it was cut for</span>
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between p-2.5 bg-neutral-50 rounded-xl">
-                    <span className="font-display font-bold text-neutral-900">
-                      Length
-                    </span>
-                    <span className="text-neutral-600 flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-[#2D6A4F]" />
-                      <span>Right for the fit it was cut for</span>
-                    </span>
-                  </div>
+                  {recommendation.areas.map((area) => {
+                    const dotClass =
+                      area.tone === 'snug'
+                        ? 'bg-amber-500'
+                        : area.tone === 'relaxed'
+                        ? 'bg-sky-500'
+                        : 'bg-[#2D6A4F]';
+                    return (
+                      <div
+                        key={area.key}
+                        className="flex items-center justify-between gap-2 p-2.5 bg-neutral-50 rounded-xl"
+                      >
+                        <span className="font-display font-bold text-neutral-900 shrink-0">
+                          {area.label}
+                        </span>
+                        <span className="text-neutral-600 flex items-center gap-1.5 text-right">
+                          <span className={`w-2 h-2 rounded-full shrink-0 ${dotClass}`} />
+                          <span>{area.status}</span>
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
 
-                {/* Sizing Strip with 'YOU' Pointer */}
+                {/* Sizing Strip matching THIS product's real available sizes */}
                 <div className="space-y-1.5 pt-1">
                   <div className="flex justify-center text-[10px] font-display uppercase tracking-widest text-neutral-400">
                     YOU
                   </div>
 
-                  <div className="grid grid-cols-5 gap-1.5">
-                    {['XS', 'S', 'M', 'L', 'XL'].map((sz) => {
+                  <div className="flex flex-wrap justify-center gap-1.5">
+                    {safeAvailableSizes.map((sz) => {
                       const isActive = sz === activeRecommendedSize;
                       return (
                         <button
                           key={sz}
                           type="button"
                           onClick={() => setSelectedResultSize(sz)}
-                          className={`py-2 rounded-xl font-display text-xs font-bold uppercase transition-all cursor-pointer ${
+                          className={`min-w-[52px] flex-1 py-2 px-2 rounded-xl font-display text-xs font-bold uppercase transition-all cursor-pointer ${
                             isActive
                               ? 'bg-neutral-900 text-white shadow-md'
                               : 'bg-white text-neutral-700 border border-neutral-200 hover:border-neutral-400'
@@ -740,14 +744,19 @@ export function SizeAdvisorModal({
                     })}
                   </div>
 
-                  {/* Horizontal Chest Fit Indicator Bar */}
+                  {/* Horizontal Fit Indicator Bar */}
                   <div className="pt-2">
                     <div className="flex justify-between items-center text-[10px] text-neutral-400 mb-1">
-                      <span>Chest</span>
-                      <span className="font-medium text-neutral-700">Just right</span>
+                      <span>{recommendation.primaryGaugeTitle}</span>
+                      <span className="font-medium text-neutral-700">
+                        {recommendation.primaryGaugeLabel}
+                      </span>
                     </div>
-                    <div className="h-1.5 w-full bg-gradient-to-r from-amber-200 via-emerald-400 to-amber-200 rounded-full relative">
-                      <div className="w-3 h-3 rounded-full bg-neutral-900 border-2 border-white absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 shadow-xs" />
+                    <div className="h-1.5 w-full bg-gradient-to-r from-amber-200 via-emerald-400 to-sky-200 rounded-full relative">
+                      <div
+                        className="w-3 h-3 rounded-full bg-neutral-900 border-2 border-white absolute top-1/2 -translate-x-1/2 -translate-y-1/2 shadow-xs transition-all duration-300"
+                        style={{left: `${recommendation.primaryGaugePct}%`}}
+                      />
                     </div>
                   </div>
                 </div>
@@ -784,57 +793,117 @@ export function SizeAdvisorModal({
           </div>
         )}
 
-        {/* TAB 2: MEASUREMENTS CHART */}
+        {/* TAB 2: MEASUREMENTS CHART (DYNAMIC PER PRODUCT) */}
         {activeTab === 'chart' && (
           <div className="overflow-y-auto p-6 flex-1 space-y-4">
-            <div>
-              <h2 className="font-display font-bold text-xl text-neutral-900 m-0">
-                Garment Dimensions
-              </h2>
-              <p className="font-body text-xs text-neutral-500 mt-1 m-0">
-                Exact measurements for Frill Tie Shoulder Mini Dress in inches and centimeters.
-              </p>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="font-display font-bold text-xl text-neutral-900 m-0">
+                  Garment Dimensions
+                </h2>
+                <p className="font-body text-xs text-neutral-500 mt-1 m-0">
+                  {parsedChart
+                    ? `Exact measurements for ${product?.title || 'this piece'}.`
+                    : `Standard CRUSH fit guide for ${product?.title || 'this piece'}.`}
+                </p>
+              </div>
+              {parsedChart && (
+                <div className="flex rounded-lg bg-neutral-100 p-0.5 text-[10px] font-display shrink-0 border border-neutral-200/70">
+                  <button
+                    type="button"
+                    onClick={() => setChartUnit('in')}
+                    className={`px-2 py-1 rounded-md cursor-pointer transition-colors ${
+                      chartUnit === 'in'
+                        ? 'bg-white text-neutral-900 font-bold shadow-xs'
+                        : 'text-neutral-500'
+                    }`}
+                  >
+                    IN
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setChartUnit('cm')}
+                    className={`px-2 py-1 rounded-md cursor-pointer transition-colors ${
+                      chartUnit === 'cm'
+                        ? 'bg-white text-neutral-900 font-bold shadow-xs'
+                        : 'text-neutral-500'
+                    }`}
+                  >
+                    CM
+                  </button>
+                </div>
+              )}
             </div>
 
-            <div className="border border-neutral-200 rounded-2xl overflow-hidden bg-white shadow-xs">
-              <table className="w-full text-left font-body text-xs">
-                <thead>
-                  <tr className="bg-neutral-900 text-white font-display uppercase tracking-wider text-[10px]">
-                    <th className="py-2.5 px-3">Size</th>
-                    <th className="py-2.5 px-3">Length</th>
-                    <th className="py-2.5 px-3">Bust</th>
-                    <th className="py-2.5 px-3">Waist</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-100">
-                  <tr className="hover:bg-neutral-50">
-                    <td className="py-3 px-3 font-bold font-display text-neutral-900">S (US 4 - 6)</td>
-                    <td className="py-3 px-3">31.5&quot; (80 cm)</td>
-                    <td className="py-3 px-3">33.9&quot; (86 cm)</td>
-                    <td className="py-3 px-3">33.5&quot; (85 cm)</td>
-                  </tr>
-                  <tr className="hover:bg-neutral-50 bg-neutral-50/50">
-                    <td className="py-3 px-3 font-bold font-display text-neutral-900">M (US 8)</td>
-                    <td className="py-3 px-3">31.9&quot; (81 cm)</td>
-                    <td className="py-3 px-3">35.4&quot; (90 cm)</td>
-                    <td className="py-3 px-3">35.0&quot; (89 cm)</td>
-                  </tr>
-                  <tr className="hover:bg-neutral-50">
-                    <td className="py-3 px-3 font-bold font-display text-neutral-900">L (US 10)</td>
-                    <td className="py-3 px-3">32.3&quot; (82 cm)</td>
-                    <td className="py-3 px-3">37.0&quot; (94 cm)</td>
-                    <td className="py-3 px-3">36.6&quot; (93 cm)</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+            {parsedChart ? (
+              <div className="border border-neutral-200 rounded-2xl overflow-x-auto bg-white shadow-xs">
+                <table className="w-full text-left font-body text-xs">
+                  <thead>
+                    <tr className="bg-neutral-900 text-white font-display uppercase tracking-wider text-[10px]">
+                      <th className="py-2.5 px-3">Size</th>
+                      {parsedChart.headers.map((h) => (
+                        <th key={h} className="py-2.5 px-3 whitespace-nowrap">
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-neutral-100">
+                    {parsedChart.rows.map((row) => {
+                      const isRecommended =
+                        normalizeSizeToken(row.size) ===
+                        normalizeSizeToken(activeRecommendedSize);
+                      return (
+                        <tr
+                          key={row.size}
+                          className={
+                            isRecommended
+                              ? 'bg-emerald-50/80 font-semibold'
+                              : 'hover:bg-neutral-50'
+                          }
+                        >
+                          <td className="py-3 px-3 font-bold font-display text-neutral-900 whitespace-nowrap">
+                            {row.size}
+                            {isRecommended && (
+                              <span className="ml-1.5 inline-block rounded-full bg-[#2D6A4F] px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider text-white">
+                                Match
+                              </span>
+                            )}
+                          </td>
+                          {parsedChart.headers.map((h) => (
+                            <td key={h} className="py-3 px-3 whitespace-nowrap">
+                              {formatMeasurementCell(
+                                row.cells[h] || '—',
+                                parsedChart.unit,
+                                chartUnit,
+                              )}
+                            </td>
+                          ))}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="p-4 bg-neutral-50 rounded-2xl border border-neutral-200/70 text-xs text-neutral-600 space-y-2">
+                <p className="m-0 font-display font-bold text-neutral-900">
+                  No specific garment table listed on this product.
+                </p>
+                <p className="m-0 leading-relaxed">
+                  Use the Smart Fit Advisor tab for a quick estimate across available sizes ({safeAvailableSizes.join(', ')}), or check the product description for fabric and fit notes.
+                </p>
+              </div>
+            )}
 
             <div className="p-4 bg-neutral-50 rounded-2xl text-xs space-y-1 text-neutral-600">
               <span className="font-display font-bold text-neutral-900 block">
                 ✦ Fit Guidance:
               </span>
               <p className="m-0 leading-relaxed">
-                The self-tie shoulder bows give 2-3 inches of adjustable vertical drop, letting you customize the bodice neckline and bust line.
+                {parsedChart
+                  ? `Highlighted row (${activeRecommendedSize}) reflects your current Advisor match based on height, weight, and fit preference. Manual garment measurements may vary by 0.4–0.8".`
+                  : `True-to-size guidance estimated for ${safeAvailableSizes.join(', ')}. If you are between sizes, size up for a more relaxed drape.`}
               </p>
             </div>
 
