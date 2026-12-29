@@ -178,6 +178,8 @@ export function Footer({
                 <img
                   src="/images/crush-logo-white.png"
                   alt="CRUSH CLOTHING"
+                  width={220}
+                  height={56}
                   className="h-10 sm:h-14 w-auto object-contain"
                 />
               </div>

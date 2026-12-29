@@ -797,6 +797,8 @@ export default function ProductPage() {
                   <img
                     src={optimizeImageUrl(images[activeImageIndex].url, 720)}
                     alt={images[activeImageIndex].altText || product.title}
+                    width={720}
+                    height={960}
                     className="w-full h-full object-cover object-top transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
                     loading="eager"
                     fetchPriority="high"
@@ -921,6 +923,8 @@ export default function ProductPage() {
                         <img
                           src={optimizeImageUrl(img.url, 180)}
                           alt={img.altText || `Angle ${idx + 1}`}
+                          width={180}
+                          height={240}
                           className="w-full h-full object-cover object-top"
                           loading="lazy"
                           decoding="async"
@@ -947,6 +951,8 @@ export default function ProductPage() {
                   <img
                     src={optimizeImageUrl(images[1].url, 560)}
                     alt={`${product.title} detail view`}
+                    width={560}
+                    height={747}
                     className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                     loading="lazy"
                     decoding="async"
@@ -970,6 +976,8 @@ export default function ProductPage() {
                   <img
                     src={optimizeImageUrl(images[2].url, 560)}
                     alt={`${product.title} silhouette view`}
+                    width={560}
+                    height={747}
                     className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                     loading="lazy"
                     decoding="async"
@@ -1165,6 +1173,8 @@ export default function ProductPage() {
                               <img
                                 src={optimizeImageUrl(swatchImgUrl, 160)}
                                 alt={val}
+                                width={64}
+                                height={80}
                                 className="w-full h-full object-cover object-top rounded-md bg-[#F5F1EB]"
                                 loading="lazy"
                                 decoding="async"

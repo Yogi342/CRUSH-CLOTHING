@@ -461,27 +461,17 @@ export default function Homepage() {
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify([
-              {
-                '@context': 'https://schema.org',
-                '@type': 'Organization',
-                name: 'CRUSH CLOTHING',
-                url: `${origin}/`,
-                logo: `${origin}/images/crush-logo.png`,
-                email: 'hello@crushclothing.co',
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'WebSite',
+              name: 'CRUSH CLOTHING',
+              url: `${origin}/`,
+              potentialAction: {
+                '@type': 'SearchAction',
+                target: `${origin}/search?q={search_term_string}`,
+                'query-input': 'required name=search_term_string',
               },
-              {
-                '@context': 'https://schema.org',
-                '@type': 'WebSite',
-                name: 'CRUSH CLOTHING',
-                url: `${origin}/`,
-                potentialAction: {
-                  '@type': 'SearchAction',
-                  target: `${origin}/search?q={search_term_string}`,
-                  'query-input': 'required name=search_term_string',
-                },
-              },
-            ]),
+            }),
           }}
         />
       )}

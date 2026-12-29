@@ -22,6 +22,7 @@ const ITEMS_PER_PAGE = 24;
 
 const searchCopy = new Map([
   ["wedding-guest", ["Wedding Guest Dresses | Mini, Midi & Maxi", "Shop wedding guest dresses in mini, midi and maxi lengths. Browse floral prints, satin styles and evening silhouettes for your next wedding."]],
+  ["wedding-guest-dresses", ["Wedding Guest Dresses | Mini, Midi & Maxi", "Shop wedding guest dresses in mini, midi and maxi lengths. Browse floral prints, satin styles and evening silhouettes for your next wedding."]],
   ["cocktail-party", ["Women's Cocktail & Party Dresses", "Find cocktail and party dresses for dinners, celebrations and evenings out. Browse fitted, ruched and statement styles by size and colour."]],
   ["tops", ["Women's Tops | Blouses, Tees & Knitwear", "Shop women's tops for work, weekends and evenings out. Browse blouses, tees and knitwear, then compare colours and sizes."]],
   ["partywear", ["Women's Partywear | Evening & Occasion Outfits", "Shop women's partywear for nights out and special occasions. Browse dresses and statement looks, with sizes and colours shown on each product page."]],

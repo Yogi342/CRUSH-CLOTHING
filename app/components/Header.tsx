@@ -218,6 +218,8 @@ export function Header({
             <img
               src="/images/crush-logo.png"
               alt="CRUSH CLOTHING"
+              width={180}
+              height={48}
               className={`w-auto object-contain transition-all duration-300 ${
                 isScrolled
                   ? 'h-6 sm:h-8'
