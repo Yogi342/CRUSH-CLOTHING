@@ -1011,10 +1011,10 @@ export default function ProductPage() {
               </div>
               <div className="p-2.5 sm:p-3.5 bg-[#FAF8F5] rounded-2xl border border-[#E7E0D6] text-center">
                 <span className="font-display text-[9px] sm:text-[10px] font-bold tracking-[0.1em] sm:tracking-[0.16em] uppercase text-[#1C1917] block">
-                  Size Replace Only
+                  7-Day Returns
                 </span>
                 <span className="font-body text-[10px] text-[#78716C] mt-0.5 block">
-                  Returns: damaged only
+                  Damage / size or replace
                 </span>
               </div>
             </div>
@@ -1513,7 +1513,7 @@ export default function ProductPage() {
                 <svg width="16" height="16" className="w-4 h-4 text-neutral-900 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" style={{width: 16, height: 16}}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
                 </svg>
-                <span>Damaged-Only Returns (Unboxing Proof) · Size Replacement</span>
+                <span>7-Day Policy · Return (Damage/Size) or Replacement</span>
               </div>
               <div className="flex items-center gap-3">
                 <svg width="16" height="16" className="w-4 h-4 text-neutral-900 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" style={{width: 16, height: 16}}>
@@ -1685,13 +1685,13 @@ export default function ProductPage() {
 
               <div className="p-5 bg-[#FAF8F5] rounded-2xl border border-[#E7E0D6] space-y-1.5 shadow-xs">
                 <span className="font-display text-[10px] uppercase tracking-widest text-neutral-400 block">
-                  Return &amp; Replacement Policy
+                  Return Policy
                 </span>
                 <strong className="font-display text-sm uppercase text-neutral-900 block">
-                  Damaged Only · Size Replace
+                  7-Day Returns
                 </strong>
                 <p className="font-body text-xs text-neutral-600 m-0 pt-1">
-                  Returns &amp; refunds apply strictly to damaged items reported within 48h with unboxing photo or video proof. Size issues qualify for replacement only within 7 days (final sale items excluded).
+                  Damaged items and size issues may be returned within 7 days of delivery for a refund in 5–7 business days. Other eligible requests qualify for replacement (final sale items excluded).
                 </p>
               </div>
 
@@ -1894,7 +1894,7 @@ export default function ProductPage() {
                   <span className="text-amber-700">✦</span> Quality Checked
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="text-amber-700">✦</span> Damaged-Only Returns · Size Replace
+                  <span className="text-amber-700">✦</span> 7-Day Returns
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="text-amber-700">✦</span> Shipping at checkout

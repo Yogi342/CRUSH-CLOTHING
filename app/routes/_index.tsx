@@ -598,7 +598,7 @@ export default function Homepage() {
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF37]" />
-                  Size Replace Only
+                  7-Day Returns
                 </span>
               </div>
             </div>

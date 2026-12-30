@@ -52,7 +52,7 @@ export default function Policies() {
               Store Policies &amp; Legal
             </h1>
             <p className="font-body text-sm sm:text-base text-[#57534E] max-w-2xl leading-relaxed m-0">
-              Clear, strict guidelines covering delivery timelines, damaged-item-only returns (with mandatory unboxing photo/video proof), size replacements, client privacy, and purchase terms.
+              Clear, transparent guidelines covering delivery timelines, our 7-day return &amp; replacement window, final sale exclusions, client privacy, and purchase terms.
             </p>
           </div>
         </header>
@@ -64,14 +64,14 @@ export default function Policies() {
         >
           {[
             {
-              label: 'Damaged Returns',
-              value: '48 Hours',
-              sub: 'Unboxing photo/video required',
+              label: 'Return Request Window',
+              value: '7 Days',
+              sub: 'Damage or size: return · Other: replace',
             },
             {
-              label: 'Size Issues',
-              value: 'Replacement Only',
-              sub: 'Within 7 days · No cash refund',
+              label: 'Refund Processing',
+              value: '5–7 Business Days',
+              sub: 'To original payment method',
             },
             {
               label: 'Shipping Rates',
