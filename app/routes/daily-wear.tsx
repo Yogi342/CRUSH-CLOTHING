@@ -87,13 +87,24 @@ export default function DailyWearCapsulePage() {
               <span>← Back to Atelier</span>
             </Link>
 
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/45 bg-[#D4AF37]/10 px-3.5 py-1">
-              <span aria-hidden="true" className="text-[10px] text-[#F7DF9E]">
-                ✦
-              </span>
-              <span className="font-display text-[10px] font-bold uppercase tracking-[0.22em] text-[#F7DF9E]">
-                Curated Daily Wear Capsule · Starting At $18.99
-              </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/45 bg-[#D4AF37]/10 px-3.5 py-1">
+                <span aria-hidden="true" className="text-[10px] text-[#F7DF9E]">
+                  ✦
+                </span>
+                <span className="font-display text-[10px] font-bold uppercase tracking-[0.22em] text-[#F7DF9E]">
+                  Curated Daily Wear Capsule · Starting At $18.99
+                </span>
+              </div>
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-amber-500/15 px-3 py-1">
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse"
+                />
+                <span className="font-display text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.18em] text-amber-200">
+                  Limited Stock · Small Batch
+                </span>
+              </div>
             </div>
 
             <h1 className="m-0 font-editorial text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-[-0.03em] leading-[1.04] text-[#F5EFE5]">
@@ -224,6 +235,19 @@ function DailyWearProductCard({item}: {item: ResolvedDailyWearItem}) {
             {item.config.dayLabel}
           </span>
         </div>
+
+        {/* Top Right Limited Stock Badge */}
+        {item.availableForSale && (
+          <div className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-amber-500/90 px-2 py-0.5 backdrop-blur-md shadow-sm">
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 rounded-full bg-[#0B0B0B] animate-pulse"
+            />
+            <span className="font-display text-[8px] font-bold uppercase tracking-[0.14em] text-[#0B0B0B]">
+              Limited Stock
+            </span>
+          </div>
+        )}
 
         {/* Selected Color Pill */}
         <div className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 backdrop-blur-md border border-white/15">

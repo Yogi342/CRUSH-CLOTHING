@@ -510,13 +510,24 @@ export default function Homepage() {
             {/* Left Column: Emotional Story, Mood Switcher & Focused CTAs */}
             <div className="order-2 lg:order-1 lg:col-span-6 space-y-4 sm:space-y-6">
               <div className="space-y-3 sm:space-y-4">
-                <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-3.5 py-1.5">
-                  <span aria-hidden="true" className="text-[10px] text-[#F7DF9E]">
-                    ✦
-                  </span>
-                  <span className="font-display text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.24em] text-[#F7DF9E]">
-                    {heroCategory?.title || 'New Season'} · For The Woman You&apos;re Becoming
-                  </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-3.5 py-1.5">
+                    <span aria-hidden="true" className="text-[10px] text-[#F7DF9E]">
+                      ✦
+                    </span>
+                    <span className="font-display text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.24em] text-[#F7DF9E]">
+                      {heroCategory?.title || 'New Season'} · For The Woman You&apos;re Becoming
+                    </span>
+                  </div>
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-amber-500/15 px-3 py-1.5">
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse"
+                    />
+                    <span className="font-display text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.2em] text-amber-200">
+                      Limited Stock
+                    </span>
+                  </div>
                 </div>
 
                 <h1 className="crush-hero-title font-editorial font-semibold text-[2.45rem] sm:text-6xl lg:text-[4.2rem] xl:text-[4.75rem] tracking-[-0.03em] text-[#F5EFE5] m-0 leading-[1.01]">

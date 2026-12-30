@@ -1317,6 +1317,17 @@ export default function ProductPage() {
 
             {/* Quantity Stepper & Add to Bag Block */}
             <div className="space-y-3 pt-2">
+              {isAvailable && (
+                <div className="flex items-center gap-2 rounded-xl border border-amber-500/35 bg-amber-50 px-3.5 py-2">
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-2 shrink-0 rounded-full bg-amber-500 animate-pulse"
+                  />
+                  <span className="font-display text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] text-amber-950">
+                    Limited Stock — Order before your size sells out
+                  </span>
+                </div>
+              )}
               <div className="flex items-center gap-2 sm:gap-3">
                 <div className="flex items-center border border-neutral-200 rounded-full bg-white h-14 px-0.5 sm:px-1 shadow-xs shrink-0">
                   <button

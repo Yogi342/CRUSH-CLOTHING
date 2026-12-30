@@ -96,6 +96,17 @@ export function DailyWearBanner({items}: DailyWearBannerProps) {
               </div>
             </div>
 
+            {/* Highlighted Limited Stock Urgency Bar */}
+            <div className="flex items-center gap-2.5 rounded-xl border border-amber-400/45 bg-amber-500/12 px-3.5 py-2.5">
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 shrink-0 rounded-full bg-amber-400 animate-pulse"
+              />
+              <span className="font-display text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] text-amber-200">
+                Limited Stock Available — Small-batch pieces sell out fast
+              </span>
+            </div>
+
             {/* Primary & Secondary CTAs */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
               <Link
