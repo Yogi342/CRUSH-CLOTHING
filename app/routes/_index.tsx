@@ -4,7 +4,8 @@ import {Money} from '@shopify/hydrogen';
 import type {Route} from './+types/_index';
 import {useHeroMotion, useScrollReveal} from '~/lib/motion';
 import {ProductItem} from '~/components/ProductItem';
-import {HolidayFramerBanner} from '~/components/HolidayFramerBanner';
+import {DailyWearBanner} from '~/components/DailyWearBanner';
+import {DAILY_WEAR_QUERY, resolveDailyWearItems} from '~/lib/dailyWearQuery';
 import {isHolidaySeasonActive} from '~/lib/holidaySchedule';
 import {
   ATELIER_CATEGORIES,
@@ -38,13 +39,18 @@ export async function loader(args: Route.LoaderArgs) {
   const {storefront, env} = args.context;
   const origin = new URL(args.request.url).origin;
 
-  const [res, allCatalogProducts] = await Promise.all([
+  const [res, allCatalogProducts, dailyWearRes] = await Promise.all([
     storefront.query(HOMEPAGE_CATALOG_QUERY, {cache: storefront.CacheLong()}).catch((error: Error) => {
       console.error('Homepage Storefront query failed:', error);
       return null;
     }),
     fetchAllCatalogProducts(storefront, 4, false),
+    storefront.query(DAILY_WEAR_QUERY, {cache: storefront.CacheLong()}).catch((error: Error) => {
+      console.error('Homepage daily wear query failed:', error);
+      return null;
+    }),
   ]);
+  const dailyWearItems = resolveDailyWearItems(dailyWearRes);
 
   const detailedNodes = res?.products?.nodes || [];
   const detailedById = new Map<string, any>(
@@ -109,6 +115,7 @@ export async function loader(args: Route.LoaderArgs) {
         }
       : null,
     collections: res?.collections?.nodes || [],
+    dailyWearItems,
   };
 }
 
@@ -201,6 +208,7 @@ export default function Homepage() {
     categoryCounts,
     collections,
     flagshipProduct: loaderFlagship,
+    dailyWearItems,
   } = useLoaderData<typeof loader>();
   const heroRef = useRef<HTMLElement>(null);
   const editorialRef = useRef<HTMLElement>(null);
@@ -534,7 +542,7 @@ export default function Homepage() {
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#1C1917]" />
-                  7-Day Returns
+                  Size Replace Only
                 </span>
               </div>
             </div>
@@ -610,9 +618,9 @@ export default function Homepage() {
       </section>
 
       {/* ========================================================
-          1B. FRAMER MOTION CHRISTMAS & NEW YEAR BANNER
+          1B. DAILY WEAR CAPSULE BANNER (1 PAIR OF JEANS, 8 TOPS)
          ======================================================== */}
-      <HolidayFramerBanner featuredProducts={heroProducts} />
+      <DailyWearBanner items={dailyWearItems} />
 
       {/* ========================================================
           2. CATEGORY-WISE LIVE CATALOG SHOWCASE
