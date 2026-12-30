@@ -484,116 +484,232 @@ export default function Homepage() {
         />
       )}
       {/* ========================================================
-          1. HAUTE EDITORIAL HERO SECTION (LIVE STOREFRONT DRIVEN)
+          1. EMOTIONAL LUXURY EDITORIAL HERO (INTERACTIVE LOOKBOOK)
          ======================================================== */}
       <section
         ref={heroRef}
-        className="crush-hero relative bg-[#FAF8F5] border-b border-[#E7E0D6] pt-3 sm:pt-12 pb-12 sm:pb-24 overflow-hidden"
+        className="crush-hero relative bg-[#0B0B0B] text-[#F5EFE5] border-b border-[#D4AF37]/20 pt-5 sm:pt-12 pb-10 sm:pb-16 overflow-hidden"
         aria-label="Atelier Campaign Hero"
       >
-        <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(212,197,176,0.18),transparent_70%)]" />
+        {/* Soft Ambient Editorial Spotlights */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-32 left-[10%] h-[28rem] w-[28rem] rounded-full bg-[#D4AF37]/10 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 right-[8%] h-[26rem] w-[26rem] rounded-full bg-[#E8C5A5]/10 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_65%_55%_at_72%_45%,rgba(245,239,229,0.08),transparent_70%)]"
+        />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 lg:gap-14 items-center pt-3 sm:pt-8">
-            {/* Left Column (Desktop Left, Mobile Below Hero Photo): Clean Editorial Typography & Focused CTAs */}
-            <div className="order-2 lg:order-1 lg:col-span-6 space-y-3.5 sm:space-y-6">
-              <div className="space-y-2 sm:space-y-3">
-                <span className="inline-block font-display text-[10px] font-bold uppercase tracking-[0.24em] text-amber-900">
-                  {heroCategory?.title || 'New Season Drop'}
-                </span>
-                <h1 className="crush-hero-title font-editorial font-semibold text-[1.75rem] sm:text-5xl lg:text-6xl xl:text-[4.25rem] tracking-[-0.03em] text-[#1C1917] m-0 leading-[1.08]">
-                  Silhouettes Of
-                  <span className="block text-[#78716C] font-medium mt-1">
-                    Sculptural Grace.
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 lg:gap-14 items-center pt-2 sm:pt-6">
+            {/* Left Column: Emotional Story, Mood Switcher & Focused CTAs */}
+            <div className="order-2 lg:order-1 lg:col-span-6 space-y-4 sm:space-y-6">
+              <div className="space-y-3 sm:space-y-4">
+                <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-3.5 py-1.5">
+                  <span aria-hidden="true" className="text-[10px] text-[#F7DF9E]">
+                    ✦
+                  </span>
+                  <span className="font-display text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.24em] text-[#F7DF9E]">
+                    {heroCategory?.title || 'New Season'} · For The Woman You&apos;re Becoming
+                  </span>
+                </div>
+
+                <h1 className="crush-hero-title font-editorial font-semibold text-[2.45rem] sm:text-6xl lg:text-[4.2rem] xl:text-[4.75rem] tracking-[-0.03em] text-[#F5EFE5] m-0 leading-[1.01]">
+                  Walk In.
+                  <span className="block italic font-medium bg-gradient-to-r from-[#F5EFE5] via-[#E8D5A8] to-[#D4AF37] bg-clip-text text-transparent mt-1">
+                    Own The Room.
                   </span>
                 </h1>
               </div>
 
-              <p className="crush-hero-sub font-body text-[13px] sm:text-[17px] text-[#57534E] max-w-xl leading-[1.5] sm:leading-[1.65] m-0 line-clamp-2 sm:line-clamp-none">
-                Contemporary women&apos;s wardrobe engineered for effortless movement and sculptural presence.
+              <p className="crush-hero-sub font-body text-[14px] sm:text-[17px] text-[#D8D0C4] max-w-xl leading-[1.6] sm:leading-[1.7] m-0">
+                Pieces that don&apos;t just fit your body — they match your energy.
+                Made for the coffee runs, the rooftop nights, and every quiet moment
+                you choose yourself.
               </p>
 
-              {/* Focused Primary & Category CTAs */}
-              <div className="crush-hero-ctas grid grid-cols-2 sm:flex sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1">
+              {/* Interactive Color Swatches for Active Hero Look */}
+              {heroColorways.length > 1 && (
+                <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
+                  <span className="font-display text-[10px] uppercase tracking-[0.18em] text-[#A89F92]">
+                    Shade:
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {heroColorways.slice(0, 6).map((cw, idx) => {
+                      const active = idx === heroColorIndex;
+                      return (
+                        <button
+                          key={cw.id}
+                          type="button"
+                          onClick={() => setHeroColorIndex(idx)}
+                          title={cw.name}
+                          aria-label={`View ${cw.name}`}
+                          className={`h-5 w-5 rounded-full cursor-pointer transition-all duration-200 ${
+                            active
+                              ? 'ring-2 ring-[#F5EFE5] ring-offset-2 ring-offset-[#0B0B0B] scale-110'
+                              : 'border border-white/30 opacity-80 hover:opacity-100'
+                          }`}
+                          style={{backgroundColor: resolveColorHex(cw.name)}}
+                        />
+                      );
+                    })}
+                  </div>
+                  {selectedHeroColor?.name && (
+                    <span className="font-body text-xs text-[#E8E1D6]">
+                      {selectedHeroColor.name}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {/* Focused Primary & Secondary CTAs */}
+              <div className="crush-hero-ctas grid grid-cols-2 sm:flex sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3.5 pt-1">
                 <Link
                   to={heroProductLink || '/collections/all'}
-                  className="crush-btn crush-btn-primary inline-flex items-center justify-center gap-2 text-center whitespace-nowrap !px-4 sm:!px-8 !py-3.5 sm:!py-4 !text-[11px] sm:!text-xs"
+                  className="group inline-flex items-center justify-center gap-2 text-center whitespace-nowrap rounded-full bg-[#F5EFE5] px-5 sm:px-8 py-3.5 sm:py-4 font-display text-[11px] sm:text-xs font-bold uppercase tracking-[0.18em] text-[#0B0B0B] no-underline shadow-[0_14px_34px_rgba(245,239,229,0.16)] transition-all duration-300 hover:bg-white hover:-translate-y-0.5"
                 >
-                  <span>Shop now</span>
-                  <span className="group-hover-arrow">→</span>
+                  <span>Shop This Look</span>
+                  <span className="transition-transform duration-300 group-hover:translate-x-1">
+                    →
+                  </span>
                 </Link>
                 <Link
-                  to="/collections"
-                  className="crush-btn crush-btn-secondary inline-flex items-center justify-center text-center whitespace-nowrap !px-4 sm:!px-7 !py-3.5 sm:!py-4 !text-[11px] sm:!text-xs"
+                  to="/collections/all"
+                  className="inline-flex items-center justify-center text-center whitespace-nowrap rounded-full border border-[#F5EFE5]/25 bg-white/[0.03] px-5 sm:px-7 py-3.5 sm:py-4 font-display text-[11px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-[#F5EFE5] no-underline transition-colors duration-300 hover:border-[#D4AF37] hover:text-[#F7DF9E]"
                 >
-                  <span>Categories</span>
+                  <span>Explore Drops</span>
                 </Link>
               </div>
 
               {/* Trust Micro-Strip */}
-              <div className="pt-2.5 sm:pt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[10px] sm:text-[11px] font-display uppercase tracking-wider text-neutral-500 border-t border-[#E7E0D6]">
+              <div className="pt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[10px] sm:text-[11px] font-display uppercase tracking-[0.16em] text-[#A89F92] border-t border-[#F5EFE5]/12">
                 <span className="flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#1C1917]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF37]" />
                   Quality Inspected
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#1C1917]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF37]" />
                   US, UK &amp; Canada Delivery
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#1C1917]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF37]" />
                   Size Replace Only
                 </span>
               </div>
             </div>
 
-            {/* Right Column (Mobile First Above Fold, Desktop Right): Featured Product Showcase */}
+            {/* Right Column: Layered Editorial Portrait Card + Look Switcher */}
             <div className="order-1 lg:order-2 lg:col-span-6 relative">
-              <Link
-                to={heroProductLink || '/collections/all'}
-                className="block relative h-[350px] sm:h-[430px] lg:h-auto lg:aspect-[3/4] max-w-md mx-auto lg:max-w-lg rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl border border-[#E7E0D6] bg-neutral-100 group"
-              >
-                {(selectedHeroColor?.image || heroProduct?.featuredImage?.url) ? (
-                  <img
-                    src={optimizeImageUrl(selectedHeroColor?.image || heroProduct.featuredImage.url, 720)}
-                    alt={selectedHeroColor?.alt || heroProduct?.title || 'CRUSH Featured Piece'}
-                    width={720}
-                    height={960}
-                    className="w-full h-full object-cover object-top transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-103"
-                    loading="eager"
-                    fetchPriority="high"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-[#292524] to-[#141210] flex flex-col items-center justify-center p-8 text-center text-[#FAF8F5]">
-                    <span className="font-editorial text-2xl font-semibold">
-                      CRUSH CLOTHING
-                    </span>
-                  </div>
-                )}
+              <div className="relative max-w-md mx-auto lg:max-w-[460px]">
+                {/* Subtle Editorial Backplate Frame */}
+                <div
+                  aria-hidden="true"
+                  className="hidden sm:block absolute -inset-3 translate-x-2.5 translate-y-2.5 rounded-[2rem] border border-[#D4AF37]/25 bg-gradient-to-br from-[#D4AF37]/10 to-transparent pointer-events-none"
+                />
 
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
-
-                {heroProduct && (
-                  <div className="absolute bottom-4 left-4 right-4 bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-white/60 shadow-lg flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <h4 className="font-serif text-sm font-semibold text-[#1C1917] m-0 truncate">
-                        {heroProduct.title}
-                      </h4>
-                      <span className="font-display text-xs font-bold text-[#1C1917]">
-                        <Money data={selectedHeroColor?.price || heroProduct.priceRange.minVariantPrice} />
+                <Link
+                  to={heroProductLink || '/collections/all'}
+                  className="block relative h-[360px] sm:h-[460px] lg:h-auto lg:aspect-[3/4] rounded-[1.5rem] sm:rounded-[1.75rem] overflow-hidden shadow-[0_28px_70px_rgba(0,0,0,0.65)] border border-[#F5EFE5]/20 bg-[#181715] group"
+                >
+                  {(selectedHeroColor?.image || heroProduct?.featuredImage?.url) ? (
+                    <img
+                      src={optimizeImageUrl(selectedHeroColor?.image || heroProduct.featuredImage.url, 720)}
+                      alt={selectedHeroColor?.alt || heroProduct?.title || 'CRUSH Featured Piece'}
+                      width={720}
+                      height={960}
+                      className="w-full h-full object-cover object-top transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
+                      loading="eager"
+                      fetchPriority="high"
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-gradient-to-br from-[#292524] to-[#141210] flex flex-col items-center justify-center p-8 text-center text-[#FAF8F5]">
+                      <span className="font-editorial text-2xl font-semibold">
+                        CRUSH CLOTHING
                       </span>
                     </div>
-                    <span className="w-9 h-9 rounded-full bg-[#1C1917] text-white flex items-center justify-center shrink-0 text-xs font-bold">
-                      →
+                  )}
+
+                  {/* Soft Editorial Vignette */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-black/15 pointer-events-none" />
+
+                  {/* Top-Left Editorial Look Tag */}
+                  <div className="absolute top-3.5 left-3.5 flex items-center gap-2 rounded-full bg-black/55 backdrop-blur-md border border-white/15 px-3 py-1.5 pointer-events-none">
+                    <span className="font-mono text-[10px] font-bold tracking-wider text-[#F7DF9E]">
+                      LOOK 0{heroProductIndex + 1} / 0{Math.max(heroProducts.length, 1)}
+                    </span>
+                    <span className="text-white/30">·</span>
+                    <span className="font-display text-[9px] uppercase tracking-[0.18em] text-[#F5EFE5]">
+                      {heroCategory?.shortTitle || 'Featured'}
                     </span>
                   </div>
+
+                  {/* Bottom Floating Product Card */}
+                  {heroProduct && (
+                    <div className="absolute bottom-3.5 left-3.5 right-3.5 bg-[#0B0B0B]/82 backdrop-blur-md p-3.5 sm:p-4 rounded-2xl border border-[#F5EFE5]/18 shadow-2xl flex items-center justify-between gap-3 transition-colors duration-300 group-hover:border-[#D4AF37]/50">
+                      <div className="min-w-0">
+                        <span className="block font-display text-[9px] uppercase tracking-[0.18em] text-[#D4AF37] mb-0.5">
+                          Featured Piece
+                        </span>
+                        <h4 className="font-serif text-sm sm:text-[15px] font-semibold text-[#F5EFE5] m-0 truncate">
+                          {heroProduct.title}
+                        </h4>
+                        <span className="font-display text-xs font-bold text-[#E8E1D6]">
+                          <Money data={selectedHeroColor?.price || heroProduct.priceRange.minVariantPrice} />
+                        </span>
+                      </div>
+                      <span className="w-10 h-10 rounded-full bg-[#F5EFE5] text-[#0B0B0B] flex items-center justify-center shrink-0 text-sm font-bold transition-transform duration-300 group-hover:translate-x-0.5">
+                        →
+                      </span>
+                    </div>
+                  )}
+                </Link>
+
+                {/* Interactive Look Switcher Controls */}
+                {heroProducts.length > 1 && (
+                  <div className="mt-4 flex items-center justify-between gap-3 px-1">
+                    <div className="flex items-center gap-1.5">
+                      {heroProducts.map((hp: any, idx: number) => (
+                        <button
+                          key={hp.id}
+                          type="button"
+                          onClick={() => {
+                            setHeroProductIndex(idx);
+                            setHeroColorIndex(0);
+                          }}
+                          aria-label={`View look ${idx + 1}: ${hp.title}`}
+                          className={`h-1.5 rounded-full border-0 cursor-pointer transition-all duration-300 ${
+                            idx === heroProductIndex
+                              ? 'w-8 bg-[#D4AF37]'
+                              : 'w-2 bg-[#F5EFE5]/25 hover:bg-[#F5EFE5]/50'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHeroProductIndex((prev) => (prev + 1) % heroProducts.length);
+                        setHeroColorIndex(0);
+                      }}
+                      className="rounded-full border border-[#F5EFE5]/20 bg-white/[0.03] px-3.5 py-1.5 font-display text-[9px] font-bold uppercase tracking-[0.18em] text-[#F5EFE5] cursor-pointer transition-colors hover:border-[#D4AF37] hover:text-[#F7DF9E]"
+                    >
+                      Next Look →
+                    </button>
+                  </div>
                 )}
-              </Link>
+              </div>
             </div>
           </div>
-          <div className="mt-8 pt-6 border-t border-[#E7E0D6] flex flex-wrap items-center gap-2.5">
-            <span className="font-display text-[10px] font-bold tracking-[0.22em] uppercase text-neutral-500 mr-1">
-              Shop by Occasion &amp; Length:
+
+          {/* Elevated Occasion Quick-Nav Pills */}
+          <div className="mt-8 pt-6 border-t border-[#F5EFE5]/12 flex flex-wrap items-center gap-2">
+            <span className="font-display text-[10px] font-bold tracking-[0.22em] uppercase text-[#A89F92] mr-1.5">
+              Shop by Mood &amp; Occasion:
             </span>
             {[
               {label: 'Wedding Guest Dresses', to: '/collections/wedding-guest'},
@@ -608,7 +724,7 @@ export default function Homepage() {
               <Link
                 key={item.to}
                 to={item.to}
-                className="px-3.5 py-1.5 rounded-full bg-[#FAF8F5] border border-[#E7E0D6] hover:border-[#1C1917] text-[#1C1917] font-display text-[11px] uppercase tracking-wider no-underline transition-colors"
+                className="px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-[#F5EFE5]/16 hover:border-[#D4AF37] hover:text-[#F7DF9E] text-[#F5EFE5] font-display text-[10px] uppercase tracking-[0.14em] no-underline transition-colors"
               >
                 {item.label}
               </Link>
