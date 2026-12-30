@@ -31,13 +31,13 @@ export function BestiePassNotice({variant = 'pdp'}: BestiePassNoticeProps) {
           ✦
         </span>
         <span className="font-display text-[10px] font-bold uppercase tracking-[0.18em] text-[#1C1917]">
-          Bestie Checkout Offer · Included With Your Order
+          Bestie Checkout Offer · Valid Sitewide
         </span>
       </div>
       <p className="m-0 mt-1 font-body text-[11px] leading-relaxed text-[#57534E]">
-        Place your order and we&apos;ll email your private link. Refer it to your bestie within{' '}
+        Order any style and we&apos;ll email your private link. Refer it to your bestie within{' '}
         <strong>{BESTIE_TTL_HOURS} hours</strong> — she gets{' '}
-        <strong>{BESTIE_OFFER_LABEL}</strong> ({BESTIE_MIN_ORDER_LABEL} orders) and you earn{' '}
+        <strong>{BESTIE_OFFER_LABEL}</strong> ({BESTIE_MIN_ORDER_LABEL} orders, all products) and you earn{' '}
         <strong>$10 Store Credit</strong> applied to your next order.
       </p>
     </div>

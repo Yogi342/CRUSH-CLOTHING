@@ -580,16 +580,16 @@ export default function Homepage() {
 
               {/* Main Bestie Checkout Offer Highlight (Above the Fold) */}
               <Link
-                to="/daily-wear"
+                to="/collections/all"
                 className="group flex items-center justify-between gap-3 rounded-2xl border border-[#D4AF37]/45 bg-gradient-to-r from-[#D4AF37]/14 via-[#F5EFE5]/[0.06] to-transparent px-4 py-3 no-underline transition-all duration-300 hover:border-[#D4AF37]"
               >
                 <div className="min-w-0 space-y-0.5">
                   <span className="flex items-center gap-1.5 font-display text-[9.5px] sm:text-[10px] font-bold uppercase tracking-[0.2em] text-[#F7DF9E]">
                     <span>✦</span>
-                    <span>Bestie Checkout Offer · 48h Private Link</span>
+                    <span>Bestie Checkout Offer · Sitewide · 48h Link</span>
                   </span>
                   <span className="block font-body text-[12px] sm:text-[13px] text-[#F5EFE5] leading-snug">
-                    Order today &amp; refer your email link —{' '}
+                    Order any piece &amp; refer your email link —{' '}
                     <strong>Give 15% OFF</strong> ($75+), Earn{' '}
                     <strong className="text-[#F7DF9E]">$10 Store Credit</strong>
                   </span>

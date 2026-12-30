@@ -167,18 +167,18 @@ export function Header({
 
           {/* Centered Main Bestie Checkout Offer */}
           <Link
-            to="/daily-wear"
+            to="/collections/all"
             className="flex-1 text-center font-display text-[9px] sm:text-[10.5px] tracking-[0.12em] sm:tracking-[0.16em] uppercase text-[#F5EFE5] no-underline hover:text-[#F7DF9E] transition-colors leading-snug"
           >
             <span className="font-bold text-[#F7DF9E]">✦ BESTIE CHECKOUT</span>
             <span className="mx-1.5 sm:mx-2 text-[#D4AF37]/60">·</span>
             <span>
-              ORDER &amp; REFER 48H LINK — GIVE <strong>15% OFF</strong> ($75+), GET{' '}
+              SITEWIDE: ORDER &amp; REFER 48H LINK — GIVE <strong>15% OFF</strong> ($75+), GET{' '}
               <strong className="text-[#F7DF9E]">$10 STORE CREDIT</strong>
             </span>
             <span className="hidden sm:inline mx-2 text-[#D4AF37]/60">·</span>
             <span className="hidden sm:inline underline underline-offset-4 text-[#F7DF9E]">
-              Shop Now →
+              Shop All →
             </span>
           </Link>
 
