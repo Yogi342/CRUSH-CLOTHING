@@ -9,6 +9,13 @@ interface DailyWearBannerProps {
 
 export function DailyWearBanner({items}: DailyWearBannerProps) {
   const safeItems = items.slice(0, 8);
+  const numericPrices = safeItems
+    .map((it) => Number(it.price?.amount))
+    .filter((n) => Number.isFinite(n) && n > 0);
+  const minPrice = numericPrices.length ? Math.min(...numericPrices) : 18.99;
+  const maxPrice = numericPrices.length ? Math.max(...numericPrices) : 35.99;
+  const rangeLabel = `$${Math.floor(minPrice)}–$${Math.ceil(maxPrice)}`;
+  const startLabel = `$${minPrice.toFixed(2)}`;
 
   return (
     <section
@@ -41,7 +48,7 @@ export function DailyWearBanner({items}: DailyWearBannerProps) {
                 ✦
               </span>
               <span className="font-display text-[10px] font-bold uppercase tracking-[0.24em] text-[#F7DF9E]">
-                The Daily Capsule · Every Top $35
+                The Daily Capsule · Starting At {startLabel}
               </span>
             </div>
 
@@ -65,10 +72,10 @@ export function DailyWearBanner({items}: DailyWearBannerProps) {
             <div className="grid grid-cols-3 gap-3 rounded-2xl border border-[#F5EFE5]/12 bg-white/[0.03] p-3.5 sm:p-4 backdrop-blur-sm">
               <div className="space-y-0.5">
                 <span className="block font-editorial text-xl sm:text-2xl font-semibold text-[#F5EFE5] leading-none">
-                  $35
+                  {rangeLabel}
                 </span>
                 <span className="block font-display text-[9px] sm:text-[10px] uppercase tracking-[0.14em] text-[#B6ACA0]">
-                  Each Piece
+                  Price Range
                 </span>
               </div>
               <div className="space-y-0.5 border-l border-[#F5EFE5]/12 pl-3">
@@ -143,7 +150,11 @@ export function DailyWearBanner({items}: DailyWearBannerProps) {
                   >
                     {item.imageUrl ? (
                       <img
-                        src={optimizeImageUrl(item.imageUrl, 360)}
+                        src={
+                          item.imageUrl.startsWith('/')
+                            ? item.imageUrl
+                            : optimizeImageUrl(item.imageUrl, 360)
+                        }
                         alt={item.imageAlt}
                         width={360}
                         height={480}

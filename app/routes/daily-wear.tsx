@@ -15,9 +15,9 @@ export const meta: Route.MetaFunction = ({data}) => {
   const origin = data?.origin || '';
   const heroImg = data?.items?.[0]?.imageUrl || null;
   return buildSeoMeta({
-    title: '1 Pair of Jeans, 8 Tops | $35 Daily Wear Edit | CRUSH CLOTHING',
+    title: '1 Pair of Jeans, 8 Tops | Daily Wear Edit | CRUSH CLOTHING',
     description:
-      'Discover our curated capsule of 8 everyday tops — all $35 each in hand-picked shades designed to pair effortlessly with the jeans you already live in.',
+      'Discover our curated capsule of 8 everyday tops — starting at $18.99 in hand-picked shades designed to pair effortlessly with the jeans you already live in.',
     url: origin ? `${origin}/daily-wear` : undefined,
     image: heroImg,
     type: 'website',
@@ -92,7 +92,7 @@ export default function DailyWearCapsulePage() {
                 ✦
               </span>
               <span className="font-display text-[10px] font-bold uppercase tracking-[0.22em] text-[#F7DF9E]">
-                Curated Daily Wear Capsule · All $35
+                Curated Daily Wear Capsule · Starting At $18.99
               </span>
             </div>
 
@@ -192,7 +192,11 @@ function DailyWearProductCard({item}: {item: ResolvedDailyWearItem}) {
       >
         {item.imageUrl ? (
           <img
-            src={optimizeImageUrl(item.imageUrl, 540)}
+            src={
+              item.imageUrl.startsWith('/')
+                ? item.imageUrl
+                : optimizeImageUrl(item.imageUrl, 540)
+            }
             alt={item.imageAlt}
             width={540}
             height={720}

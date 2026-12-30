@@ -7,6 +7,7 @@ export interface DailyWearItemConfig {
   moodLabel: string;
   stylingNote: string;
   swatchHex: string;
+  imageOverride?: string;
 }
 
 export const DAILY_WEAR_ROUTE = '/daily-wear';
@@ -81,6 +82,7 @@ export const DAILY_WEAR_EDIT: DailyWearItemConfig[] = [
     moodLabel: 'After Dark',
     stylingNote: 'Sleek lace halter made for candlelit dinners & late plans.',
     swatchHex: '#181818',
+    imageOverride: '/images/daily-wear-07-black.jpg',
   },
   {
     id: '08-moss',

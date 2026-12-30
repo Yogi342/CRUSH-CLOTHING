@@ -105,18 +105,20 @@ export function resolveDailyWearItems(
 
     const matchedVariant = matchColorVariant(variants, config.color);
 
-    const resolvedImg = product
-      ? resolveColorImageUrl({
-          colorName: config.color,
-          colorOptionName,
-          variants,
-          images: product.images?.nodes || [],
-          allColorValues: colorOption?.values || [],
-        }) ||
-        matchedVariant?.image?.url ||
-        product.featuredImage?.url ||
-        null
-      : null;
+    const resolvedImg =
+      config.imageOverride ||
+      (product
+        ? resolveColorImageUrl({
+            colorName: config.color,
+            colorOptionName,
+            variants,
+            images: product.images?.nodes || [],
+            allColorValues: colorOption?.values || [],
+          }) ||
+          matchedVariant?.image?.url ||
+          product.featuredImage?.url ||
+          null
+        : null);
 
     // Collect size variants specifically for the selected color
     const colorMatchingVariants = colorOption
