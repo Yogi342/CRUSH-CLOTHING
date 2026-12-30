@@ -154,23 +154,33 @@ export function Header({
       {!announcementDismissed && (
         <div
           role="region"
-          aria-label="Atelier Promotion"
-          className="bg-[#141210] text-[#FAF8F5] py-2 px-3 sm:px-4 text-center text-[9px] sm:text-[11px] font-medium tracking-[0.12em] sm:tracking-[0.22em] uppercase relative flex items-center justify-between z-50 border-b border-white/10"
+          aria-label="Bestie Checkout Offer"
+          className="bg-[#0B0B0B] text-[#F5EFE5] py-2 px-3 sm:px-4 text-center text-[9px] sm:text-[10.5px] font-medium tracking-[0.12em] sm:tracking-[0.18em] uppercase relative flex items-center justify-between z-50 border-b border-[#D4AF37]/35"
         >
-          {/* Subtle Accent Tag */}
-          <div className="hidden md:flex items-center gap-2 shrink-0 opacity-85 pl-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            <span className="text-[10px] font-display tracking-widest uppercase text-[#D6CEC2]">
-              SS 2026
+          {/* Left Limited Stock Tag */}
+          <div className="hidden lg:flex items-center gap-1.5 shrink-0 pl-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+            <span className="text-[9.5px] font-display font-bold tracking-[0.16em] uppercase text-amber-200">
+              Limited Stock
             </span>
           </div>
 
-          {/* Centered Calm Luxury Banner */}
-          <div className="flex-1 text-center font-display text-[9px] sm:text-[11px] tracking-[0.12em] sm:tracking-[0.2em] uppercase text-[#EFEAE2] leading-snug">
-            <span>NEW SEASON DRESSES &amp; CO-ORDS</span>
-            <span className="mx-2 sm:mx-3 text-neutral-500">·</span>
-            <span>SHIPS TO US, UK &amp; CANADA</span>
-          </div>
+          {/* Centered Main Bestie Checkout Offer */}
+          <Link
+            to="/daily-wear"
+            className="flex-1 text-center font-display text-[9px] sm:text-[10.5px] tracking-[0.12em] sm:tracking-[0.16em] uppercase text-[#F5EFE5] no-underline hover:text-[#F7DF9E] transition-colors leading-snug"
+          >
+            <span className="font-bold text-[#F7DF9E]">✦ BESTIE CHECKOUT</span>
+            <span className="mx-1.5 sm:mx-2 text-[#D4AF37]/60">·</span>
+            <span>
+              ORDER &amp; REFER 48H LINK — GIVE <strong>15% OFF</strong> ($75+), GET{' '}
+              <strong className="text-[#F7DF9E]">$10 STORE CREDIT</strong>
+            </span>
+            <span className="hidden sm:inline mx-2 text-[#D4AF37]/60">·</span>
+            <span className="hidden sm:inline underline underline-offset-4 text-[#F7DF9E]">
+              Shop Now →
+            </span>
+          </Link>
 
           {/* Dismiss button */}
           <button

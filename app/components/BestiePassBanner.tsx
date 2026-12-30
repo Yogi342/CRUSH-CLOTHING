@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react';
-import {Link, useLocation} from 'react-router';
+import {useLocation} from 'react-router';
 import {
   BESTIE_DISCOUNT_CODE,
   BESTIE_MIN_ORDER_LABEL,
@@ -41,18 +41,20 @@ export function BestiePassBanner({
     isExpiredFromUrl || (remainingMs !== null && remainingMs <= 0);
   const isActive = Boolean(bestiePass?.code && !isExpired);
 
+  if (!isActive && !isExpiredFromUrl) return null;
+
   return (
     <div
       role="status"
       aria-live="polite"
-      className="relative z-40 w-full border-b border-[#D4AF37]/40 bg-[#0B0B0B] px-3 py-2 text-center text-[#F5EFE5]"
+      className="relative z-40 w-full border-b border-[#D4AF37]/40 bg-[#141210] px-3 py-2 text-center text-[#F5EFE5]"
     >
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-2.5 gap-y-1 pr-7 font-display text-[9.5px] tracking-[0.14em] uppercase sm:text-[10.5px]">
         {isExpired ? (
           <span>
             This 48h Bestie Pass has expired — browse our latest drops anytime.
           </span>
-        ) : isActive ? (
+        ) : (
           <>
             <span className="font-bold text-[#F7DF9E]">
               ✦ Bestie Pass Unlocked
@@ -63,23 +65,6 @@ export function BestiePassBanner({
             <span className="rounded-full border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#F7DF9E]">
               {remainingMs !== null ? formatBestieCountdown(remainingMs) : '--:--:--'}
             </span>
-          </>
-        ) : (
-          <>
-            <span className="font-bold text-[#F7DF9E]">
-              ✦ Bestie Checkout Offer
-            </span>
-            <span className="text-[#E8E1D6]">
-              Order today &amp; share your 48h email link: Give{' '}
-              <strong className="text-[#F5EFE5]">{BESTIE_OFFER_LABEL}</strong> ({BESTIE_MIN_ORDER_LABEL}), Earn{' '}
-              <strong className="text-[#F7DF9E]">$10 Store Credit</strong>
-            </span>
-            <Link
-              to="/daily-wear"
-              className="rounded-full border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-2.5 py-0.5 font-display text-[9px] font-bold tracking-[0.16em] text-[#F7DF9E] no-underline transition-colors hover:bg-[#D4AF37]/25"
-            >
-              Limited Stock →
-            </Link>
           </>
         )}
       </div>
