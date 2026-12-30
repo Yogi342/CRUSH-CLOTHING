@@ -63,7 +63,7 @@ export const DAILY_WEAR_QUERY = `#graphql
     p3: product(handle: "ribbed-knit-cami-top") { ...DailyWearProduct }
     p4: product(handle: "lace-square-neck-crop-t-shirt") { ...DailyWearProduct }
     p5: product(handle: "polka-dot-tank-top") { ...DailyWearProduct }
-    p6: product(handle: "lace-halter-neck-cami") { ...DailyWearProduct }
+    p6: product(handle: "lace-trim-halter-neck-cami") { ...DailyWearProduct }
     p7: product(handle: "long-sleeve-sweetheart-neck-crop-t-shirt") { ...DailyWearProduct }
   }
   ${DAILY_WEAR_PRODUCT_FRAGMENT}

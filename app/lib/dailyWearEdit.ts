@@ -75,7 +75,7 @@ export const DAILY_WEAR_EDIT: DailyWearItemConfig[] = [
   {
     id: '07-black',
     indexLabel: '07',
-    handle: 'lace-halter-neck-cami',
+    handle: 'lace-trim-halter-neck-cami',
     color: 'Black',
     dayLabel: 'Saturday Night',
     moodLabel: 'After Dark',
