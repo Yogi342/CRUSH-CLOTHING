@@ -168,7 +168,7 @@ export default async function handleRequest(
     'Permissions-Policy',
     'camera=(), microphone=(), geolocation=(), payment=(self)',
   );
-  responseHeaders.set('Cross-Origin-Opener-Policy', 'same-origin');
+  responseHeaders.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
   responseHeaders.set('X-Permitted-Cross-Domain-Policies', 'none');
 
   if (process.env.NODE_ENV === 'production') {
