@@ -8,6 +8,7 @@ import {
   normalizeTikTokContentId,
   trackTikTokInitiateCheckout,
 } from '~/lib/tiktok';
+import {trackMetaInitiateCheckout} from '~/lib/metaPixel';
 import {makeGA4Item, trackGA4, type GA4Item} from '~/lib/ga4';
 import {trackKlaviyoEvent} from '~/lib/klaviyo';
 import {trackClarityEvent} from '~/lib/clarity';
@@ -152,6 +153,18 @@ function CartCheckoutActions({
     });
     if (customerPrivacy?.marketingAllowed() && contents.length) {
       trackTikTokInitiateCheckout({contents, value: cart?.cost?.subtotalAmount?.amount, currency});
+    }
+    if (contents.length) {
+      trackMetaInitiateCheckout({
+        contents: contents.map((c) => ({
+          id: c.content_id,
+          quantity: c.num_items,
+          item_price: c.price,
+        })),
+        numItems: contents.reduce((sum, c) => sum + (c.num_items || 1), 0),
+        value: Number(cart?.cost?.subtotalAmount?.amount ?? 0) || 0,
+        currency: currency || 'USD',
+      });
     }
   };
 

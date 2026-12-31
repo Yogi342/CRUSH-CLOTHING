@@ -27,6 +27,10 @@ import {
   trackTikTokViewContent,
 } from '~/lib/tiktok';
 import {
+  trackMetaAddToCart,
+  trackMetaViewContent,
+} from '~/lib/metaPixel';
+import {
   mergeGuestWishlistIntoUser,
   readWishlistHandles,
   toggleWishlistHandle,
@@ -626,6 +630,13 @@ export default function ProductPage() {
       price: price.amount,
       currency: price.currencyCode,
     });
+    trackMetaViewContent({
+      contentId: activeVariant?.id || product.id,
+      contentName: product.title,
+      category: resolvedCategory?.title || product.productType || 'Apparel',
+      value: Number(price.amount ?? 0),
+      currency: price.currencyCode,
+    });
   }, [
     product?.id,
     product?.title,
@@ -654,6 +665,13 @@ export default function ProductPage() {
       return;
     }
     setSizeError('');
+    trackMetaAddToCart({
+      contentId: activeVariant.id,
+      contentName: product?.title || 'CRUSH Item',
+      value: Number(price.amount ?? 0),
+      currency: price.currencyCode,
+      quantity,
+    });
     open('cart');
     setAddedToast(true);
     setTimeout(() => setAddedToast(false), 3000);

@@ -70,6 +70,7 @@ export default async function handleRequest(
       'https://analytics.tiktok.com',
       'https://*.tiktok.com',
       'https://static.klaviyo.com',
+      'https://connect.facebook.net',
       ...(isDev ? ['chrome-extension:'] : []),
     ],
     styleSrc: [
@@ -99,6 +100,7 @@ export default async function handleRequest(
       'https://analytics.tiktok.com',
       'https://*.tiktok.com',
       'https://*.tiktokw.us',
+      'https://www.facebook.com',
       ...(isDev ? ['chrome-extension:'] : []),
     ],
     connectSrc: [
@@ -121,6 +123,9 @@ export default async function handleRequest(
       'https://*.byteoversea.com',
       'https://a.klaviyo.com',
       'https://static.klaviyo.com',
+      'https://www.facebook.com',
+      'https://connect.facebook.net',
+      'https://graph.facebook.com',
       ...(isDev ? ['chrome-extension:', 'http://localhost:*', 'ws://localhost:*'] : []),
     ],
     objectSrc: ["'none'"],

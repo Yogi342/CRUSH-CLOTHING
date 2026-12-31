@@ -29,6 +29,11 @@ import {
   setTikTokClientIp,
   trackTikTokPageView,
 } from './lib/tiktok';
+import {
+  DEFAULT_META_PIXEL_ID,
+  initMetaPixel,
+  trackMetaPageView,
+} from './lib/metaPixel';
 import {getClientIp} from './lib/security.server';
 
 export type RootLoader = typeof loader;
@@ -125,6 +130,9 @@ export async function loader(args: Route.LoaderArgs) {
   const rawTiktok = (
     env.PUBLIC_TIKTOK_PIXEL_ID || DEFAULT_TIKTOK_PIXEL_ID
   ).trim();
+  const rawMetaPixel = (
+    (env as any).PUBLIC_META_PIXEL_ID || DEFAULT_META_PIXEL_ID
+  ).trim();
   const googleSiteVerification = (
     (env as any).PUBLIC_GOOGLE_SITE_VERIFICATION || ''
   ).trim();
@@ -132,6 +140,7 @@ export async function loader(args: Route.LoaderArgs) {
   const gtmId = /^GTM-[A-Z0-9]+$/i.test(rawGtm) ? rawGtm : null;
   const clarityId = /^[a-z0-9]+$/i.test(rawClarity) ? rawClarity : null;
   const tiktokPixelId = /^[A-Z0-9]+$/i.test(rawTiktok) ? rawTiktok : null;
+  const metaPixelId = /^\d{10,20}$/.test(rawMetaPixel) ? rawMetaPixel : null;
   const clientIp = getClientIp(args.request);
   const sessionUser = session?.get('customUser') as
     | {email?: string; phone?: string; id?: string}
@@ -163,6 +172,7 @@ export async function loader(args: Route.LoaderArgs) {
     gtmId,
     clarityId,
     tiktokPixelId,
+    metaPixelId,
     googleSiteVerification: googleSiteVerification || null,
     clientIp,
     customerPii,
@@ -252,6 +262,7 @@ export function Layout({children}: {children?: React.ReactNode}) {
   const ga4Id = gtmId ? null : (rootData?.ga4Id || null);
   const clarityId = rootData?.clarityId || null;
   const tiktokPixelId = rootData?.tiktokPixelId || DEFAULT_TIKTOK_PIXEL_ID;
+  const metaPixelId = rootData?.metaPixelId || DEFAULT_META_PIXEL_ID;
   const googleSiteVerification = rootData?.googleSiteVerification || null;
 
   // Load external Google Fonts and analytics tags after hydration so third-party
@@ -297,7 +308,14 @@ export function Layout({children}: {children?: React.ReactNode}) {
         `https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=${tiktokPixelId}&lib=ttq`,
       );
     }
-  }, [clarityId, gtmId, ga4Id, tiktokPixelId, nonce]);
+    if (metaPixelId) {
+      initMetaPixel(metaPixelId);
+      appendScriptOnce(
+        'meta-pixel',
+        'https://connect.facebook.net/en_US/fbevents.js',
+      );
+    }
+  }, [clarityId, gtmId, ga4Id, tiktokPixelId, metaPixelId, nonce]);
 
   // In Vite dev mode, CSS urls without `?direct` are served with Content-Type: text/javascript
   // which causes browsers to reject the stylesheet until JS loads (causing FOUC).
@@ -598,7 +616,11 @@ export default function App() {
     }
     // GA4 enhanced measurement handles history changes. Do not re-run config per navigation.
     trackTikTokPageView();
-  }, [location.pathname, location.search, data?.ga4Id]);
+    if (data?.metaPixelId || DEFAULT_META_PIXEL_ID) {
+      initMetaPixel(data?.metaPixelId || DEFAULT_META_PIXEL_ID);
+      trackMetaPageView();
+    }
+  }, [location.pathname, location.search, data?.ga4Id, data?.metaPixelId]);
 
   if (!data) {
     return <Outlet />;
