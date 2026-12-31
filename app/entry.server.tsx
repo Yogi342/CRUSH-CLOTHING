@@ -129,6 +129,7 @@ export default async function handleRequest(
       ...(isDev ? ['chrome-extension:', 'http://localhost:*', 'ws://localhost:*'] : []),
     ],
     objectSrc: ["'none'"],
+    frameSrc: ["'self'", 'https://www.facebook.com'],
     baseUri: ["'self'"],
     frameAncestors: ["'none'"],
   });

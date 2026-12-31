@@ -153,8 +153,6 @@ function CartCheckoutActions({
     });
     if (customerPrivacy?.marketingAllowed() && contents.length) {
       trackTikTokInitiateCheckout({contents, value: cart?.cost?.subtotalAmount?.amount, currency});
-    }
-    if (contents.length) {
       trackMetaInitiateCheckout({
         contents: contents.map((c) => ({
           id: c.content_id,

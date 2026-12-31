@@ -310,6 +310,7 @@ export function Layout({children}: {children?: React.ReactNode}) {
     }
     if (metaPixelId) {
       initMetaPixel(metaPixelId);
+      trackMetaPageView();
       appendScriptOnce(
         'meta-pixel',
         'https://connect.facebook.net/en_US/fbevents.js',

@@ -7,6 +7,7 @@ import {
   normalizeTikTokContentId,
   trackTikTokAddToCart,
 } from '~/lib/tiktok';
+import {trackMetaAddToCart} from '~/lib/metaPixel';
 
 type CartIdentity = {id: string; updatedAt: string};
 type Props = {initialCart: Promise<CartIdentity | null> | CartIdentity | null};
@@ -110,6 +111,13 @@ export function MarketingAnalytics({initialCart}: Props) {
           contentName: item.item_name,
           price: item.price,
           numItems: item.quantity,
+          currency,
+        });
+        trackMetaAddToCart({
+          contentId: item.item_id,
+          contentName: item.item_name,
+          value: item.price,
+          quantity: item.quantity,
           currency,
         });
       }
