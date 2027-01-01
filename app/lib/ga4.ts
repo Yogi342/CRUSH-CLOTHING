@@ -114,3 +114,37 @@ export function trackGA4Purchase(params: {
   gtag('event', 'purchase', {...payload, transport_type: 'beacon'});
   return true;
 }
+
+export type StorefrontInteractionEvent =
+  | 'size_advisor_opened'
+  | 'product_video_played'
+  | 'shipping_estimate_viewed'
+  | 'return_policy_viewed'
+  | 'product_reviews_viewed'
+  | 'first_order_offer_interaction';
+
+/**
+ * Emit a non-PII custom storefront interaction event to dataLayer / GA4.
+ */
+export function trackGA4Interaction(
+  event: StorefrontInteractionEvent,
+  params: Record<string, string | number | boolean | undefined> = {},
+): boolean {
+  if (typeof window === 'undefined') return false;
+  const safeParams: Record<string, string | number | boolean> = {};
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined) continue;
+    // Never forward email, phone, address, or postal code fields
+    if (/email|phone|address|zip|postal|name/i.test(key) && key !== 'product_name') continue;
+    safeParams[key] = value;
+  }
+  const win = window as Window & {
+    dataLayer?: Array<Record<string, unknown>>;
+    gtag?: (...args: unknown[]) => void;
+  };
+  win.dataLayer = win.dataLayer || [];
+  win.dataLayer.push({event, ...safeParams});
+  if (isGtmActive() || typeof win.gtag !== 'function') return true;
+  win.gtag('event', event, {...safeParams, transport_type: 'beacon'});
+  return true;
+}

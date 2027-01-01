@@ -271,10 +271,10 @@ export function Footer({
           {/* Column 3: Atelier Identity */}
           <div className="lg:col-span-2 space-y-4">
             <h3 className="font-display text-xs font-semibold tracking-[0.25em] uppercase text-[var(--color-stone)] m-0 pb-2 border-b border-[var(--color-ivory)]/10">
-              The House
+              CRUSH CLOTHING
             </h3>
             <p className="font-body text-xs text-[var(--color-ivory)]/75 leading-relaxed m-0">
-              Every garment is developed through rigorous pattern making, premium European and domestic textiles, and sculpted proportions.
+              Curated women&apos;s fashion — dresses, two-piece sets, tops, and occasionwear designed for everyday confidence.
             </p>
             <div className="pt-2 space-y-1">
               <span className="font-display text-[10px] tracking-widest uppercase text-[var(--color-stone-dark)] block">

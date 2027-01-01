@@ -13,6 +13,12 @@ import {ProductItem} from '~/components/ProductItem';
 import {ProductReviewsSection} from '~/components/ProductReviewsSection';
 import {SizeAdvisorModal} from '~/components/SizeAdvisorModal';
 import {BestiePassNotice} from '~/components/BestiePassModal';
+import {DeliveryConfidence} from '~/components/DeliveryConfidence';
+import {ReturnConfidence} from '~/components/ReturnConfidence';
+import {ProductTrustDetails, type ProductMetafieldDetails} from '~/components/ProductTrustDetails';
+import {ProductVideoSection, type ProductVideoItem} from '~/components/ProductVideoSection';
+import {FirstOrderOffer} from '~/components/FirstOrderOffer';
+import {trackGA4Interaction} from '~/lib/ga4';
 import {
   matchesCategory,
   optimizeImageUrl,
@@ -411,6 +417,14 @@ export default function ProductPage() {
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
 
   useEffect(() => {
+    if (sizeGuideOpen && product?.handle) {
+      trackGA4Interaction('size_advisor_opened', {
+        product_handle: product.handle,
+      });
+    }
+  }, [sizeGuideOpen, product?.handle]);
+
+  useEffect(() => {
     if (searchParams.get('openSizeAdvisor') === 'true') {
       setSizeGuideOpen(true);
       const nextParams = new URLSearchParams(searchParams);
@@ -602,11 +616,89 @@ export default function ProductPage() {
     setActiveImageIndex((prev) => (prev - 1 + images.length) % images.length);
   };
 
-  const price = activeVariant?.price ||
-    product?.priceRange?.minVariantPrice || {
-      amount: '0.00',
-      currencyCode: 'USD',
-    };
+  const price = useMemo(
+    () =>
+      activeVariant?.price ||
+      product?.priceRange?.minVariantPrice || {
+        amount: '0.00',
+        currencyCode: 'USD',
+      },
+    [activeVariant?.price, product?.priceRange?.minVariantPrice],
+  );
+  const metafieldMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    const list = Array.isArray((product as any)?.metafields)
+      ? (product as any).metafields
+      : [];
+    for (const mf of list) {
+      if (mf?.key && typeof mf?.value === 'string' && mf.value.trim()) {
+        map[mf.key] = mf.value.trim();
+      }
+    }
+    return map;
+  }, [product]);
+  const trustDetails: ProductMetafieldDetails = useMemo(
+    () => ({
+      modelHeight: metafieldMap.model_height || null,
+      modelSize: metafieldMap.model_size || metafieldMap.model_wearing_size || null,
+      material: metafieldMap.material || metafieldMap.fabric || null,
+      careInstructions: metafieldMap.care_instructions || null,
+      fitNotes: metafieldMap.fit_notes || metafieldMap.fit_info || null,
+      origin: metafieldMap.origin || metafieldMap.product_origin || null,
+      packagingImageUrl: metafieldMap.packaging_image || null,
+    }),
+    [metafieldMap],
+  );
+  const productVideos: ProductVideoItem[] = useMemo(() => {
+    const items: ProductVideoItem[] = [];
+    const mediaNodes = Array.isArray((product as any)?.media?.nodes)
+      ? (product as any).media.nodes
+      : [];
+    for (const node of mediaNodes) {
+      if (node?.mediaContentType === 'VIDEO' && Array.isArray(node?.sources) && node.sources[0]?.url) {
+        items.push({
+          id: node.id || node.sources[0].url,
+          url: node.sources[0].url,
+          posterUrl: node.previewImage?.url || null,
+          mimeType: node.sources[0].mimeType,
+          label: 'Product Video',
+          caption: product?.title,
+        });
+      }
+    }
+    if (metafieldMap.ugc_videos) {
+      try {
+        const parsed = JSON.parse(metafieldMap.ugc_videos);
+        if (Array.isArray(parsed)) {
+          parsed.forEach((entry: any, idx: number) => {
+            const url = typeof entry === 'string' ? entry : entry?.url;
+            if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
+              items.push({
+                id: `ugc-${idx}`,
+                url,
+                posterUrl: typeof entry === 'object' ? entry?.posterUrl || null : null,
+                caption: typeof entry === 'object' ? entry?.caption : undefined,
+                label: 'Customer / Creator Try-On',
+              });
+            }
+          });
+        }
+      } catch {
+        metafieldMap.ugc_videos
+          .split(/\r?\n|,/)
+          .map((s) => s.trim())
+          .filter((s) => /^https?:\/\//i.test(s))
+          .forEach((url, idx) => {
+            items.push({
+              id: `ugc-line-${idx}`,
+              url,
+              label: 'Customer / Creator Try-On',
+            });
+          });
+      }
+    }
+    return items;
+  }, [product, metafieldMap.ugc_videos]);
   const installmentPrice = {
     amount: (parseFloat(price.amount || '0') / 4).toFixed(2),
     currencyCode: price.currencyCode || 'USD',
@@ -900,13 +992,13 @@ export default function ProductPage() {
             {images.length > 1 && (
               <div className="hidden lg:block space-y-1.5">
                 <div className="flex items-center justify-between text-[10px] font-display uppercase tracking-widest text-neutral-400 px-1">
-                  <span>Atelier Angles ({images.length} High-Res Perspectives)</span>
+                  <span>Product Photos ({images.length})</span>
                   <button
                     type="button"
                     onClick={() => setIsZoomModalOpen(true)}
                     className="underline underline-offset-2 text-neutral-900 hover:text-black cursor-pointer font-bold"
                   >
-                    View Lightbox ↗
+                    Zoom Photos ↗
                   </button>
                 </div>
                 <div
@@ -1071,14 +1163,11 @@ export default function ProductPage() {
                   </a>
                 ) : (
                   <a
-                    href="#atelier-reviews"
-                    className="inline-flex items-center gap-2.5 no-underline text-neutral-600"
+                    href="#atelier-specifications"
+                    className="inline-flex items-center gap-2 no-underline text-neutral-600 hover:text-neutral-900"
                   >
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 font-display text-[10px] font-semibold uppercase tracking-wider">
-                      ✓ Verified Atelier Quality
-                    </span>
-                    <span className="font-display text-[11px] text-neutral-500 underline underline-offset-4 hover:text-neutral-800">
-                      Fit &amp; Care Details →
+                    <span className="font-display text-[11px] text-neutral-500 underline underline-offset-4">
+                      Product Details &amp; Measurements ↓
                     </span>
                   </a>
                 )}
@@ -1325,17 +1414,6 @@ export default function ProductPage() {
 
             {/* Quantity Stepper & Add to Bag Block */}
             <div className="space-y-3 pt-2">
-              {isAvailable && (
-                <div className="flex items-center gap-2 rounded-xl border border-amber-500/35 bg-amber-50 px-3.5 py-2">
-                  <span
-                    aria-hidden="true"
-                    className="h-2 w-2 shrink-0 rounded-full bg-amber-500 animate-pulse"
-                  />
-                  <span className="font-display text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] text-amber-950">
-                    Limited Stock — Order before your size sells out
-                  </span>
-                </div>
-              )}
               <div className="flex items-center gap-2 sm:gap-3">
                 <div className="flex items-center border border-neutral-200 rounded-full bg-white h-14 px-0.5 sm:px-1 shadow-xs shrink-0">
                   <button
@@ -1443,6 +1521,20 @@ export default function ProductPage() {
                   </svg>
                 </button>
               </div>
+
+              <FirstOrderOffer />
+
+              <DeliveryConfidence
+                productHandle={product.handle}
+                fulfillmentNote={metafieldMap.fulfillment_note || null}
+              />
+
+              <ReturnConfidence
+                productHandle={product.handle}
+                customReturnNote={metafieldMap.return_note || null}
+              />
+
+              <ProductTrustDetails details={trustDetails} />
 
               <BestiePassNotice variant="pdp" />
 
@@ -1576,10 +1668,10 @@ export default function ProductPage() {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>
               <span className="font-display text-[10px] font-bold tracking-[0.28em] uppercase text-neutral-400 block mb-1">
-                Atelier Blueprint & Tailoring
+                Product Details &amp; Measurements
               </span>
               <h2 className="font-serif font-normal text-3xl sm:text-4xl text-neutral-900 m-0">
-                Specifications & Garment Dimensions
+                Specifications &amp; Fit
               </h2>
             </div>
 
@@ -1861,6 +1953,11 @@ export default function ProductPage() {
             </div>
           )}
         </section>
+
+        <ProductVideoSection
+          videos={productVideos}
+          productHandle={product.handle}
+        />
 
         <ProductReviewsSection
           productId={product.id}
@@ -2269,6 +2366,51 @@ const PRODUCT_FRAGMENT = `#graphql
         width
         height
       }
+    }
+    media(first: 20) {
+      nodes {
+        mediaContentType
+        ... on MediaImage {
+          id
+          image {
+            url
+            altText
+            width
+            height
+          }
+        }
+        ... on Video {
+          id
+          previewImage {
+            url
+          }
+          sources {
+            url
+            mimeType
+          }
+        }
+      }
+    }
+    metafields(
+      identifiers: [
+        {namespace: "custom", key: "model_height"}
+        {namespace: "custom", key: "model_size"}
+        {namespace: "custom", key: "model_wearing_size"}
+        {namespace: "custom", key: "material"}
+        {namespace: "custom", key: "fabric"}
+        {namespace: "custom", key: "care_instructions"}
+        {namespace: "custom", key: "fit_notes"}
+        {namespace: "custom", key: "fit_info"}
+        {namespace: "custom", key: "origin"}
+        {namespace: "custom", key: "product_origin"}
+        {namespace: "custom", key: "ugc_videos"}
+        {namespace: "custom", key: "packaging_image"}
+        {namespace: "custom", key: "fulfillment_note"}
+        {namespace: "custom", key: "return_note"}
+      ]
+    ) {
+      key
+      value
     }
     selectedOrFirstAvailableVariant(selectedOptions: $selectedOptions, ignoreUnknownOptions: true, caseInsensitiveMatch: true) {
       ...ProductVariant

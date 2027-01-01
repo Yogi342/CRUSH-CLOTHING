@@ -1,5 +1,6 @@
-import {useEffect, useMemo, useState, type ChangeEvent, type FormEvent} from 'react';
+import {useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent} from 'react';
 import {extractProductLength} from '~/lib/catalog';
+import {trackGA4Interaction} from '~/lib/ga4';
 import type {ProductReviewItem} from '~/routes/api.reviews';
 
 async function resizeImageToDataUrl(file: File): Promise<string | null> {
@@ -255,8 +256,31 @@ export function ProductReviewsSection({
     [allReviews],
   );
 
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const trackedViewRef = useRef(false);
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting) && !trackedViewRef.current) {
+          trackedViewRef.current = true;
+          trackGA4Interaction('product_reviews_viewed', {
+            product_handle: productHandle,
+            review_count: allReviews.length,
+          });
+          observer.disconnect();
+        }
+      },
+      {threshold: 0.2},
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [productHandle, allReviews.length]);
+
   return (
     <section
+      ref={sectionRef}
       id="atelier-reviews"
       className="mt-16 pt-12 border-t border-neutral-200 scroll-mt-28"
     >
@@ -285,91 +309,102 @@ export function ProductReviewsSection({
         </div>
       )}
 
-      {/* Judge.me-Style 3-Column Summary: Average + 5-Star Histogram + Fit Scale */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 p-6 rounded-2xl bg-[#FAF8F5] border border-[#E7E0D6] mb-8">
-        {/* Overall Score */}
-        <div className="lg:col-span-3 flex items-center gap-4 border-b lg:border-b-0 lg:border-r border-[#E7E0D6] pb-4 lg:pb-0 lg:pr-6">
-          <div className="text-4xl font-serif text-[#1C1917] leading-none">
-            {avgRating ?? '—'}
-          </div>
-          <div>
-            <div className="text-amber-500 text-sm tracking-tight">
-              {allReviews.length > 0 ? '★★★★★' : '☆☆☆☆☆'}
+      {/* Rating Summary & Fit Consensus (only rendered when genuine reviews exist) */}
+      {allReviews.length > 0 ? (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 p-6 rounded-2xl bg-[#FAF8F5] border border-[#E7E0D6] mb-8">
+          {/* Overall Score */}
+          <div className="lg:col-span-3 flex items-center gap-4 border-b lg:border-b-0 lg:border-r border-[#E7E0D6] pb-4 lg:pb-0 lg:pr-6">
+            <div className="text-4xl font-serif text-[#1C1917] leading-none">
+              {avgRating}
             </div>
-            <p className="font-display text-[10px] uppercase tracking-widest text-[#78716C] m-0 mt-1">
-              {allReviews.length > 0
-                ? `Based on ${allReviews.length} ${allReviews.length === 1 ? 'Review' : 'Reviews'}`
-                : 'No verified reviews yet'}
+            <div>
+              <div className="text-amber-500 text-sm tracking-tight">
+                ★★★★★
+              </div>
+              <p className="font-display text-[10px] uppercase tracking-widest text-[#78716C] m-0 mt-1">
+                Based on {allReviews.length} {allReviews.length === 1 ? 'Review' : 'Reviews'}
+              </p>
+            </div>
+          </div>
+
+          {/* Interactive 5-Star Rating Breakdown Histogram */}
+          <div className="lg:col-span-4 space-y-1.5 border-b lg:border-b-0 lg:border-r border-[#E7E0D6] pb-4 lg:pb-0 lg:pr-6">
+            {[5, 4, 3, 2, 1].map((star) => {
+              const count = ratingBreakdown[star] || 0;
+              const pct = Math.round((count / allReviews.length) * 100);
+              const isActive = starFilter === star;
+              return (
+                <button
+                  key={star}
+                  type="button"
+                  onClick={() => setStarFilter(isActive ? null : star)}
+                  className={`w-full flex items-center gap-2 text-left bg-transparent border-0 p-0 cursor-pointer group ${
+                    isActive ? 'opacity-100' : 'opacity-85 hover:opacity-100'
+                  }`}
+                  title={`Filter by ${star} star reviews`}
+                >
+                  <span className="font-display text-[10px] w-7 shrink-0 text-[#1C1917] font-semibold">
+                    {star} ★
+                  </span>
+                  <div className="flex-1 h-2 rounded-full bg-[#E7E0D6] overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all ${
+                        isActive ? 'bg-amber-600' : 'bg-[#1C1917]'
+                      }`}
+                      style={{width: `${pct}%`}}
+                    />
+                  </div>
+                  <span className="font-display text-[10px] w-7 text-right text-[#78716C] group-hover:text-[#1C1917]">
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Fit Scale + Product Spec Reference */}
+          <div className="lg:col-span-5 flex flex-col justify-between gap-3">
+            <div>
+              <span className="font-display text-[10px] font-bold uppercase tracking-[0.2em] text-[#78716C] block mb-2">
+                Customer Fit Consensus
+              </span>
+              <div className="relative h-2 rounded-full bg-[#E7E0D6] mb-1.5">
+                <div
+                  className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-[#1C1917] border-2 border-white shadow-sm"
+                  style={{left: `${fitPositionPercent}%`}}
+                />
+              </div>
+              <div className="flex justify-between font-display text-[10px] uppercase tracking-wider text-[#78716C]">
+                <span>Runs Small</span>
+                <span className="text-[#1C1917] font-semibold">True to Size</span>
+                <span>Runs Large</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 pt-2 border-t border-[#E7E0D6]/70 text-xs">
+              <div>
+                <span className="font-display text-[9px] uppercase tracking-widest text-[#78716C] block">
+                  Product Spec Reference (From Description)
+                </span>
+                <span className="font-display text-[11px] font-semibold text-[#1C1917]">
+                  {stretchLabel} · {lengthLabel}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="p-6 rounded-2xl bg-[#FAF8F5] border border-[#E7E0D6] mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <p className="font-body text-sm font-semibold text-[#1C1917] m-0">
+              No customer reviews yet for {productTitle}.
+            </p>
+            <p className="font-body text-xs text-[#78716C] m-0">
+              Product spec reference: {stretchLabel} · {lengthLabel}. Ordered this piece? Share your fit &amp; photos to help other shoppers.
             </p>
           </div>
         </div>
-
-        {/* Interactive 5-Star Rating Breakdown Histogram */}
-        <div className="lg:col-span-4 space-y-1.5 border-b lg:border-b-0 lg:border-r border-[#E7E0D6] pb-4 lg:pb-0 lg:pr-6">
-          {[5, 4, 3, 2, 1].map((star) => {
-            const count = ratingBreakdown[star] || 0;
-            const pct = allReviews.length > 0 ? Math.round((count / allReviews.length) * 100) : 0;
-            const isActive = starFilter === star;
-            return (
-              <button
-                key={star}
-                type="button"
-                onClick={() => setStarFilter(isActive ? null : star)}
-                className={`w-full flex items-center gap-2 text-left bg-transparent border-0 p-0 cursor-pointer group ${
-                  isActive ? 'opacity-100' : 'opacity-85 hover:opacity-100'
-                }`}
-                title={`Filter by ${star} star reviews`}
-              >
-                <span className="font-display text-[10px] w-7 shrink-0 text-[#1C1917] font-semibold">
-                  {star} ★
-                </span>
-                <div className="flex-1 h-2 rounded-full bg-[#E7E0D6] overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all ${
-                      isActive ? 'bg-amber-600' : 'bg-[#1C1917]'
-                    }`}
-                    style={{width: `${pct}%`}}
-                  />
-                </div>
-                <span className="font-display text-[10px] w-7 text-right text-[#78716C] group-hover:text-[#1C1917]">
-                  {count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Fit Scale + Model Reference */}
-        <div className="lg:col-span-5 flex flex-col justify-between gap-3">
-          <div>
-            <span className="font-display text-[10px] font-bold uppercase tracking-[0.2em] text-[#78716C] block mb-2">
-              Customer Fit Consensus
-            </span>
-            <div className="relative h-2 rounded-full bg-[#E7E0D6] mb-1.5">
-              <div
-                className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-[#1C1917] border-2 border-white shadow-sm"
-                style={{left: `${fitPositionPercent}%`}}
-              />
-            </div>
-            <div className="flex justify-between font-display text-[10px] uppercase tracking-wider text-[#78716C]">
-              <span>Runs Small</span>
-              <span className="text-[#1C1917] font-semibold">True to Size</span>
-              <span>Runs Large</span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-2 pt-2 border-t border-[#E7E0D6]/70 text-xs">
-            <div>
-              <span className="font-display text-[9px] uppercase tracking-widest text-[#78716C] block">
-                Fabric Give · Silhouette
-              </span>
-              <span className="font-display text-[11px] font-semibold text-[#1C1917]">
-                {stretchLabel} · {lengthLabel}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
+      )}
 
       {/* Write a Review Form (with Photo Upload) */}
       {showWriteForm && (

@@ -519,15 +519,6 @@ export default function Homepage() {
                       {heroCategory?.title || 'New Season'} · For The Woman You&apos;re Becoming
                     </span>
                   </div>
-                  <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-amber-500/15 px-3 py-1.5">
-                    <span
-                      aria-hidden="true"
-                      className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse"
-                    />
-                    <span className="font-display text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.2em] text-amber-200">
-                      Limited Stock
-                    </span>
-                  </div>
                 </div>
 
                 <h1 className="crush-hero-title font-editorial font-semibold text-[2.45rem] sm:text-6xl lg:text-[4.2rem] xl:text-[4.75rem] tracking-[-0.03em] text-[#F5EFE5] m-0 leading-[1.01]">
@@ -897,7 +888,7 @@ export default function Homepage() {
                 to={studioProductLink}
                 className="font-display text-xs font-bold tracking-widest uppercase text-[#1C1917] hover:underline underline-offset-4 no-underline shrink-0"
               >
-                Open Full Product Console →
+                View Product Details →
               </Link>
             </div>
 
@@ -1421,7 +1412,7 @@ export default function Homepage() {
             </div>
             <div className="p-3">
               <span className="font-serif text-base sm:text-lg font-semibold text-[#1C1917] block">
-                Fit Concierge
+                Customer Support
               </span>
               <span className="font-body text-xs text-neutral-500">
                 hello@crushclothing.co

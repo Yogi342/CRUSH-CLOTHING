@@ -4,6 +4,7 @@ import {CartForm, Money, useAnalytics, type OptimisticCart} from '@shopify/hydro
 import {useEffect, useId, useRef, useState} from 'react';
 import {useFetcher} from 'react-router';
 import {BestiePassNotice} from '~/components/BestiePassModal';
+import {FirstOrderOffer} from '~/components/FirstOrderOffer';
 import {
   normalizeTikTokContentId,
   trackTikTokInitiateCheckout,
@@ -188,7 +189,11 @@ function CartCheckoutActions({
         <span>Proceed to Checkout</span>
         <span className="group-hover-arrow">→</span>
       </a>
+      <FirstOrderOffer />
       <BestiePassNotice variant="cart" />
+      <p className="text-[10px] font-body text-center text-[#78716C] m-0">
+        Encrypted Shopify Checkout · Tracked shipping &amp; 7-day returns.
+      </p>
       <p className="text-[10px] font-body text-center text-[#78716C] m-0">
         Shipping &amp; taxes are calculated at checkout based on address and weight.
       </p>

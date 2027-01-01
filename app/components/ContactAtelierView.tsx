@@ -33,8 +33,8 @@ const CONCIERGE_FAQS = [
     a: 'Orders enter rapid fulfillment right after payment. Cancellations may be possible within 24 hours only while the "Cancel Order" option remains visible under Account → Orders. Once warehouse processing begins, please wait for delivery and request a standard 7-day return.',
   },
   {
-    q: 'Do you offer direct size or color exchanges?',
-    a: 'Direct exchanges are not offered so popular sizes never sell out during return transit. Simply request a 7-day return for a refund to your original payment method (processed in 5–7 business days after inspection) and place a new order for the size or colorway you prefer.',
+    q: 'How do size issues or replacements work?',
+    a: 'If your item has a size issue or arrives damaged, you can request a 7-day return for a refund to your original payment method (processed in 5–7 business days after inspection). For other eligible concerns, we are happy to arrange a replacement subject to stock availability.',
   },
   {
     q: 'What is the shipping charge and delivery timeframe?',

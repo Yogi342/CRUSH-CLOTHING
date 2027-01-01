@@ -23,7 +23,7 @@ function ensureFbqStub(): FbqFn | null {
 
   const fbq: FbqFn = function (...args: any[]) {
     if (fbq.callMethod) {
-      fbq.callMethod.apply(fbq, args);
+      fbq.callMethod(...args);
     } else if (fbq.queue) {
       fbq.queue.push(args);
     }
