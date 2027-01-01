@@ -171,6 +171,14 @@ export default async function handleRequest(
   responseHeaders.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
   responseHeaders.set('X-Permitted-Cross-Domain-Policies', 'none');
 
+  if (
+    url.hostname.endsWith('.myshopify.dev') ||
+    url.hostname === 'localhost' ||
+    url.hostname === '127.0.0.1'
+  ) {
+    responseHeaders.set('X-Robots-Tag', 'noindex, nofollow');
+  }
+
   if (process.env.NODE_ENV === 'production') {
     responseHeaders.set(
       'Strict-Transport-Security',

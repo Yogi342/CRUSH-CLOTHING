@@ -4,8 +4,6 @@ export interface CountryDeliveryProfile {
   code: SupportedDeliveryCountry;
   label: string;
   flagLabel: string;
-  dispatchBusinessDays: [number, number];
-  transitBusinessDays: [number, number];
   totalBusinessDays: [number, number];
   trackedNote: string;
   shippingRateNote: string;
@@ -17,16 +15,14 @@ export interface CountryDeliveryProfile {
 
 /**
  * Source-of-truth delivery profiles aligned with Shopify shipping configuration
- * (7–10 business days standard delivery; exact rates calculated at checkout
- * based on delivery address and order weight).
+ * and app/lib/policies.ts (7–10 business days standard delivery for US, UK, and Canada;
+ * exact rates calculated at checkout based on delivery address and order weight).
  */
 export const DELIVERY_PROFILES: Record<SupportedDeliveryCountry, CountryDeliveryProfile> = {
   US: {
     code: 'US',
     label: 'United States',
     flagLabel: 'US',
-    dispatchBusinessDays: [1, 3],
-    transitBusinessDays: [5, 7],
     totalBusinessDays: [7, 10],
     trackedNote: 'Tracked standard shipping — tracking link emailed upon dispatch.',
     shippingRateNote:
@@ -40,9 +36,7 @@ export const DELIVERY_PROFILES: Record<SupportedDeliveryCountry, CountryDelivery
     code: 'CA',
     label: 'Canada',
     flagLabel: 'CA',
-    dispatchBusinessDays: [1, 3],
-    transitBusinessDays: [6, 9],
-    totalBusinessDays: [7, 12],
+    totalBusinessDays: [7, 10],
     trackedNote: 'Tracked international shipping — tracking link emailed upon dispatch.',
     shippingRateNote:
       'Shipping rates and any applicable duties are calculated at checkout based on your delivery address and order weight.',
@@ -55,9 +49,7 @@ export const DELIVERY_PROFILES: Record<SupportedDeliveryCountry, CountryDelivery
     code: 'GB',
     label: 'United Kingdom',
     flagLabel: 'UK',
-    dispatchBusinessDays: [1, 3],
-    transitBusinessDays: [6, 9],
-    totalBusinessDays: [7, 12],
+    totalBusinessDays: [7, 10],
     trackedNote: 'Tracked international shipping — tracking link emailed upon dispatch.',
     shippingRateNote:
       'Shipping rates are calculated at checkout based on your UK delivery address and order weight before payment.',
@@ -123,8 +115,8 @@ export function getEstimatedDeliveryRange(
     profile,
     minDateLabel: formatShortDate(minDate),
     maxDateLabel: formatShortDate(maxDate),
-    dispatchLabel: `${profile.dispatchBusinessDays[0]}–${profile.dispatchBusinessDays[1]} business days`,
-    transitLabel: `${profile.transitBusinessDays[0]}–${profile.transitBusinessDays[1]} business days`,
+    dispatchLabel: 'Queued after payment verification',
+    transitLabel: `${minDays}–${maxDays} business days total`,
     totalDaysLabel: `${minDays}–${maxDays} business days`,
   };
 }
