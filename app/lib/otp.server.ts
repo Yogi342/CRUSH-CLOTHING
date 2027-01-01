@@ -152,7 +152,7 @@ function generateLuxuryOtpEmailHtml(code: string, purpose: 'login' | 'signup' | 
           <!-- Header -->
           <tr>
             <td align="center" style="padding-bottom: 28px;">
-              <span style="font-size: 11px; letter-spacing: 0.32em; text-transform: uppercase; color: #888888; font-weight: 600; display: block; margin-bottom: 12px;">CRUSH ATELIER · NEW YORK</span>
+              <span style="font-size: 11px; letter-spacing: 0.32em; text-transform: uppercase; color: #888888; font-weight: 600; display: block; margin-bottom: 12px;">CRUSH CLOTHING</span>
               <h1 style="font-family: Georgia, serif; font-size: 28px; font-weight: normal; color: #111111; margin: 0; letter-spacing: -0.02em;">Security Verification</h1>
             </td>
           </tr>

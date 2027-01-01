@@ -66,29 +66,34 @@ async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
     // Graceful fallback for About and editorial pages
     if (params.handle === 'about') {
       page = {
-        title: 'The House of CRUSH',
+        title: 'About CRUSH CLOTHING',
         seo: null,
         body: `
           <div class="space-y-8 font-body text-base text-[var(--color-ink)]/80 leading-relaxed">
             <p class="font-display text-xl sm:text-2xl font-medium text-[var(--color-ink)] leading-snug">
-              CRUSH CLOTHING was founded on a singular conviction: what a woman wears should speak before she enters a room, and linger long after she leaves.
+              CRUSH CLOTHING is an online women&apos;s fashion storefront offering dresses, two-piece sets, tops, and occasionwear designed for effortless, everyday confidence.
             </p>
             <p>
-              Born in New York and crafted across the United States, we design with uncompromising discipline. Our silhouettes reject disposable trends in favor of sculptural architecture, structural draping, and tangible confidence.
+              We focus on wearable silhouettes, clear sizing guidance, and straightforward shopping — from transparent shipping estimates before checkout to responsive customer care when you need help with fit or an order.
             </p>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 border-t border-[var(--color-stone)]">
               <div>
-                <h3 class="font-display text-xs font-semibold tracking-widest uppercase text-[var(--color-ink)] mb-2">Unapologetic Form</h3>
-                <p class="text-xs text-[var(--color-ink)]/70">Sharp shoulders, bias-cut cascades, and calculated proportions that command presence without saying a word.</p>
+                <h3 class="font-display text-xs font-semibold tracking-widest uppercase text-[var(--color-ink)] mb-2">Curated Styles</h3>
+                <p class="text-xs text-[var(--color-ink)]/70">Everyday tops, date-night dresses, coordinated sets, and occasion looks selected for modern wardrobes.</p>
               </div>
               <div>
-                <h3 class="font-display text-xs font-semibold tracking-widest uppercase text-[var(--color-ink)] mb-2">Enduring Textiles</h3>
-                <p class="text-xs text-[var(--color-ink)]/70">22-momme pure mulberry silks, double-faced cashmere, heavyweight organic twills, and custom-milled loopback terry.</p>
+                <h3 class="font-display text-xs font-semibold tracking-widest uppercase text-[var(--color-ink)] mb-2">Transparent Policies</h3>
+                <p class="text-xs text-[var(--color-ink)]/70">Tracked standard shipping (7–10 business days) and a clear 7-day return policy for damaged items or size issues.</p>
               </div>
               <div>
-                <h3 class="font-display text-xs font-semibold tracking-widest uppercase text-[var(--color-ink)] mb-2">Disciplined Craft</h3>
-                <p class="text-xs text-[var(--color-ink)]/70">Constructed in limited seasonal drops with blind seams, canvas chests, and bespoke finishing touches.</p>
+                <h3 class="font-display text-xs font-semibold tracking-widest uppercase text-[var(--color-ink)] mb-2">Direct Support</h3>
+                <p class="text-xs text-[var(--color-ink)]/70">Real email support at hello@crushclothing.co Monday–Friday with replies within 1 business day.</p>
               </div>
+            </div>
+            <div class="flex flex-wrap gap-3 pt-4 border-t border-[var(--color-stone)]">
+              <a href="/policies/shipping-policy" class="text-xs font-display uppercase tracking-wider underline underline-offset-4">Shipping Policy</a>
+              <a href="/policies/refund-policy" class="text-xs font-display uppercase tracking-wider underline underline-offset-4">7-Day Return Policy</a>
+              <a href="/contact" class="text-xs font-display uppercase tracking-wider underline underline-offset-4">Contact Support</a>
             </div>
           </div>
         `,
@@ -125,12 +130,12 @@ export default function Page() {
           to="/"
           className="font-display text-xs tracking-widest uppercase text-[var(--color-ink)]/60 hover:text-[var(--color-ink)] no-underline mb-8 inline-block"
         >
-          ← Return to Atelier
+          ← Back to Home
         </Link>
 
         <header className="mb-12 pb-6 border-b border-[var(--color-stone)]">
           <span className="font-display text-[10px] font-semibold tracking-[0.3em] uppercase text-[var(--color-ink)]/50 block mb-2">
-            CRUSH CLOTHING · Editorial Archive
+            CRUSH CLOTHING
           </span>
           <h1 className="font-display font-bold text-4xl sm:text-6xl tracking-[0.06em] uppercase text-[var(--color-ink)] m-0 leading-tight">
             {page.title}
@@ -146,17 +151,17 @@ export default function Page() {
         <div className="mt-16 p-8 bg-[var(--color-stone-light)]/60 border border-[var(--color-stone)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <div>
             <h3 className="font-display text-xs font-semibold tracking-widest uppercase text-[var(--color-ink)] mb-1">
-              Client Care & Private Consultations
+              Customer Support &amp; Sizing Help
             </h3>
             <p className="font-body text-xs text-[var(--color-ink)]/70 m-0">
-              Our New York atelier concierge is available Monday through Friday.
+              Available Monday through Friday at hello@crushclothing.co (replies within 1 business day).
             </p>
           </div>
           <Link
             to="/contact"
             className="crush-btn crush-btn-primary shrink-0 no-underline"
           >
-            Contact Atelier →
+            Contact Support →
           </Link>
         </div>
       </div>

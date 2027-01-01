@@ -2,14 +2,21 @@ import type {Route} from './+types/[robots.txt]';
 
 export function loader({request}: Route.LoaderArgs) {
   const url = new URL(request.url);
-  const body = robotsTxtData({url: url.origin});
+  const isPreviewHost =
+    url.hostname.endsWith('.myshopify.dev') ||
+    url.hostname === 'localhost' ||
+    url.hostname === '127.0.0.1';
+
+  const body = isPreviewHost
+    ? 'User-agent: *\nDisallow: /'
+    : robotsTxtData({url: url.origin});
 
   return new Response(body, {
     status: 200,
     headers: {
       'Content-Type': 'text/plain',
 
-      'Cache-Control': `max-age=${60 * 60 * 24}`,
+      'Cache-Control': isPreviewHost ? 'no-store' : `max-age=${60 * 60 * 24}`,
     },
   });
 }

@@ -84,7 +84,7 @@ export default function DailyWearCapsulePage() {
               to="/"
               className="inline-flex items-center gap-2 font-display text-[10px] font-bold uppercase tracking-[0.22em] text-[#B6ACA0] no-underline hover:text-[#F5EFE5] transition-colors"
             >
-              <span>← Back to Atelier</span>
+              <span>← Back to Home</span>
             </Link>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -94,15 +94,6 @@ export default function DailyWearCapsulePage() {
                 </span>
                 <span className="font-display text-[10px] font-bold uppercase tracking-[0.22em] text-[#F7DF9E]">
                   Curated Daily Wear Capsule · Starting At $18.99
-                </span>
-              </div>
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-amber-500/15 px-3 py-1">
-                <span
-                  aria-hidden="true"
-                  className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse"
-                />
-                <span className="font-display text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.18em] text-amber-200">
-                  Limited Stock · Small Batch
                 </span>
               </div>
             </div>
@@ -235,19 +226,6 @@ function DailyWearProductCard({item}: {item: ResolvedDailyWearItem}) {
             {item.config.dayLabel}
           </span>
         </div>
-
-        {/* Top Right Limited Stock Badge */}
-        {item.availableForSale && (
-          <div className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-amber-500/90 px-2 py-0.5 backdrop-blur-md shadow-sm">
-            <span
-              aria-hidden="true"
-              className="h-1.5 w-1.5 rounded-full bg-[#0B0B0B] animate-pulse"
-            />
-            <span className="font-display text-[8px] font-bold uppercase tracking-[0.14em] text-[#0B0B0B]">
-              Limited Stock
-            </span>
-          </div>
-        )}
 
         {/* Selected Color Pill */}
         <div className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 backdrop-blur-md border border-white/15">

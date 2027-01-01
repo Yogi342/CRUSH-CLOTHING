@@ -22,6 +22,15 @@ export async function action({request, context}: Route.ActionArgs) {
 
   validateSameOrigin(request);
 
+  const reqHost = new URL(request.url).hostname;
+  if (
+    reqHost.endsWith('.myshopify.dev') ||
+    reqHost === 'localhost' ||
+    reqHost === '127.0.0.1'
+  ) {
+    return Response.json({ok: true, skipped: true, reason: 'preview_host'});
+  }
+
   try {
     const body = (await request.json()) as {
       event?: string;

@@ -136,11 +136,16 @@ export async function loader(args: Route.LoaderArgs) {
   const googleSiteVerification = (
     (env as any).PUBLIC_GOOGLE_SITE_VERIFICATION || ''
   ).trim();
-  const ga4Id = /^G-[A-Z0-9]+$/i.test(rawGa4) ? rawGa4 : null;
-  const gtmId = /^GTM-[A-Z0-9]+$/i.test(rawGtm) ? rawGtm : null;
-  const clarityId = /^[a-z0-9]+$/i.test(rawClarity) ? rawClarity : null;
-  const tiktokPixelId = /^[A-Z0-9]+$/i.test(rawTiktok) ? rawTiktok : null;
-  const metaPixelId = /^\d{10,20}$/.test(rawMetaPixel) ? rawMetaPixel : null;
+  const requestUrl = new URL(args.request.url);
+  const isPreviewOrTestHost =
+    requestUrl.hostname.endsWith('.myshopify.dev') ||
+    requestUrl.hostname === 'localhost' ||
+    requestUrl.hostname === '127.0.0.1';
+  const ga4Id = !isPreviewOrTestHost && /^G-[A-Z0-9]+$/i.test(rawGa4) ? rawGa4 : null;
+  const gtmId = !isPreviewOrTestHost && /^GTM-[A-Z0-9]+$/i.test(rawGtm) ? rawGtm : null;
+  const clarityId = !isPreviewOrTestHost && /^[a-z0-9]+$/i.test(rawClarity) ? rawClarity : null;
+  const tiktokPixelId = !isPreviewOrTestHost && /^[A-Z0-9]+$/i.test(rawTiktok) ? rawTiktok : null;
+  const metaPixelId = !isPreviewOrTestHost && /^\d{10,20}$/.test(rawMetaPixel) ? rawMetaPixel : null;
   const clientIp = getClientIp(args.request);
   const sessionUser = session?.get('customUser') as
     | {email?: string; phone?: string; id?: string}
@@ -261,8 +266,8 @@ export function Layout({children}: {children?: React.ReactNode}) {
   // Prevent duplicate GA4 events when Google Tag Manager is active
   const ga4Id = gtmId ? null : (rootData?.ga4Id || null);
   const clarityId = rootData?.clarityId || null;
-  const tiktokPixelId = rootData?.tiktokPixelId || DEFAULT_TIKTOK_PIXEL_ID;
-  const metaPixelId = rootData?.metaPixelId || DEFAULT_META_PIXEL_ID;
+  const tiktokPixelId = rootData?.tiktokPixelId || null;
+  const metaPixelId = rootData?.metaPixelId || null;
   const googleSiteVerification = rootData?.googleSiteVerification || null;
 
   // Load external Google Fonts and analytics tags after hydration so third-party
@@ -276,6 +281,10 @@ export function Layout({children}: {children?: React.ReactNode}) {
       link.setAttribute('data-crush-fonts', 'true');
       document.head.appendChild(link);
     }
+
+    const isAutomatedBrowser =
+      typeof navigator !== 'undefined' && Boolean(navigator.webdriver);
+    if (isAutomatedBrowser) return;
 
     const appendScriptOnce = (key: string, src: string) => {
       if (document.querySelector(`script[data-crush-analytics="${key}"]`)) return;
@@ -615,13 +624,16 @@ export default function App() {
       isFirstRenderRef.current = false;
       return;
     }
+    if (typeof navigator !== 'undefined' && navigator.webdriver) return;
     // GA4 enhanced measurement handles history changes. Do not re-run config per navigation.
-    trackTikTokPageView();
-    if (data?.metaPixelId || DEFAULT_META_PIXEL_ID) {
-      initMetaPixel(data?.metaPixelId || DEFAULT_META_PIXEL_ID);
+    if (data?.tiktokPixelId) {
+      trackTikTokPageView();
+    }
+    if (data?.metaPixelId) {
+      initMetaPixel(data.metaPixelId);
       trackMetaPageView();
     }
-  }, [location.pathname, location.search, data?.ga4Id, data?.metaPixelId]);
+  }, [location.pathname, location.search, data?.ga4Id, data?.metaPixelId, data?.tiktokPixelId]);
 
   if (!data) {
     return <Outlet />;

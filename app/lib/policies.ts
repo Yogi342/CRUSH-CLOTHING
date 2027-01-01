@@ -45,6 +45,37 @@ export const POLICY_CANONICAL_ORDER: PolicySlug[] = [
   'privacy-policy',
 ];
 
+export interface ReturnPolicySummaryConfig {
+  windowDays: number;
+  windowNote: string;
+  eligibleRefundReasons: string;
+  replacementReasons: string;
+  refundTimeline: string;
+  conditionSummary: string;
+  returnShippingNote: string;
+  finalSaleNote: string;
+  policyPath: string;
+  supportEmail: string;
+}
+
+/**
+ * Centralized source of truth for the 7-day return & replacement policy.
+ * Any change to the return window or terms must be approved by the store owner.
+ */
+export const RETURN_POLICY_SUMMARY: ReturnPolicySummaryConfig = {
+  windowDays: 7,
+  windowNote: 'Within 7 calendar days of carrier delivery',
+  eligibleRefundReasons: 'Damaged/defective items or size issues qualify for a return & refund.',
+  replacementReasons: 'Other eligible issues are handled via replacement (subject to stock).',
+  refundTimeline: 'Refunds are processed to your original payment method in 5–7 business days after inspection.',
+  conditionSummary: 'Unworn, unwashed, with original hangtags & garment bag attached.',
+  returnShippingNote:
+    'Return shipping is covered for damaged, defective, or incorrect items (with photo proof); standard return shipping applies to other eligible returns.',
+  finalSaleNote: 'Bodysuits, swimwear, intimates, jewelry, and final-sale items are non-returnable unless damaged.',
+  policyPath: '/policies/refund-policy',
+  supportEmail: 'hello@crushclothing.co',
+};
+
 const POLICY_ALIASES: Record<string, PolicySlug> = {
   'refund-policy': 'refund-policy',
   'return-policy': 'refund-policy',

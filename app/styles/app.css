@@ -1529,3 +1529,44 @@ html[data-theme='dark'] textarea {
   color: #f5f1ea !important;
   border-color: rgba(255, 255, 255, 0.16) !important;
 }
+
+/* Status pills, alerts & feedback text in Dark Mode */
+html[data-theme='dark'] [class*='bg-emerald-50'],
+html[data-theme='dark'] [class*='bg-emerald-100'] {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(52, 211, 153, 0.32) !important;
+  color: #6ee7b7 !important;
+}
+
+html[data-theme='dark'] [class*='bg-amber-50'],
+html[data-theme='dark'] [class*='bg-amber-100'] {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+  border-color: rgba(251, 191, 36, 0.32) !important;
+  color: #fcd34d !important;
+}
+
+html[data-theme='dark'] [class*='bg-red-50'],
+html[data-theme='dark'] [class*='bg-red-100'] {
+  background-color: rgba(239, 68, 68, 0.14) !important;
+  border-color: rgba(248, 113, 113, 0.32) !important;
+  color: #fca5a5 !important;
+}
+
+html[data-theme='dark'] [class*='text-emerald-7'],
+html[data-theme='dark'] [class*='text-emerald-8'],
+html[data-theme='dark'] [class*='text-emerald-9'] {
+  color: #6ee7b7 !important;
+}
+
+html[data-theme='dark'] [class*='text-amber-7'],
+html[data-theme='dark'] [class*='text-amber-8'],
+html[data-theme='dark'] [class*='text-amber-9'] {
+  color: #fcd34d !important;
+}
+
+html[data-theme='dark'] [class*='text-red-7'],
+html[data-theme='dark'] [class*='text-red-8'],
+html[data-theme='dark'] [class*='text-red-9'],
+html[data-theme='dark'] [class*='text-rose-6'] {
+  color: #fca5a5 !important;
+}

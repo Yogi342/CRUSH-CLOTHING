@@ -161,7 +161,7 @@ export function ProductItem({
 
         {hasDiscount && (
           <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-[#1C1917] text-white font-display text-[9px] font-semibold uppercase tracking-widest pointer-events-none">
-            Archive Offer
+            Sale
           </span>
         )}
 
