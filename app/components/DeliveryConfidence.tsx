@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect, useState} from 'react';
 import {Link} from 'react-router';
 import {
   DELIVERY_PROFILES,
@@ -24,8 +24,15 @@ export function DeliveryConfidence({
   const [showEstimator, setShowEstimator] = useState(false);
   const [postalInput, setPostalInput] = useState('');
   const [postalStatus, setPostalStatus] = useState<'idle' | 'valid' | 'invalid'>('idle');
+  const [referenceDate, setReferenceDate] = useState<Date | null>(null);
 
-  const estimate = getEstimatedDeliveryRange(country);
+  useEffect(() => {
+    setReferenceDate(new Date());
+  }, []);
+
+  const estimate = referenceDate
+    ? getEstimatedDeliveryRange(country, referenceDate)
+    : null;
 
   const handleCountryChange = (nextCountry: SupportedDeliveryCountry) => {
     setCountry(nextCountry);
@@ -58,7 +65,7 @@ export function DeliveryConfidence({
       setPostalStatus('invalid');
       return;
     }
-    const isValid = estimate.profile.postalPattern.test(trimmed);
+    const isValid = DELIVERY_PROFILES[country].postalPattern.test(trimmed);
     setPostalStatus(isValid ? 'valid' : 'invalid');
     if (isValid) {
       // Never forward postal code / PII to analytics
@@ -76,17 +83,26 @@ export function DeliveryConfidence({
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
             <span className="font-display text-[10px] font-bold uppercase tracking-[0.2em] text-[#78716C]">
-              Estimated Delivery ({estimate.profile.flagLabel})
+              Estimated Delivery ({DELIVERY_PROFILES[country].flagLabel})
             </span>
             <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-display text-[9px] font-semibold uppercase tracking-wider text-emerald-800">
               Tracked
             </span>
           </div>
           <p className="font-body text-sm font-semibold text-[#1C1917] m-0">
-            Est. {estimate.minDateLabel} – {estimate.maxDateLabel}{' '}
-            <span className="font-normal text-xs text-[#78716C]">
-              ({estimate.totalDaysLabel})
-            </span>
+            {estimate ? (
+              <>
+                Est. {estimate.minDateLabel} – {estimate.maxDateLabel}{' '}
+                <span className="font-normal text-xs text-[#78716C]">
+                  ({estimate.totalDaysLabel})
+                </span>
+              </>
+            ) : (
+              <>
+                Est. {DELIVERY_PROFILES[country].totalBusinessDays[0]}–
+                {DELIVERY_PROFILES[country].totalBusinessDays[1]} business days
+              </>
+            )}
           </p>
         </div>
 
@@ -113,7 +129,7 @@ export function DeliveryConfidence({
       </div>
 
       <p className="font-body text-xs text-[#57534E] leading-relaxed m-0">
-        {estimate.profile.shippingRateNote}
+        {DELIVERY_PROFILES[country].shippingRateNote}
       </p>
 
       {fulfillmentNote && (
@@ -131,7 +147,7 @@ export function DeliveryConfidence({
         >
           {showEstimator
             ? 'Hide dispatch & ZIP estimator'
-            : `Check ${estimate.profile.postalLabel} & dispatch breakdown`}
+            : `Check ${DELIVERY_PROFILES[country].postalLabel} & dispatch breakdown`}
         </button>
 
         <Link
@@ -150,7 +166,7 @@ export function DeliveryConfidence({
                 Order Processing
               </span>
               <span className="font-body font-semibold text-[#1C1917]">
-                {estimate.dispatchLabel}
+                {estimate?.dispatchLabel || 'Queued after payment verification'}
               </span>
             </div>
             <div className="rounded-xl bg-white border border-[#E7E0D6] p-2.5">
@@ -158,13 +174,14 @@ export function DeliveryConfidence({
                 Carrier Transit
               </span>
               <span className="font-body font-semibold text-[#1C1917]">
-                {estimate.transitLabel}
+                {estimate?.transitLabel ||
+                  `${DELIVERY_PROFILES[country].totalBusinessDays[0]}–${DELIVERY_PROFILES[country].totalBusinessDays[1]} business days total`}
               </span>
             </div>
           </div>
 
           <p className="font-body text-[11px] text-[#57534E] leading-relaxed m-0">
-            {estimate.profile.trackedNote} Estimates exclude weekends and public holidays and are not guaranteed delivery dates.
+            {DELIVERY_PROFILES[country].trackedNote} Estimates exclude weekends and public holidays and are not guaranteed delivery dates.
           </p>
 
           <div className="space-y-1.5">
@@ -172,7 +189,7 @@ export function DeliveryConfidence({
               htmlFor={`postal-check-${productHandle || 'pdp'}`}
               className="font-display text-[10px] font-semibold uppercase tracking-wider text-[#57534E] block"
             >
-              Check {estimate.profile.label} {estimate.profile.postalLabel}
+              Check {DELIVERY_PROFILES[country].label} {DELIVERY_PROFILES[country].postalLabel}
             </label>
             <div className="flex items-center gap-2">
               <input
@@ -183,7 +200,7 @@ export function DeliveryConfidence({
                   setPostalInput(e.target.value);
                   if (postalStatus !== 'idle') setPostalStatus('idle');
                 }}
-                placeholder={estimate.profile.postalPlaceholder}
+                placeholder={DELIVERY_PROFILES[country].postalPlaceholder}
                 className="flex-1 min-w-0 rounded-full border border-[#E7E0D6] bg-white px-3.5 py-2 font-body text-xs text-[#1C1917] outline-none focus:border-[#1C1917]"
               />
               <button
@@ -194,7 +211,7 @@ export function DeliveryConfidence({
                 Estimate
               </button>
             </div>
-            {postalStatus === 'valid' && (
+            {postalStatus === 'valid' && estimate && (
               <p className="font-body text-[11px] text-emerald-800 m-0">
                 ✓ Standard tracked delivery to {estimate.profile.label} ({postalInput.trim().toUpperCase()}): estimated{' '}
                 <strong>
@@ -205,7 +222,7 @@ export function DeliveryConfidence({
             )}
             {postalStatus === 'invalid' && (
               <p className="font-body text-[11px] text-amber-800 m-0">
-                Please enter a valid {estimate.profile.postalExample}.
+                Please enter a valid {DELIVERY_PROFILES[country].postalExample}.
               </p>
             )}
           </div>

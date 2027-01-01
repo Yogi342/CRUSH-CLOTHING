@@ -157,14 +157,6 @@ export function Header({
           aria-label="Bestie Checkout Offer"
           className="bg-[#0B0B0B] text-[#F5EFE5] py-2 px-3 sm:px-4 text-center text-[9px] sm:text-[10.5px] font-medium tracking-[0.12em] sm:tracking-[0.18em] uppercase relative flex items-center justify-between z-50 border-b border-[#D4AF37]/35"
         >
-          {/* Left Limited Stock Tag */}
-          <div className="hidden lg:flex items-center gap-1.5 shrink-0 pl-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-            <span className="text-[9.5px] font-display font-bold tracking-[0.16em] uppercase text-amber-200">
-              Limited Stock
-            </span>
-          </div>
-
           {/* Centered Main Bestie Checkout Offer */}
           <Link
             to="/collections/all"
