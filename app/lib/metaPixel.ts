@@ -17,8 +17,24 @@ declare global {
 
 let initializedPixelId: string | null = null;
 
+function isMetaAllowedHost(): boolean {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname;
+  if (
+    host.endsWith('.myshopify.dev') ||
+    host === 'localhost' ||
+    host === '127.0.0.1'
+  ) {
+    return false;
+  }
+  if (typeof navigator !== 'undefined' && navigator.webdriver) {
+    return false;
+  }
+  return true;
+}
+
 function ensureFbqStub(): FbqFn | null {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === 'undefined' || !isMetaAllowedHost()) return null;
   if (window.fbq) return window.fbq;
 
   const fbq: FbqFn = function (...args: any[]) {
@@ -38,7 +54,7 @@ function ensureFbqStub(): FbqFn | null {
 }
 
 export function initMetaPixel(pixelId: string = DEFAULT_META_PIXEL_ID): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !isMetaAllowedHost()) return;
   const cleanId = String(pixelId || '').trim();
   if (!/^\d{10,20}$/.test(cleanId)) return;
 
@@ -49,6 +65,16 @@ export function initMetaPixel(pixelId: string = DEFAULT_META_PIXEL_ID): void {
     fbq('init', cleanId);
     initializedPixelId = cleanId;
   }
+}
+
+function ensureMetaInitialized(): FbqFn | null {
+  const fbq = ensureFbqStub();
+  if (!fbq) return null;
+  if (!initializedPixelId) {
+    fbq('init', DEFAULT_META_PIXEL_ID);
+    initializedPixelId = DEFAULT_META_PIXEL_ID;
+  }
+  return fbq;
 }
 
 export function normalizeMetaContentId(id?: string | null): string {
@@ -64,7 +90,7 @@ function makeEventId(prefix: string): string {
 
 export function trackMetaPageView(): void {
   if (typeof window === 'undefined') return;
-  const fbq = ensureFbqStub();
+  const fbq = ensureMetaInitialized();
   if (!fbq) return;
   fbq('track', 'PageView', {}, {eventID: makeEventId('pv')});
 }
@@ -83,7 +109,7 @@ export function trackMetaViewContent({
   currency?: string;
 }): void {
   if (typeof window === 'undefined') return;
-  const fbq = ensureFbqStub();
+  const fbq = ensureMetaInitialized();
   if (!fbq) return;
 
   const cleanId = normalizeMetaContentId(contentId) || contentName;
@@ -118,7 +144,7 @@ export function trackMetaAddToCart({
   quantity?: number;
 }): void {
   if (typeof window === 'undefined') return;
-  const fbq = ensureFbqStub();
+  const fbq = ensureMetaInitialized();
   if (!fbq) return;
 
   const cleanId = normalizeMetaContentId(contentId) || contentName;
@@ -157,7 +183,7 @@ export function trackMetaInitiateCheckout({
   currency?: string;
 }): void {
   if (typeof window === 'undefined') return;
-  const fbq = ensureFbqStub();
+  const fbq = ensureMetaInitialized();
   if (!fbq) return;
 
   const cleanContents = contents.map((c) => ({

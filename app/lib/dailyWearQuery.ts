@@ -84,6 +84,7 @@ export interface ResolvedDailyWearItem {
     id: string;
     size: string;
     availableForSale: boolean;
+    variant: any;
   }>;
   defaultVariantId: string | null;
   availableForSale: boolean;
@@ -145,6 +146,13 @@ export function resolveDailyWearItems(
               id: v.id as string,
               size: sz as string,
               availableForSale: Boolean(v.availableForSale),
+              variant: {
+                ...v,
+                product: {
+                  title: product?.title || config.handle,
+                  handle: config.handle,
+                },
+              },
             };
           })
           .filter(
@@ -154,6 +162,13 @@ export function resolveDailyWearItems(
           id: v.id as string,
           size: 'One Size',
           availableForSale: Boolean(v.availableForSale),
+          variant: {
+            ...v,
+            product: {
+              title: product?.title || config.handle,
+              handle: config.handle,
+            },
+          },
         }));
 
     const firstAvailable =
